@@ -6129,6 +6129,18 @@ Press %1 to make one.</source>
 <context>
     <name>jot::cli::LspServer</name>
     <message>
+        <source>No note or file at %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 has no heading %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No note yet at %1.</source>
         <translation type="unfinished"></translation>
     </message>

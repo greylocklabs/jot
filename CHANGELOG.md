@@ -9,7 +9,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 - `jot lsp` serves a vault to Neovim, Helix and other editors that speak the Language Server
   Protocol: a link leads to its note or heading, a note's backlinks are its references, hovering
-  a link shows the note, and link targets, headings and tags complete as they are typed.
+  a link shows the note, and link targets, headings and tags complete as they are typed. A link
+  that reaches nothing, or names a heading its note lacks, is marked as it is typed.
 
 ## 0.8.3 - 2026-11-27
 
