@@ -1,0 +1,684 @@
+#include "LspServer.h"
+
+#include "jot/FrontMatter.h"
+#include "jot/Fuzzy.h"
+#include "jot/Layout.h"
+#include "jot/Logging.h"
+#include "jot/MarkdownEdit.h"
+#include "jot/NoteScan.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QUrl>
+
+#include <algorithm>
+
+using namespace Qt::StringLiterals;
+
+namespace jot::cli {
+
+namespace {
+
+// JSON-RPC's and the protocol's error codes.
+constexpr int kInvalidRequest = -32600;
+constexpr int kMethodNotFound = -32601;
+constexpr int kServerNotInitialized = -32002;
+
+// The protocol's kinds, as numbers.
+constexpr int kCompletionFile = 17;
+constexpr int kCompletionReference = 18;
+constexpr int kCompletionKeyword = 14;
+constexpr int kSymbolFile = 1;
+constexpr int kSymbolString = 15;
+
+/// How many notes a completion or a workspace search lists, best first.
+constexpr int kListed = 50;
+/// How much of a note a hover shows.
+constexpr int kHoverLines = 12;
+
+/// Where each line of `text` starts.
+QList<qsizetype> lineStarts(const QString &text)
+{
+    QList<qsizetype> starts{0};
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        if (text.at(i) == u'\n')
+            starts.append(i + 1);
+    }
+    return starts;
+}
+
+/// The offset of a protocol position, counted in UTF-16 units as QString counts them.
+qsizetype offsetOf(const QString &text, const QJsonObject &position)
+{
+    const QList<qsizetype> starts = lineStarts(text);
+    const int line = std::clamp(position.value(u"line"_s).toInt(), 0, int(starts.size()) - 1);
+    const qsizetype start = starts.at(line);
+    const qsizetype end = line + 1 < starts.size() ? starts.at(line + 1) - 1 : text.size();
+    return std::min(start + qsizetype(position.value(u"character"_s).toInt()), end);
+}
+
+QJsonObject positionOf(const QString &text, qsizetype offset)
+{
+    const QList<qsizetype> starts = lineStarts(text);
+    const auto after = std::upper_bound(starts.cbegin(), starts.cend(), offset);
+    const auto line = qsizetype(after - starts.cbegin()) - 1;
+    return {{u"line"_s, int(line)}, {u"character"_s, int(offset - starts.at(line))}};
+}
+
+QJsonObject rangeOf(const QString &text, qsizetype from, qsizetype to)
+{
+    return {{u"start"_s, positionOf(text, from)}, {u"end"_s, positionOf(text, to)}};
+}
+
+QJsonObject lineRange(int line, int from = 0, int to = 0)
+{
+    return {{u"start"_s, QJsonObject{{u"line"_s, line}, {u"character"_s, from}}},
+            {u"end"_s, QJsonObject{{u"line"_s, line}, {u"character"_s, to}}}};
+}
+
+/// A Markdown link as written: where it is, and its target without the angle brackets.
+struct WrittenLink
+{
+    qsizetype start = 0;
+    qsizetype end = 0;
+    qsizetype targetStart = 0;
+    qsizetype targetEnd = 0;
+    QString target;
+    bool embed = false;
+};
+
+/// Every Markdown link on the line of `text` from `from` to `to`, as NoteScan finds them.
+QList<WrittenLink> linksIn(const QString &text, qsizetype from, qsizetype to)
+{
+    static const QRegularExpression link(
+        uR"((!?)\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\))"_s);
+    QList<WrittenLink> found;
+    QRegularExpressionMatchIterator matches = link.globalMatch(text.sliced(from, to - from));
+    while (matches.hasNext()) {
+        const QRegularExpressionMatch match = matches.next();
+        WrittenLink each;
+        each.start = from + match.capturedStart(0);
+        each.end = from + match.capturedEnd(0);
+        each.targetStart = from + match.capturedStart(2);
+        each.targetEnd = from + match.capturedEnd(2);
+        each.target = match.captured(2);
+        if (each.target.startsWith(u'<') && each.target.endsWith(u'>')) {
+            each.target = each.target.mid(1, each.target.size() - 2);
+            ++each.targetStart;
+            --each.targetEnd;
+        }
+        each.embed = !match.captured(1).isEmpty();
+        found.append(each);
+    }
+    return found;
+}
+
+std::pair<qsizetype, qsizetype> lineAround(const QString &text, qsizetype offset)
+{
+    // From -1, lastIndexOf() would search from the end.
+    const qsizetype start = offset > 0 ? text.lastIndexOf(u'\n', offset - 1) + 1 : 0;
+    const qsizetype newline = text.indexOf(u'\n', offset);
+    return {start, newline < 0 ? text.size() : newline};
+}
+
+/// The link the offset is in, or touches at either end.
+std::optional<WrittenLink> linkAt(const QString &text, qsizetype offset)
+{
+    const auto [start, end] = lineAround(text, offset);
+    for (const WrittenLink &link : linksIn(text, start, end)) {
+        if (offset >= link.start && offset <= link.end)
+            return link;
+    }
+    return std::nullopt;
+}
+
+bool hasScheme(const QString &target)
+{
+    static const QRegularExpression scheme(u"^[A-Za-z][A-Za-z0-9+.-]*:"_s);
+    return scheme.match(target).hasMatch();
+}
+
+/// A heading's text as a link's `#anchor` gives it, in the spelling GitHub uses, so either
+/// form finds it.
+QString slug(const QString &heading)
+{
+    QString slugged;
+    for (const QChar c : heading.toLower()) {
+        if (c.isLetterOrNumber() || c == u'_' || c == u'-')
+            slugged.append(c);
+        else if (c.isSpace())
+            slugged.append(u'-');
+    }
+    return slugged;
+}
+
+/// How a note's body starts, for a hover: its own lines, without front matter.
+QString opening(const QString &text)
+{
+    const QString body = splitFrontMatter(text).body.toString().trimmed();
+    QStringList lines = body.split(u'\n');
+    if (lines.size() > kHoverLines) {
+        lines = lines.first(kHoverLines);
+        lines.append(u"..."_s);
+    }
+    return lines.join(u'\n');
+}
+
+} // namespace
+
+LspServer::LspServer(Send send, QString fallbackVault, QObject *parent)
+    : QObject(parent), m_send(std::move(send)), m_fallbackVault(std::move(fallbackVault))
+{}
+
+LspServer::~LspServer() = default;
+
+void LspServer::receive(const QByteArray &bytes)
+{
+    m_pending += bytes;
+    for (;;) {
+        const qsizetype headerEnd = m_pending.indexOf("\r\n\r\n");
+        if (headerEnd < 0)
+            return;
+        qsizetype length = -1;
+        for (const QByteArray &line : m_pending.first(headerEnd).split('\n')) {
+            const QByteArray header = line.trimmed();
+            if (header.toLower().startsWith("content-length:"))
+                length = header.mid(15).trimmed().toLongLong();
+        }
+        const qsizetype bodyStart = headerEnd + 4;
+        if (length < 0) {
+            // A frame without a length cannot be read; what follows starts after it.
+            qCWarning(lcVault) << "lsp: a message without Content-Length";
+            m_pending.remove(0, bodyStart);
+            continue;
+        }
+        if (m_pending.size() < bodyStart + length)
+            return;
+        const QByteArray body = m_pending.sliced(bodyStart, length);
+        m_pending.remove(0, bodyStart + length);
+        QJsonParseError error;
+        const QJsonDocument document = QJsonDocument::fromJson(body, &error);
+        if (!document.isObject()) {
+            qCWarning(lcVault) << "lsp: could not read a message:" << error.errorString();
+            fail(QJsonValue::Null, kInvalidRequest, error.errorString());
+            continue;
+        }
+        handle(document.object());
+    }
+}
+
+void LspServer::write(const QJsonObject &message)
+{
+    QJsonObject full = message;
+    full.insert(u"jsonrpc"_s, u"2.0"_s);
+    const QByteArray body = QJsonDocument(full).toJson(QJsonDocument::Compact);
+    m_send("Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+}
+
+void LspServer::reply(const QJsonValue &id, const QJsonValue &result)
+{
+    write({{u"id"_s, id}, {u"result"_s, result}});
+}
+
+void LspServer::fail(const QJsonValue &id, int code, const QString &message)
+{
+    write({{u"id"_s, id}, {u"error"_s, QJsonObject{{u"code"_s, code}, {u"message"_s, message}}}});
+}
+
+void LspServer::handle(const QJsonObject &message)
+{
+    const QString method = message.value(u"method"_s).toString();
+    const QJsonObject params = message.value(u"params"_s).toObject();
+    const bool request = message.contains(u"id"_s);
+    const QJsonValue id = message.value(u"id"_s);
+
+    if (method == u"exit") {
+        Q_EMIT exited(m_shutdown ? 0 : 1);
+        return;
+    }
+    if (method == u"initialize") {
+        reply(id, initialize(params));
+        return;
+    }
+    if (method == u"shutdown") {
+        m_shutdown = true;
+        reply(id, QJsonValue::Null);
+        return;
+    }
+    if (!m_index) {
+        if (request)
+            fail(id, kServerNotInitialized, u"no vault is open"_s);
+        return;
+    }
+
+    if (method == u"textDocument/didOpen")
+        opened(params);
+    else if (method == u"textDocument/didChange")
+        changed(params);
+    else if (method == u"textDocument/didClose")
+        closed(params);
+    else if (method == u"textDocument/didSave")
+        saved(params);
+    else if (method == u"textDocument/definition")
+        reply(id, definition(params));
+    else if (method == u"textDocument/references")
+        reply(id, references(params));
+    else if (method == u"textDocument/hover")
+        reply(id, hover(params));
+    else if (method == u"textDocument/completion")
+        reply(id, completion(params));
+    else if (method == u"textDocument/documentSymbol")
+        reply(id, documentSymbols(params));
+    else if (method == u"workspace/symbol")
+        reply(id, workspaceSymbols(params));
+    else if (request)
+        fail(id, kMethodNotFound, u"jot lsp does not handle %1"_s.arg(method));
+}
+
+QJsonObject LspServer::initialize(const QJsonObject &params)
+{
+    // The client's folder, or the vault around it; else the app's.
+    QString root = QUrl(params.value(u"rootUri"_s).toString()).toLocalFile();
+    const QJsonArray folders = params.value(u"workspaceFolders"_s).toArray();
+    if (!folders.isEmpty())
+        root = QUrl(folders.first().toObject().value(u"uri"_s).toString()).toLocalFile();
+    if (root.isEmpty())
+        root = params.value(u"rootPath"_s).toString();
+    for (QDir dir(root); !root.isEmpty();) {
+        if (dir.exists(u".jot"_s)) {
+            root = dir.absolutePath();
+            break;
+        }
+        if (!dir.cdUp())
+            break;
+    }
+    // Only a vault is read, never whatever folder an editor happens to start in.
+    if (root.isEmpty() || !QFileInfo(root + u"/.jot"_s).isDir())
+        root = m_fallbackVault;
+    open(root);
+
+    const QJsonObject completion{{u"triggerCharacters"_s, QJsonArray{u"("_s, u"#"_s, u"/"_s}}};
+    const QJsonObject sync{{u"openClose"_s, true},
+                           {u"change"_s, 1},
+                           {u"save"_s, QJsonObject{{u"includeText"_s, false}}}};
+    return {{u"capabilities"_s, QJsonObject{{u"textDocumentSync"_s, sync},
+                                            {u"definitionProvider"_s, true},
+                                            {u"referencesProvider"_s, true},
+                                            {u"hoverProvider"_s, true},
+                                            {u"completionProvider"_s, completion},
+                                            {u"documentSymbolProvider"_s, true},
+                                            {u"workspaceSymbolProvider"_s, true}}},
+            {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
+                                          {u"version"_s, QCoreApplication::applicationVersion()}}}};
+}
+
+void LspServer::open(const QString &root)
+{
+    if (root.isEmpty() || !QFileInfo(root).isDir()) {
+        qCWarning(lcVault) << "lsp: no vault to serve at" << root;
+        return;
+    }
+    m_vault = std::make_unique<Vault>(QDir(root).absolutePath());
+    m_index = std::make_unique<VaultIndex>(*m_vault);
+    QString error;
+    if (!m_index->open(&error)) {
+        qCWarning(lcVault) << "lsp: could not open the index:" << error;
+        m_index.reset();
+        return;
+    }
+    m_index->refresh();
+    if (const std::optional<Layout> layout = Layout::read(*m_vault))
+        m_index->setHidden(layout->hidden());
+    // Notes change under the server too, from the app, a sync or another editor.
+    m_watcher = std::make_unique<VaultWatcher>(*m_vault);
+    connect(m_watcher.get(), &VaultWatcher::changed, this,
+            [this](const QStringList &notes) { m_index->update(notes); });
+    connect(m_watcher.get(), &VaultWatcher::ignoreChanged, this, [this] { m_index->refresh(); });
+    m_watcher->start();
+    qCInfo(lcVault) << "lsp: serving" << m_vault->root();
+}
+
+std::optional<QString> LspServer::pathOf(const QString &uri) const
+{
+    const QString file = QUrl(uri).toLocalFile();
+    if (file.isEmpty())
+        return std::nullopt;
+    const QString path = QDir(m_vault->root()).relativeFilePath(QFileInfo(file).absoluteFilePath());
+    if (path.startsWith(u"../"_s) || QDir::isAbsolutePath(path))
+        return std::nullopt;
+    return path;
+}
+
+QString LspServer::uriOf(const QString &path) const
+{
+    return QUrl::fromLocalFile(m_vault->absolute(path)).toString();
+}
+
+QString LspServer::textOf(const QString &path) const
+{
+    if (const auto open = m_open.constFind(path); open != m_open.cend())
+        return *open;
+    QFile file(m_vault->absolute(path));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QString::fromUtf8(file.readAll());
+}
+
+std::optional<LspServer::Place> LspServer::placeOf(const QJsonObject &params) const
+{
+    const std::optional<QString> path =
+        pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString());
+    if (!path)
+        return std::nullopt;
+    Place place;
+    place.path = *path;
+    place.text = textOf(*path);
+    place.offset = offsetOf(place.text, params.value(u"position"_s).toObject());
+    return place;
+}
+
+void LspServer::opened(const QJsonObject &params)
+{
+    const QJsonObject document = params.value(u"textDocument"_s).toObject();
+    if (const std::optional<QString> path = pathOf(document.value(u"uri"_s).toString()))
+        m_open.insert(*path, document.value(u"text"_s).toString());
+}
+
+void LspServer::changed(const QJsonObject &params)
+{
+    const std::optional<QString> path =
+        pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString());
+    const QJsonArray changes = params.value(u"contentChanges"_s).toArray();
+    // Sync is whole notes, so the last change is the note.
+    if (path && !changes.isEmpty())
+        m_open.insert(*path, changes.last().toObject().value(u"text"_s).toString());
+}
+
+void LspServer::closed(const QJsonObject &params)
+{
+    if (const std::optional<QString> path =
+            pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString()))
+        m_open.remove(*path);
+}
+
+void LspServer::saved(const QJsonObject &params)
+{
+    // Read now, rather than when the watcher settles, so links made in it lead at once.
+    if (const std::optional<QString> path =
+            pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString()))
+        m_index->update({*path});
+}
+
+std::optional<int> LspServer::headingLine(const QString &path, const QString &anchor) const
+{
+    const QString text = textOf(path);
+    const NoteParts parts = splitFrontMatter(text);
+    const qsizetype bodyStart = parts.body.data() - text.constData();
+    const QString wanted = QUrl::fromPercentEncoding(anchor.toUtf8());
+    for (const Heading &heading : allHeadingsOf(parts.body)) {
+        if (heading.text.compare(wanted, Qt::CaseInsensitive) == 0 ||
+            slug(heading.text) == wanted.toLower())
+            return positionOf(text, bodyStart + heading.position).value(u"line"_s).toInt();
+    }
+    return std::nullopt;
+}
+
+QJsonValue LspServer::definition(const QJsonObject &params) const
+{
+    const std::optional<Place> place = placeOf(params);
+    if (!place)
+        return QJsonValue::Null;
+    const std::optional<WrittenLink> link = linkAt(place->text, place->offset);
+    if (!link || hasScheme(link->target))
+        return QJsonValue::Null;
+    const QString target = m_index->resolve(link->target, place->path);
+    if (target.isEmpty())
+        return QJsonValue::Null;
+    int line = 0;
+    if (const qsizetype hash = link->target.indexOf(u'#'); hash >= 0) {
+        if (const std::optional<int> found = headingLine(target, link->target.mid(hash + 1)))
+            line = *found;
+    }
+    return QJsonObject{{u"uri"_s, uriOf(target)}, {u"range"_s, lineRange(line)}};
+}
+
+QJsonValue LspServer::references(const QJsonObject &params) const
+{
+    const std::optional<Place> place = placeOf(params);
+    if (!place)
+        return QJsonValue::Null;
+    // On a link, what reaches its note; anywhere else, what reaches this note.
+    QString target = place->path;
+    if (const std::optional<WrittenLink> link = linkAt(place->text, place->offset)) {
+        if (hasScheme(link->target))
+            return QJsonArray();
+        target = m_index->resolve(link->target, place->path);
+        if (target.isEmpty())
+            return QJsonArray();
+    }
+    QJsonArray found;
+    for (const NoteLink &link : m_index->backlinks(target)) {
+        const QString text = textOf(link.source);
+        const QList<qsizetype> starts = lineStarts(text);
+        const int line = std::clamp(link.line - 1, 0, int(starts.size()) - 1);
+        const qsizetype start = starts.at(line);
+        const qsizetype end = line + 1 < starts.size() ? starts.at(line + 1) - 1 : text.size();
+        // The link itself on its line, else the whole line.
+        QJsonObject range = rangeOf(text, start, end);
+        for (const WrittenLink &written : linksIn(text, start, end)) {
+            if (written.target == link.raw) {
+                range = rangeOf(text, written.start, written.end);
+                break;
+            }
+        }
+        found.append(QJsonObject{{u"uri"_s, uriOf(link.source)}, {u"range"_s, range}});
+    }
+    return found;
+}
+
+QJsonValue LspServer::hover(const QJsonObject &params) const
+{
+    const std::optional<Place> place = placeOf(params);
+    if (!place)
+        return QJsonValue::Null;
+    const std::optional<WrittenLink> link = linkAt(place->text, place->offset);
+    if (!link || hasScheme(link->target))
+        return QJsonValue::Null;
+    const QString target = m_index->resolve(link->target, place->path);
+    QString shown;
+    if (target.isEmpty()) {
+        shown = tr("No note yet at %1.").arg(link->target);
+    } else {
+        const std::optional<NoteInfo> note = m_index->note(target);
+        const QString title = note ? note->title : Vault::titleFromPath(target);
+        shown = u"**"_s + title + u"**\n\n"_s +
+                (Vault::isListed(target) ? opening(textOf(target)) : target);
+    }
+    return QJsonObject{
+        {u"contents"_s, QJsonObject{{u"kind"_s, u"markdown"_s}, {u"value"_s, shown}}},
+        {u"range"_s, rangeOf(place->text, link->start, link->end)}};
+}
+
+QJsonValue LspServer::completion(const QJsonObject &params) const
+{
+    const std::optional<Place> place = placeOf(params);
+    if (!place)
+        return QJsonValue::Null;
+    const QString &text = place->text;
+    const qsizetype cursor = place->offset;
+    const auto [lineStart, lineEnd] = lineAround(text, cursor);
+    const QString before = text.sliced(lineStart, cursor - lineStart);
+    QJsonArray items;
+
+    // A heading in a link's target, after its `#`.
+    static const QRegularExpression anchorTyped(uR"(\]\(<?([^\s)#>]*)#([^\s)>]*)$)"_s);
+    if (const QRegularExpressionMatch match = anchorTyped.match(before); match.hasMatch()) {
+        const QString note = match.captured(1).isEmpty()
+                                 ? place->path
+                                 : m_index->resolve(match.captured(1), place->path);
+        if (note.isEmpty())
+            return QJsonObject{{u"isIncomplete"_s, false}, {u"items"_s, items}};
+        const qsizetype from = lineStart + match.capturedStart(2);
+        const QString noteText = textOf(note);
+        for (const Heading &heading : allHeadingsOf(splitFrontMatter(noteText).body)) {
+            const QString anchor = QString::fromUtf8(QUrl::toPercentEncoding(heading.text, "-_."));
+            items.append(
+                QJsonObject{{u"label"_s, heading.text},
+                            {u"kind"_s, kCompletionReference},
+                            {u"filterText"_s, match.captured(2)},
+                            {u"textEdit"_s, QJsonObject{{u"range"_s, rangeOf(text, from, cursor)},
+                                                        {u"newText"_s, anchor}}}});
+        }
+        return QJsonObject{{u"isIncomplete"_s, false}, {u"items"_s, items}};
+    }
+
+    // A note for the link whose target is being typed. The server ranks them, so the client is
+    // given its own typing as each one's filter and asks again as it changes.
+    if (const std::optional<markdownedit::LinkTargetQuery> query =
+            markdownedit::linkTargetAt(text, cursor)) {
+        qsizetype end = cursor;
+        while (end < lineEnd && text.at(end) != u')' && text.at(end) != u'#' &&
+               !text.at(end).isSpace())
+            ++end;
+        const bool closed = end < lineEnd && (text.at(end) == u')' || text.at(end) == u'#');
+        const bool unnamed = query->labelStart == query->labelEnd;
+        QList<std::pair<int, NoteInfo>> ranked;
+        for (const NoteInfo &note : m_index->shownIn({})) {
+            if (note.path == place->path)
+                continue;
+            std::optional<int> best;
+            for (const QString &name : QStringList{note.title, note.path} + note.aliases) {
+                const std::optional<int> score =
+                    query->text.isEmpty() ? std::optional<int>(0) : fuzzyScore(query->text, name);
+                if (score && (!best || *score > *best))
+                    best = score;
+            }
+            if (best)
+                ranked.append({*best, note});
+        }
+        std::stable_sort(ranked.begin(), ranked.end(),
+                         [](const auto &a, const auto &b) { return a.first > b.first; });
+        if (ranked.size() > kListed)
+            ranked.resize(kListed);
+        int rank = 0;
+        for (const auto &[score, note] : std::as_const(ranked)) {
+            QJsonObject item{{u"label"_s, note.title},
+                             {u"kind"_s, kCompletionFile},
+                             {u"detail"_s, note.path},
+                             {u"sortText"_s, u"%1"_s.arg(rank++, 4, 10, u'0')},
+                             {u"filterText"_s, query->text},
+                             {u"textEdit"_s,
+                              QJsonObject{{u"range"_s, rangeOf(text, query->start, end)},
+                                          {u"newText"_s, Vault::linkTarget(place->path, note.path) +
+                                                             (closed ? QString() : u")"_s)}}}};
+            // A link with no words yet takes the note's title, as in the app.
+            if (unnamed)
+                item.insert(u"additionalTextEdits"_s,
+                            QJsonArray{QJsonObject{
+                                {u"range"_s, rangeOf(text, query->labelStart, query->labelEnd)},
+                                {u"newText"_s, note.title}}});
+            items.append(item);
+        }
+        return QJsonObject{{u"isIncomplete"_s, true}, {u"items"_s, items}};
+    }
+
+    // A tag, as the index reads them: `#` at the start of a line or after a space.
+    static const QRegularExpression tagTyped(uR"((?:^|(?<=[\s(,]))#([\p{L}\p{N}_/-]*)$)"_s);
+    if (const QRegularExpressionMatch match = tagTyped.match(before); match.hasMatch()) {
+        const qsizetype from = lineStart + match.capturedStart(1);
+        for (const QString &tag : m_index->tags()) {
+            items.append(
+                QJsonObject{{u"label"_s, tag},
+                            {u"kind"_s, kCompletionKeyword},
+                            {u"textEdit"_s, QJsonObject{{u"range"_s, rangeOf(text, from, cursor)},
+                                                        {u"newText"_s, tag}}}});
+        }
+        return QJsonObject{{u"isIncomplete"_s, false}, {u"items"_s, items}};
+    }
+    return QJsonObject{{u"isIncomplete"_s, false}, {u"items"_s, items}};
+}
+
+QJsonValue LspServer::documentSymbols(const QJsonObject &params) const
+{
+    const std::optional<QString> path =
+        pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString());
+    if (!path)
+        return QJsonValue::Null;
+    const QString text = textOf(*path);
+    const NoteParts parts = splitFrontMatter(text);
+    const qsizetype bodyStart = parts.body.data() - text.constData();
+    const QList<Heading> headings = headingsOf(parts.body);
+
+    // Nested by level: each heading holds the deeper ones after it, up to the next of its level.
+    struct Node
+    {
+        QJsonObject symbol;
+        int level = 0;
+        QJsonArray children;
+    };
+    QList<Node> open;
+    QJsonArray top;
+    const auto close = [&open, &top] {
+        Node node = open.takeLast();
+        node.symbol.insert(u"children"_s, node.children);
+        if (open.isEmpty())
+            top.append(node.symbol);
+        else
+            open.last().children.append(node.symbol);
+    };
+    for (const Heading &heading : headings) {
+        while (!open.isEmpty() && open.last().level >= heading.level)
+            close();
+        const qsizetype start = bodyStart + heading.position;
+        const qsizetype newline = text.indexOf(u'\n', start);
+        const QJsonObject range = rangeOf(text, start, newline < 0 ? text.size() : newline);
+        open.append({QJsonObject{{u"name"_s, heading.text},
+                                 {u"kind"_s, kSymbolString},
+                                 {u"range"_s, range},
+                                 {u"selectionRange"_s, range}},
+                     heading.level,
+                     {}});
+    }
+    while (!open.isEmpty())
+        close();
+    return top;
+}
+
+QJsonValue LspServer::workspaceSymbols(const QJsonObject &params) const
+{
+    const QString query = params.value(u"query"_s).toString();
+    QList<std::pair<int, NoteInfo>> ranked;
+    for (const NoteInfo &note : m_index->shownIn({})) {
+        std::optional<int> best;
+        for (const QString &name : QStringList{note.title} + note.aliases) {
+            const std::optional<int> score =
+                query.isEmpty() ? std::optional<int>(0) : fuzzyScore(query, name);
+            if (score && (!best || *score > *best))
+                best = score;
+        }
+        if (best)
+            ranked.append({*best, note});
+    }
+    std::stable_sort(ranked.begin(), ranked.end(),
+                     [](const auto &a, const auto &b) { return a.first > b.first; });
+    QJsonArray found;
+    for (const auto &[score, note] : std::as_const(ranked)) {
+        if (found.size() == kListed)
+            break;
+        found.append(
+            QJsonObject{{u"name"_s, note.title},
+                        {u"kind"_s, kSymbolFile},
+                        {u"containerName"_s,
+                         note.path.contains(u'/') ? note.path.section(u'/', 0, -2) : QString()},
+                        {u"location"_s,
+                         QJsonObject{{u"uri"_s, uriOf(note.path)}, {u"range"_s, lineRange(0)}}}});
+    }
+    return found;
+}
+
+} // namespace jot::cli

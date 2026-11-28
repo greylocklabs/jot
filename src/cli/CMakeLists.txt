@@ -2,6 +2,8 @@
 add_library(jotcli STATIC
     Completion.h
     Completion.cpp
+    LspServer.h
+    LspServer.cpp
     VaultCommands.h
     VaultCommands.cpp
 )

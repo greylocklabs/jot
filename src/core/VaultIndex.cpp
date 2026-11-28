@@ -185,6 +185,8 @@ bool VaultIndex::open(QString *error)
             return false;
     }
     QSqlQuery(u"PRAGMA journal_mode = WAL"_s, db);
+    // The app and `jot lsp` can both have the vault open; a write waits for the other's.
+    QSqlQuery(u"PRAGMA busy_timeout = 5000"_s, db);
     return true;
 }
 
