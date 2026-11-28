@@ -6127,6 +6127,13 @@ Press %1 to make one.</source>
     </message>
 </context>
 <context>
+    <name>jot::cli::LspServer</name>
+    <message>
+        <source>No note yet at %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>main</name>
     <message>
         <source>Keeps Jot running for to-do reminders</source>

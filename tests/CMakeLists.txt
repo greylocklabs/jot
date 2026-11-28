@@ -105,6 +105,10 @@ target_compile_definitions(tst_vaultcommands PRIVATE
     JOT_SAMPLE_VAULT="${CMAKE_CURRENT_SOURCE_DIR}/data/sample-vault")
 jot_add_test(tst_completion)
 target_link_libraries(tst_completion PRIVATE jotcli)
+jot_add_test(tst_lsp)
+target_link_libraries(tst_lsp PRIVATE jotcli)
+target_compile_definitions(tst_lsp PRIVATE
+    JOT_SAMPLE_VAULT="${CMAKE_CURRENT_SOURCE_DIR}/data/sample-vault")
 jot_add_test(tst_diagnostics)
 
 # The bash completion script, against the built jot.

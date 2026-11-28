@@ -1,0 +1,92 @@
+#pragma once
+
+#include "jot/Vault.h"
+#include "jot/VaultIndex.h"
+#include "jot/VaultWatcher.h"
+
+#include <QByteArray>
+#include <QHash>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QObject>
+#include <QString>
+
+#include <functional>
+#include <memory>
+#include <optional>
+
+namespace jot::cli {
+
+/// A language server for the notes of a vault, as `jot lsp` runs it: links lead to their notes,
+/// a note's backlinks are its references, and link targets, headings and tags complete. It
+/// speaks JSON-RPC framed as the Language Server Protocol frames it.
+class LspServer : public QObject
+{
+    Q_OBJECT
+
+public:
+    using Send = std::function<void(const QByteArray &)>;
+
+    /// `send` writes each framed message to the client. `fallbackVault` is the vault to serve
+    /// when the client names no folder inside one, as the app's last vault.
+    explicit LspServer(Send send, QString fallbackVault = {}, QObject *parent = nullptr);
+    ~LspServer() override;
+
+    /// Takes bytes as they arrive from the client, however they are split.
+    void receive(const QByteArray &bytes);
+
+    /// The vault being served, once initialized; nothing before, or when none was found.
+    [[nodiscard]] const Vault *vault() const { return m_vault.get(); }
+
+Q_SIGNALS:
+    /// The client said exit: 0 after a shutdown request, 1 without one, as the protocol says.
+    void exited(int code);
+
+private:
+    void handle(const QJsonObject &message);
+    void reply(const QJsonValue &id, const QJsonValue &result);
+    void fail(const QJsonValue &id, int code, const QString &message);
+    void write(const QJsonObject &message);
+
+    QJsonObject initialize(const QJsonObject &params);
+    void open(const QString &root);
+    void opened(const QJsonObject &params);
+    void changed(const QJsonObject &params);
+    void closed(const QJsonObject &params);
+    void saved(const QJsonObject &params);
+
+    QJsonValue definition(const QJsonObject &params) const;
+    QJsonValue references(const QJsonObject &params) const;
+    QJsonValue hover(const QJsonObject &params) const;
+    QJsonValue completion(const QJsonObject &params) const;
+    QJsonValue documentSymbols(const QJsonObject &params) const;
+    QJsonValue workspaceSymbols(const QJsonObject &params) const;
+
+    /// The note's vault path for a `file:` URI, or nothing for one outside the vault.
+    [[nodiscard]] std::optional<QString> pathOf(const QString &uri) const;
+    [[nodiscard]] QString uriOf(const QString &path) const;
+    /// The note's text: as the client has it while open, else as saved.
+    [[nodiscard]] QString textOf(const QString &path) const;
+    /// The note and offset a position names, from params with textDocument and position.
+    struct Place
+    {
+        QString path;
+        QString text;
+        qsizetype offset = 0;
+    };
+    [[nodiscard]] std::optional<Place> placeOf(const QJsonObject &params) const;
+    /// The line, from 0, where the heading `anchor` names starts in the note at `path`.
+    [[nodiscard]] std::optional<int> headingLine(const QString &path, const QString &anchor) const;
+
+    Send m_send;
+    QString m_fallbackVault;
+    QByteArray m_pending;
+    bool m_shutdown = false;
+    std::unique_ptr<Vault> m_vault;
+    std::unique_ptr<VaultIndex> m_index;
+    std::unique_ptr<VaultWatcher> m_watcher;
+    /// The text of each note the client has open, by vault path.
+    QHash<QString, QString> m_open;
+};
+
+} // namespace jot::cli

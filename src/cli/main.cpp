@@ -1,4 +1,5 @@
 #include "Completion.h"
+#include "LspServer.h"
 #include "VaultCommands.h"
 #include "jot/GitSync.h"
 
@@ -26,6 +27,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QSocketNotifier>
 #include <QStandardPaths>
 #include <QTextStream>
 
@@ -75,6 +77,7 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"upgrade"_s, u"Install the latest release, or the one given: jot upgrade 0.1.0"_s},
     {u"downgrade"_s, u"Go back to the release before this one, or the one given"_s},
     {u"completions"_s, u"Print the shell completion script: bash, zsh or fish"_s},
+    {u"lsp"_s, u"Serve the vault to an editor as a language server, on stdin and stdout"_s},
     {u"gui"_s, u"Open the desktop app"_s},
 };
 
@@ -440,6 +443,36 @@ int main(int argc, char *argv[])
     if (args.isEmpty())
         parser.showHelp(0);
     const QString command = args.first();
+
+    // An editor's language server: stdout carries the protocol, so nothing else may print there.
+    if (command == u"lsp" && args.size() == 1) {
+        const QString given = parser.value(vaultOption);
+        cli::LspServer server(
+            [](const QByteArray &bytes) {
+                for (qsizetype written = 0; written < bytes.size();) {
+                    const ssize_t n =
+                        ::write(STDOUT_FILENO, bytes.constData() + written, bytes.size() - written);
+                    if (n <= 0)
+                        return;
+                    written += n;
+                }
+            },
+            given.isEmpty() ? Settings(Settings::defaultPath()).vaultPath() : given);
+        QObject::connect(&server, &cli::LspServer::exited, &app, &QCoreApplication::exit);
+        QSocketNotifier input(STDIN_FILENO, QSocketNotifier::Read);
+        QObject::connect(&input, &QSocketNotifier::activated, &app, [&server, &input, &app] {
+            char buffer[65536];
+            const ssize_t n = ::read(STDIN_FILENO, buffer, sizeof buffer);
+            if (n > 0) {
+                server.receive(QByteArray(buffer, n));
+            } else {
+                // The editor went away without saying exit.
+                input.setEnabled(false);
+                app.exit(1);
+            }
+        });
+        return app.exec();
+    }
 
     // Run by HintAfterwards, on its own, to learn the latest release.
     if (command == u"update-check" && args.size() == 1) {
