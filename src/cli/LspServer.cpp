@@ -570,7 +570,7 @@ QJsonValue LspServer::completion(const QJsonObject &params) const
             QJsonObject item{{u"label"_s, note.title},
                              {u"kind"_s, kCompletionFile},
                              {u"detail"_s, note.path},
-                             {u"sortText"_s, u"%1"_s.arg(rank++, 4, 10, u'0')},
+                             {u"sortText"_s, u"%1"_s.arg(rank++, 4, 10, QChar(u'0'))},
                              {u"filterText"_s, query->text},
                              {u"textEdit"_s,
                               QJsonObject{{u"range"_s, rangeOf(text, query->start, end)},
