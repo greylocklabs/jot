@@ -68,6 +68,9 @@ private:
     QJsonValue completion(const QJsonObject &params) const;
     QJsonValue documentSymbols(const QJsonObject &params) const;
     QJsonValue workspaceSymbols(const QJsonObject &params) const;
+    QJsonValue prepareRename(const QJsonObject &params) const;
+    /// The edit that renames the note, as a WorkspaceEdit, or nothing with `error` saying why.
+    std::optional<QJsonObject> rename(const QJsonObject &params, QString *error);
 
     /// The note's vault path for a `file:` URI, or nothing for one outside the vault.
     [[nodiscard]] std::optional<QString> pathOf(const QString &uri) const;
@@ -82,6 +85,8 @@ private:
         qsizetype offset = 0;
     };
     [[nodiscard]] std::optional<Place> placeOf(const QJsonObject &params) const;
+    /// The note a rename at a place renames: the one a link there leads to, else its own.
+    [[nodiscard]] QString renamed(const Place &place) const;
     /// The line, from 0, where the heading `anchor` names starts in the note at `path`.
     [[nodiscard]] std::optional<int> headingLine(const QString &path, const QString &anchor) const;
 

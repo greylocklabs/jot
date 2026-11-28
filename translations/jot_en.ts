@@ -6144,6 +6144,22 @@ Press %1 to make one.</source>
         <source>No note yet at %1.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Only a note can be renamed here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A note needs a name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 already has that name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>There is already a note called %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>main</name>

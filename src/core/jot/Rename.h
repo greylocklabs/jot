@@ -3,6 +3,7 @@
 #include "jot/Vault.h"
 #include "jot/VaultIndex.h"
 
+#include <QList>
 #include <QStringList>
 
 #include <functional>
@@ -12,6 +13,16 @@ namespace jot {
 
 /// Called with each note about to be written, so a watcher can expect the write.
 using BeforeWrite = std::function<void(const QString &path, const QString &text)>;
+
+/// Reads a note's text by its vault path, as saved or as an editor holds it.
+using ReadNote = std::function<std::optional<QString>(const QString &path, QString *error)>;
+
+/// The notes renaming the note at `from` to `to` would rewrite, each with its text after, by its
+/// path before the move: those whose links reach it or its attachments, and the note itself when
+/// its own links must change. Nothing is written.
+std::optional<QList<std::pair<QString, QString>>>
+renameRewrites(const VaultIndex &index, const QString &from, const QString &to,
+               const ReadNote &read, QString *error);
 
 /// Moves the note at `from` to `to`, with its attachments, and rewrites the links in other
 /// notes that reached it so they still do, in the style each was written in. Gives the

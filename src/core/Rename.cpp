@@ -62,9 +62,9 @@ QString retarget(const QString &raw, const QString &source, const QString &to)
     return Vault::escapeLinkPath(path) + anchor;
 }
 
-std::optional<QStringList> renameNote(const Vault &vault, VaultIndex &index, const QString &from,
-                                      const QString &to, QString *error,
-                                      const BeforeWrite &beforeWrite)
+std::optional<QList<std::pair<QString, QString>>>
+renameRewrites(const VaultIndex &index, const QString &from, const QString &to,
+               const ReadNote &read, QString *error)
 {
     // Worked out before the move, while the index still knows where links lead. The note's
     // attachments move with it, so links into them follow too.
@@ -84,7 +84,7 @@ std::optional<QStringList> renameNote(const Vault &vault, VaultIndex &index, con
     sources.remove(from);
     QList<std::pair<QString, QString>> rewrites;
     for (const QString &source : std::as_const(sources)) {
-        const std::optional<QString> text = notefile::read(vault.absolute(source), error);
+        const std::optional<QString> text = read(source, error);
         if (!text)
             return std::nullopt;
         const NoteParts parts = splitFrontMatter(*text);
@@ -92,11 +92,13 @@ std::optional<QStringList> renameNote(const Vault &vault, VaultIndex &index, con
             const QString moved = movedTo(index.resolve(raw, source));
             return moved.isEmpty() ? std::nullopt : std::optional(retarget(raw, source, moved));
         });
-        rewrites.append({source, text->first(parts.body.data() - text->data()) + body});
+        const QString after = text->first(parts.body.data() - text->data()) + body;
+        if (after != *text)
+            rewrites.append({source, after});
     }
 
     // The note's own paths start from its folder, which is about to change.
-    const std::optional<QString> own = notefile::read(vault.absolute(from), error);
+    const std::optional<QString> own = read(from, error);
     if (!own)
         return std::nullopt;
     // A data file holds no Markdown links, only text that might look like them.
@@ -119,23 +121,36 @@ std::optional<QStringList> renameNote(const Vault &vault, VaultIndex &index, con
                                       return std::optional(retarget(raw, to, moved));
                                   });
     const QString ownText = own->first(ownParts.body.data() - own->data()) + ownBody;
+    if (ownText != *own)
+        rewrites.append({from, ownText});
+    return rewrites;
+}
+
+std::optional<QStringList> renameNote(const Vault &vault, VaultIndex &index, const QString &from,
+                                      const QString &to, QString *error,
+                                      const BeforeWrite &beforeWrite)
+{
+    const ReadNote read = [&vault](const QString &path, QString *why) {
+        return notefile::read(vault.absolute(path), why);
+    };
+    const std::optional<QList<std::pair<QString, QString>>> rewrites =
+        renameRewrites(index, from, to, read, error);
+    if (!rewrites)
+        return std::nullopt;
 
     if (!vault.moveNote(from, to, error))
         return std::nullopt;
     followInLayout(vault, from, to);
-    if (ownText != *own) {
-        if (beforeWrite)
-            beforeWrite(to, ownText);
-        if (!notefile::write(vault.absolute(to), ownText, error))
-            return std::nullopt;
-    }
+    // The note's own text is written where it now is; the others are where they were.
     QStringList written;
-    for (const auto &[source, text] : std::as_const(rewrites)) {
+    for (const auto &[source, text] : *rewrites) {
+        const QString path = source == from ? to : source;
         if (beforeWrite)
-            beforeWrite(source, text);
-        if (!notefile::write(vault.absolute(source), text, error))
+            beforeWrite(path, text);
+        if (!notefile::write(vault.absolute(path), text, error))
             return std::nullopt;
-        written.append(source);
+        if (source != from)
+            written.append(source);
     }
     index.update(QStringList{from, to} + written);
     written.sort();

@@ -140,6 +140,9 @@ public:
     /// The folder under `.jot/history` that holds the past versions of a note, or of every
     /// note in a notebook.
     [[nodiscard]] static QString historyFolderFor(const QString &path);
+    /// Moves the history of the note or notebook at `from` to `to`, as when another program
+    /// moved the files themselves.
+    bool moveHistory(const QString &from, const QString &to) const;
 
 private:
     void collect(const QString &folder, const VaultIgnore &ignore, QList<VaultEntry> &into) const;
@@ -149,8 +152,6 @@ private:
     /// Moves the file or folder at vault path `relative` to `.jot/trash/<stamp>/<relative>`, and
     /// gives where it went.
     std::optional<QString> moveToTrash(const QString &relative, const QString &stamp) const;
-    /// Moves the history of the note or notebook at `from` to `to`.
-    bool moveHistory(const QString &from, const QString &to) const;
 };
 
 /// Orders names as people read them: case aside, and "Ch 2" before "Ch 10".
