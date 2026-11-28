@@ -6,6 +6,7 @@
 #include "jot/Logging.h"
 #include "jot/MarkdownEdit.h"
 #include "jot/NoteScan.h"
+#include "jot/Rename.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -28,6 +29,7 @@ namespace {
 constexpr int kInvalidRequest = -32600;
 constexpr int kMethodNotFound = -32601;
 constexpr int kServerNotInitialized = -32002;
+constexpr int kRequestFailed = -32803;
 
 // The protocol's kinds, as numbers.
 constexpr int kCompletionFile = 17;
@@ -158,6 +160,33 @@ QString slug(const QString &heading)
     return slugged;
 }
 
+/// The edits that make `before` into `after`: each changed line, or, when lines come or go,
+/// the stretch between what the two start and end with.
+QJsonArray editsBetween(const QString &before, const QString &after)
+{
+    const QStringList was = before.split(u'\n');
+    const QStringList now = after.split(u'\n');
+    QJsonArray edits;
+    if (was.size() == now.size()) {
+        for (int line = 0; line < was.size(); ++line) {
+            if (was.at(line) != now.at(line))
+                edits.append(QJsonObject{{u"range"_s, lineRange(line, 0, int(was.at(line).size()))},
+                                         {u"newText"_s, now.at(line)}});
+        }
+        return edits;
+    }
+    qsizetype head = 0;
+    while (head < before.size() && head < after.size() && before.at(head) == after.at(head))
+        ++head;
+    qsizetype tail = 0;
+    while (tail < before.size() - head && tail < after.size() - head &&
+           before.at(before.size() - 1 - tail) == after.at(after.size() - 1 - tail))
+        ++tail;
+    edits.append(QJsonObject{{u"range"_s, rangeOf(before, head, before.size() - tail)},
+                             {u"newText"_s, after.sliced(head, after.size() - tail - head)}});
+    return edits;
+}
+
 /// How a note's body starts, for a hover: its own lines, without front matter.
 QString opening(const QString &text)
 {
@@ -277,7 +306,15 @@ void LspServer::handle(const QJsonObject &message)
         reply(id, documentSymbols(params));
     else if (method == u"workspace/symbol")
         reply(id, workspaceSymbols(params));
-    else if (request)
+    else if (method == u"textDocument/prepareRename")
+        reply(id, prepareRename(params));
+    else if (method == u"textDocument/rename") {
+        QString error;
+        if (const std::optional<QJsonObject> edit = rename(params, &error))
+            reply(id, *edit);
+        else
+            fail(id, kRequestFailed, error);
+    } else if (request)
         fail(id, kMethodNotFound, u"jot lsp does not handle %1"_s.arg(method));
 }
 
@@ -307,13 +344,15 @@ QJsonObject LspServer::initialize(const QJsonObject &params)
     const QJsonObject sync{{u"openClose"_s, true},
                            {u"change"_s, 1},
                            {u"save"_s, QJsonObject{{u"includeText"_s, false}}}};
-    return {{u"capabilities"_s, QJsonObject{{u"textDocumentSync"_s, sync},
-                                            {u"definitionProvider"_s, true},
-                                            {u"referencesProvider"_s, true},
-                                            {u"hoverProvider"_s, true},
-                                            {u"completionProvider"_s, completion},
-                                            {u"documentSymbolProvider"_s, true},
-                                            {u"workspaceSymbolProvider"_s, true}}},
+    return {{u"capabilities"_s,
+             QJsonObject{{u"textDocumentSync"_s, sync},
+                         {u"definitionProvider"_s, true},
+                         {u"referencesProvider"_s, true},
+                         {u"hoverProvider"_s, true},
+                         {u"completionProvider"_s, completion},
+                         {u"documentSymbolProvider"_s, true},
+                         {u"workspaceSymbolProvider"_s, true},
+                         {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
             {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
                                           {u"version"_s, QCoreApplication::applicationVersion()}}}};
 }
@@ -730,6 +769,111 @@ QJsonValue LspServer::documentSymbols(const QJsonObject &params) const
     while (!open.isEmpty())
         close();
     return top;
+}
+
+QString LspServer::renamed(const Place &place) const
+{
+    if (const std::optional<WrittenLink> link = linkAt(place.text, place.offset)) {
+        if (hasScheme(link->target))
+            return {};
+        return m_index->resolve(link->target, place.path);
+    }
+    return place.path;
+}
+
+QJsonValue LspServer::prepareRename(const QJsonObject &params) const
+{
+    const std::optional<Place> place = placeOf(params);
+    if (!place)
+        return QJsonValue::Null;
+    const QString note = renamed(*place);
+    // Only a note is renamed here, with its links; a notebook or an attachment is moved in the
+    // app.
+    if (note.isEmpty() || !Vault::isListed(note) || Vault::isDataFile(note))
+        return QJsonValue::Null;
+    const std::optional<WrittenLink> link = linkAt(place->text, place->offset);
+    const std::optional<NoteInfo> info = m_index->note(note);
+    return QJsonObject{{u"range"_s, link ? rangeOf(place->text, link->start, link->end)
+                                         : rangeOf(place->text, place->offset, place->offset)},
+                       {u"placeholder"_s, info ? info->title : Vault::titleFromPath(note)}};
+}
+
+std::optional<QJsonObject> LspServer::rename(const QJsonObject &params, QString *error)
+{
+    const std::optional<Place> place = placeOf(params);
+    const QString from = place ? renamed(*place) : QString();
+    if (from.isEmpty() || !Vault::isListed(from) || Vault::isDataFile(from)) {
+        *error = tr("Only a note can be renamed here");
+        return std::nullopt;
+    }
+    const QString wanted = params.value(u"newName"_s).toString().trimmed();
+    const QString name = Vault::fileNameFor(wanted);
+    if (wanted.isEmpty() || name.isEmpty()) {
+        *error = tr("A note needs a name");
+        return std::nullopt;
+    }
+    // It keeps its notebook: the new name is a title, not a place.
+    const QString folder = from.contains(u'/') ? from.section(u'/', 0, -2) : QString();
+    const QString to = (folder.isEmpty() ? QString() : folder + u'/') + name + u".md"_s;
+    if (to == from) {
+        *error = tr("%1 already has that name").arg(Vault::titleFromPath(from));
+        return std::nullopt;
+    }
+    // A name differing only in case is the same file on some systems, and still a rename here.
+    if (to.compare(from, Qt::CaseInsensitive) != 0 && QFileInfo::exists(m_vault->absolute(to))) {
+        *error = tr("There is already a note called %1").arg(Vault::titleFromPath(to));
+        return std::nullopt;
+    }
+
+    const ReadNote read = [this](const QString &path, QString *why) -> std::optional<QString> {
+        if (m_open.contains(path))
+            return m_open.value(path);
+        return notefile::read(m_vault->absolute(path), why);
+    };
+    std::optional<QList<std::pair<QString, QString>>> rewrites =
+        renameRewrites(*m_index, from, to, read, error);
+    if (!rewrites)
+        return std::nullopt;
+    // The title key holds what the file name cannot; when the name can, it goes, as in the app.
+    const std::optional<QString> own = read(from, error);
+    if (!own)
+        return std::nullopt;
+    QString ownText = *own;
+    for (const auto &[path, text] : std::as_const(*rewrites)) {
+        if (path == from)
+            ownText = text;
+    }
+    const bool fits = Vault::titleFromPath(to) == wanted;
+    if (!fits || readFrontMatter(splitFrontMatter(ownText).frontMatter).contains(u"title"_s))
+        ownText = setFrontMatterKey(ownText, u"title"_s, fits ? QVariant() : QVariant(wanted));
+    rewrites->removeIf([&from](const auto &each) { return each.first == from; });
+    if (ownText != *own)
+        rewrites->append({from, ownText});
+
+    // Each note's edits, under its name before the move; then the note and its attachments move.
+    QJsonArray changes;
+    for (const auto &[path, text] : std::as_const(*rewrites)) {
+        const std::optional<QString> was = read(path, error);
+        if (!was)
+            return std::nullopt;
+        changes.append(
+            QJsonObject{{u"textDocument"_s,
+                         QJsonObject{{u"uri"_s, uriOf(path)}, {u"version"_s, QJsonValue::Null}}},
+                        {u"edits"_s, editsBetween(*was, text)}});
+    }
+    changes.append(QJsonObject{
+        {u"kind"_s, u"rename"_s}, {u"oldUri"_s, uriOf(from)}, {u"newUri"_s, uriOf(to)}});
+    if (QFileInfo(m_vault->absolute(Vault::assetsFolderFor(from))).isDir())
+        changes.append(QJsonObject{{u"kind"_s, u"rename"_s},
+                                   {u"oldUri"_s, uriOf(Vault::assetsFolderFor(from))},
+                                   {u"newUri"_s, uriOf(Vault::assetsFolderFor(to))}});
+    // The editor moves the files; Jot's own record of them, its history and layout, moves here.
+    if (!m_vault->moveHistory(from, to))
+        qCWarning(lcVault) << "lsp: could not move the history of" << from;
+    QString why;
+    if (!Layout::follow(*m_vault, from, to, &why))
+        qCWarning(lcVault) << "lsp: could not update the layout after renaming" << from << why;
+    return QJsonObject{{u"documentChanges"_s, changes}};
 }
 
 QJsonValue LspServer::workspaceSymbols(const QJsonObject &params) const

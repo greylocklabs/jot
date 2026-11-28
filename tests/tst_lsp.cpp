@@ -30,6 +30,8 @@ private Q_SLOTS:
     void listsHeadingsAndNotes();
     void followsChangesOnDisk();
     void warnsOfBrokenLinks();
+    void renamesANote();
+    void refusesARenameThatCannotBe();
 
 private:
     /// Sends a request and gives its response, or a notification and gives nothing.
@@ -472,6 +474,142 @@ void TestLsp::warnsOfBrokenLinks()
     send(u"textDocument/didClose"_s, {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(draft)}}}},
          false);
     QVERIFY(warnings(draft).isEmpty());
+}
+
+/// `text` with the protocol's `edits` made, last first so each range still holds.
+static QString applied(QString text, const QJsonArray &edits)
+{
+    const auto offset = [&text](const QJsonObject &position) {
+        qsizetype at = 0;
+        for (int line = 0; line < position.value(u"line"_s).toInt(); ++line)
+            at = text.indexOf(u'\n', at) + 1;
+        return at + position.value(u"character"_s).toInt();
+    };
+    QList<QJsonObject> ordered;
+    for (const QJsonValue &each : edits)
+        ordered.append(each.toObject());
+    std::ranges::sort(ordered, [&offset](const QJsonObject &a, const QJsonObject &b) {
+        return offset(a.value(u"range"_s).toObject().value(u"start"_s).toObject()) >
+               offset(b.value(u"range"_s).toObject().value(u"start"_s).toObject());
+    });
+    for (const QJsonObject &each : ordered) {
+        const QJsonObject range = each.value(u"range"_s).toObject();
+        const qsizetype from = offset(range.value(u"start"_s).toObject());
+        const qsizetype to = offset(range.value(u"end"_s).toObject());
+        text.replace(from, to - from, each.value(u"newText"_s).toString());
+    }
+    return text;
+}
+
+void TestLsp::renamesANote()
+{
+    start();
+    const QString pitch = u"Ashfall/Pitch.md"_s;
+    QFile file(m_root + u'/' + pitch);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    // Unsaved words in an open note are kept, and its edits made on them.
+    const QString text = QString::fromUtf8(file.readAll()) + u"Unsaved line.\n"_s;
+    open(pitch, text);
+
+    // On a link, the note it leads to is renamed; anywhere else, the note itself.
+    const QJsonObject onLink = send(u"textDocument/prepareRename"_s, at(pitch, text, u"[Ma"_s))
+                                   .value(u"result"_s)
+                                   .toObject();
+    QCOMPARE(onLink.value(u"placeholder"_s).toString(), u"Mara Vey"_s);
+    QCOMPARE(send(u"textDocument/prepareRename"_s, at(pitch, text, u"cozy"_s))
+                 .value(u"result"_s)
+                 .toObject()
+                 .value(u"placeholder"_s)
+                 .toString(),
+             u"Pitch"_s);
+
+    QJsonObject params = at(pitch, text, u"[Ma"_s);
+    params.insert(u"newName"_s, u"Mara Ashe"_s);
+    const QJsonArray changes = send(u"textDocument/rename"_s, params)
+                                   .value(u"result"_s)
+                                   .toObject()
+                                   .value(u"documentChanges"_s)
+                                   .toArray();
+    QHash<QString, QJsonArray> edits;
+    QList<std::pair<QString, QString>> moves;
+    for (const QJsonValue &each : changes) {
+        const QJsonObject change = each.toObject();
+        if (change.value(u"kind"_s) == u"rename"_s) {
+            moves.append(
+                {change.value(u"oldUri"_s).toString(), change.value(u"newUri"_s).toString()});
+            continue;
+        }
+        // Text edits come before the moves, so they name the notes as they are.
+        QVERIFY(moves.isEmpty());
+        edits.insert(change.value(u"textDocument"_s).toObject().value(u"uri"_s).toString(),
+                     change.value(u"edits"_s).toArray());
+    }
+    // Every note that links to her follows, in the style each was written in.
+    QCOMPARE(edits.size(), 5);
+    const QString pitchAfter = applied(text, edits.value(uri(pitch)));
+    QVERIFY2(pitchAfter.contains(u"[Mara](Characters/Mara%20Ashe.md)"_s), qPrintable(pitchAfter));
+    QVERIFY(pitchAfter.endsWith(u"Unsaved line.\n"_s));
+    QFile welcome(m_root + u"/Welcome.md"_s);
+    QVERIFY(welcome.open(QIODevice::ReadOnly));
+    QVERIFY(applied(QString::fromUtf8(welcome.readAll()), edits.value(uri(u"Welcome.md"_s)))
+                .contains(u"(/Ashfall/Characters/Mara%20Ashe.md)"_s));
+    // Her own link into her attachments follows them.
+    QFile mara(m_root + u"/Ashfall/Characters/Mara Vey.md"_s);
+    QVERIFY(mara.open(QIODevice::ReadOnly));
+    QVERIFY(applied(QString::fromUtf8(mara.readAll()),
+                    edits.value(uri(u"Ashfall/Characters/Mara Vey.md"_s)))
+                .contains(u"![](Mara%20Ashe.assets/voice%20memo.ogg)"_s));
+    // Then she and her attachments move.
+    QCOMPARE(moves,
+             (QList<std::pair<QString, QString>>{{uri(u"Ashfall/Characters/Mara Vey.md"_s),
+                                                  uri(u"Ashfall/Characters/Mara Ashe.md"_s)},
+                                                 {uri(u"Ashfall/Characters/Mara Vey.assets"_s),
+                                                  uri(u"Ashfall/Characters/Mara Ashe.assets"_s)}}));
+
+    // A title key the file name can now hold goes, as in the app.
+    QFile ideas(m_root + u"/Inbox/Ideas.md"_s);
+    QVERIFY(ideas.open(QIODevice::WriteOnly));
+    ideas.write("---\ntitle: Ideas\ntags: [later]\n---\nSome ideas.\n");
+    ideas.close();
+    send(u"textDocument/didSave"_s,
+         {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(u"Inbox/Ideas.md"_s)}}}}, false);
+    params = {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(u"Inbox/Ideas.md"_s)}}},
+              {u"position"_s, position(4, 0)},
+              {u"newName"_s, u"Plans"_s}};
+    const QJsonArray own = send(u"textDocument/rename"_s, params)
+                               .value(u"result"_s)
+                               .toObject()
+                               .value(u"documentChanges"_s)
+                               .toArray();
+    QCOMPARE(applied(u"---\ntitle: Ideas\ntags: [later]\n---\nSome ideas.\n"_s,
+                     own.first().toObject().value(u"edits"_s).toArray()),
+             u"---\ntags: [later]\n---\nSome ideas.\n"_s);
+}
+
+void TestLsp::refusesARenameThatCannotBe()
+{
+    start();
+    const QString mara = u"Ashfall/Characters/Mara Vey.md"_s;
+    const auto refusal = [&](const QString &name) {
+        return send(u"textDocument/rename"_s,
+                    {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(mara)}}},
+                     {u"position"_s, position(7, 0)},
+                     {u"newName"_s, name}})
+            .value(u"error"_s)
+            .toObject()
+            .value(u"message"_s)
+            .toString();
+    };
+    // Not onto another note, not to no name, and not to the name it has.
+    QVERIFY2(refusal(u"Soren"_s).contains(u"already a note"_s), qPrintable(refusal(u"Soren"_s)));
+    QVERIFY(!refusal(u"  "_s).isEmpty());
+    QVERIFY(!refusal(u"Mara Vey"_s).isEmpty());
+    // A web link is not a note to rename.
+    const QString text = u"See [site](https://example.com).\n"_s;
+    open(u"Web.md"_s, text);
+    QVERIFY(send(u"textDocument/prepareRename"_s, at(u"Web.md"_s, text, u"[si"_s))
+                .value(u"result"_s)
+                .isNull());
 }
 
 QTEST_GUILESS_MAIN(TestLsp)
