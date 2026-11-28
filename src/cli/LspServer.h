@@ -6,6 +6,7 @@
 
 #include <QByteArray>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QObject>
@@ -47,6 +48,12 @@ private:
     void reply(const QJsonValue &id, const QJsonValue &result);
     void fail(const QJsonValue &id, int code, const QString &message);
     void write(const QJsonObject &message);
+    void notify(const QString &method, const QJsonObject &params);
+    /// Sends the warnings of the open note at `path`: links that reach nothing, and headings
+    /// that are not there.
+    void publish(const QString &path);
+    void publishAll();
+    [[nodiscard]] QJsonArray diagnostics(const QString &path) const;
 
     QJsonObject initialize(const QJsonObject &params);
     void open(const QString &root);

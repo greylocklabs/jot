@@ -35,6 +35,7 @@ constexpr int kCompletionReference = 18;
 constexpr int kCompletionKeyword = 14;
 constexpr int kSymbolFile = 1;
 constexpr int kSymbolString = 15;
+constexpr int kWarning = 2;
 
 /// How many notes a completion or a workspace search lists, best first.
 constexpr int kListed = 50;
@@ -336,9 +337,15 @@ void LspServer::open(const QString &root)
         m_index->setHidden(layout->hidden());
     // Notes change under the server too, from the app, a sync or another editor.
     m_watcher = std::make_unique<VaultWatcher>(*m_vault);
-    connect(m_watcher.get(), &VaultWatcher::changed, this,
-            [this](const QStringList &notes) { m_index->update(notes); });
-    connect(m_watcher.get(), &VaultWatcher::ignoreChanged, this, [this] { m_index->refresh(); });
+    // A note made or removed elsewhere can mend or break the links of those open.
+    connect(m_watcher.get(), &VaultWatcher::changed, this, [this](const QStringList &notes) {
+        m_index->update(notes);
+        publishAll();
+    });
+    connect(m_watcher.get(), &VaultWatcher::ignoreChanged, this, [this] {
+        m_index->refresh();
+        publishAll();
+    });
     m_watcher->start();
     qCInfo(lcVault) << "lsp: serving" << m_vault->root();
 }
@@ -385,8 +392,10 @@ std::optional<LspServer::Place> LspServer::placeOf(const QJsonObject &params) co
 void LspServer::opened(const QJsonObject &params)
 {
     const QJsonObject document = params.value(u"textDocument"_s).toObject();
-    if (const std::optional<QString> path = pathOf(document.value(u"uri"_s).toString()))
+    if (const std::optional<QString> path = pathOf(document.value(u"uri"_s).toString())) {
         m_open.insert(*path, document.value(u"text"_s).toString());
+        publish(*path);
+    }
 }
 
 void LspServer::changed(const QJsonObject &params)
@@ -395,23 +404,97 @@ void LspServer::changed(const QJsonObject &params)
         pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString());
     const QJsonArray changes = params.value(u"contentChanges"_s).toArray();
     // Sync is whole notes, so the last change is the note.
-    if (path && !changes.isEmpty())
+    if (path && !changes.isEmpty()) {
         m_open.insert(*path, changes.last().toObject().value(u"text"_s).toString());
+        publish(*path);
+    }
 }
 
 void LspServer::closed(const QJsonObject &params)
 {
     if (const std::optional<QString> path =
-            pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString()))
+            pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString())) {
         m_open.remove(*path);
+        // Closed, its warnings go, as the client shows only those of open notes.
+        notify(u"textDocument/publishDiagnostics"_s,
+               {{u"uri"_s, uriOf(*path)}, {u"diagnostics"_s, QJsonArray()}});
+    }
 }
 
 void LspServer::saved(const QJsonObject &params)
 {
     // Read now, rather than when the watcher settles, so links made in it lead at once.
     if (const std::optional<QString> path =
-            pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString()))
+            pathOf(params.value(u"textDocument"_s).toObject().value(u"uri"_s).toString())) {
         m_index->update({*path});
+        publishAll();
+    }
+}
+
+void LspServer::notify(const QString &method, const QJsonObject &params)
+{
+    write({{u"method"_s, method}, {u"params"_s, params}});
+}
+
+void LspServer::publish(const QString &path)
+{
+    notify(u"textDocument/publishDiagnostics"_s,
+           {{u"uri"_s, uriOf(path)}, {u"diagnostics"_s, diagnostics(path)}});
+}
+
+void LspServer::publishAll()
+{
+    for (auto open = m_open.cbegin(); open != m_open.cend(); ++open)
+        publish(open.key());
+}
+
+QJsonArray LspServer::diagnostics(const QString &path) const
+{
+    const QString text = textOf(path);
+    const NoteParts parts = splitFrontMatter(text);
+    const QList<qsizetype> starts = lineStarts(text);
+    // The scan skips code, as the index does; each link is then found on its line for where.
+    const NoteScan scan = scanNote(parts.body, bodyFirstLine(text, parts.body));
+    QHash<std::pair<int, QString>, int> seen;
+    QJsonArray found;
+    for (const NoteScan::Link &link : scan.links) {
+        QString raw = link.raw;
+        if (raw.startsWith(u'<') && raw.endsWith(u'>'))
+            raw = raw.mid(1, raw.size() - 2);
+        if (hasScheme(raw))
+            continue;
+        const int line = std::clamp(link.line - 1, 0, int(starts.size()) - 1);
+        const qsizetype start = starts.at(line);
+        const qsizetype end = line + 1 < starts.size() ? starts.at(line + 1) - 1 : text.size();
+        // Its target as written, the nth on the line with that target; else the whole line, as
+        // for a reference link's definition.
+        int skip = seen[{line, raw}]++;
+        QJsonObject range = rangeOf(text, start, end);
+        for (const WrittenLink &written : linksIn(text, start, end)) {
+            if (written.target == raw && skip-- == 0) {
+                range = rangeOf(text, written.targetStart, written.targetEnd);
+                break;
+            }
+        }
+        const QString target = m_index->resolve(raw, path);
+        QString problem;
+        if (target.isEmpty()) {
+            problem = tr("No note or file at %1")
+                          .arg(QUrl::fromPercentEncoding(raw.section(u'#', 0, 0).toUtf8()));
+        } else if (const qsizetype hash = raw.indexOf(u'#');
+                   hash >= 0 && Vault::isListed(target) &&
+                   !headingLine(target, raw.mid(hash + 1))) {
+            problem = tr("%1 has no heading %2")
+                          .arg(target == path ? tr("This note") : Vault::titleFromPath(target),
+                               QUrl::fromPercentEncoding(raw.mid(hash + 1).toUtf8()));
+        }
+        if (!problem.isEmpty())
+            found.append(QJsonObject{{u"range"_s, range},
+                                     {u"severity"_s, kWarning},
+                                     {u"source"_s, u"jot"_s},
+                                     {u"message"_s, problem}});
+    }
+    return found;
 }
 
 std::optional<int> LspServer::headingLine(const QString &path, const QString &anchor) const

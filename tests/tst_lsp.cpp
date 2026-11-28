@@ -29,12 +29,16 @@ private Q_SLOTS:
     void completesHeadingsAndTags();
     void listsHeadingsAndNotes();
     void followsChangesOnDisk();
+    void warnsOfBrokenLinks();
 
 private:
     /// Sends a request and gives its response, or a notification and gives nothing.
     QJsonObject send(const QString &method, const QJsonObject &params, bool request = true);
-    /// Every message the server sent since the last look, unframed.
+    /// Every message the server sent since the last look, unframed, but for the diagnostics it
+    /// published, which are kept in m_diagnostics.
     QList<QJsonObject> sent();
+    /// The messages of the warnings last published for `path`, after reading what was sent.
+    QStringList warnings(const QString &path);
     QJsonObject start(const QString &folder = {});
     QString uri(const QString &path) const;
     /// Opens `path` in the client with `text`, unsaved.
@@ -46,6 +50,7 @@ private:
     QString m_root;
     std::unique_ptr<cli::LspServer> m_server;
     QByteArray m_out;
+    QHash<QString, QJsonArray> m_diagnostics;
     int m_id = 0;
 };
 
@@ -66,6 +71,7 @@ void TestLsp::init()
         QVERIFY(QFile::copy(from, to));
     }
     m_out.clear();
+    m_diagnostics.clear();
     m_id = 0;
     m_server =
         std::make_unique<cli::LspServer>([this](const QByteArray &bytes) { m_out += bytes; });
@@ -84,9 +90,26 @@ QList<QJsonObject> TestLsp::sent()
         if (headerEnd < 0)
             break;
         const qsizetype length = m_out.first(headerEnd).split(':').value(1).trimmed().toLongLong();
-        messages.append(QJsonDocument::fromJson(m_out.sliced(headerEnd + 4, length)).object());
+        const QJsonObject message =
+            QJsonDocument::fromJson(m_out.sliced(headerEnd + 4, length)).object();
         m_out.remove(0, headerEnd + 4 + length);
+        if (message.value(u"method"_s) == u"textDocument/publishDiagnostics"_s) {
+            const QJsonObject params = message.value(u"params"_s).toObject();
+            m_diagnostics.insert(params.value(u"uri"_s).toString(),
+                                 params.value(u"diagnostics"_s).toArray());
+        } else {
+            messages.append(message);
+        }
     }
+    return messages;
+}
+
+QStringList TestLsp::warnings(const QString &path)
+{
+    sent();
+    QStringList messages;
+    for (const QJsonValue &each : m_diagnostics.value(uri(path)))
+        messages.append(each.toObject().value(u"message"_s).toString());
     return messages;
 }
 
@@ -399,6 +422,56 @@ void TestLsp::followsChangesOnDisk()
         return found;
     };
     QTRY_VERIFY_WITH_TIMEOUT(sources().contains(uri(u"Inbox/Later.md"_s)), 5000);
+}
+
+void TestLsp::warnsOfBrokenLinks()
+{
+    start();
+    const QString draft = u"Ashfall/Draft.md"_s;
+    const QString text = u"# Top\n\n"
+                         u"[gone](Nobody.md), [there](Pitch.md), [web](https://example.com)\n"
+                         u"[no such part](Characters/Mara%20Vey.md#Nope) and "
+                         u"[her voice](Characters/Mara%20Vey.md#Voice)\n\n"
+                         u"```\n[in code](Missing.md)\n```\n"_s;
+    open(draft, text);
+    // As it is opened: what reaches nothing, and a heading that is not there, but not code.
+    QStringList found = warnings(draft);
+    found.sort();
+    QCOMPARE(found,
+             (QStringList{u"Mara Vey has no heading Nope"_s, u"No note or file at Nobody.md"_s}));
+    for (const QJsonValue &each : m_diagnostics.value(uri(draft))) {
+        const QJsonObject range = each.toObject().value(u"range"_s).toObject();
+        if (range.value(u"start"_s).toObject().value(u"line"_s).toInt() != 2)
+            continue;
+        // The target as written.
+        QCOMPARE(range.value(u"start"_s).toObject().value(u"character"_s).toInt(), 7);
+        QCOMPARE(range.value(u"end"_s).toObject().value(u"character"_s).toInt(), 16);
+    }
+
+    // As it is typed, in the client's text.
+    const QString mended = QString(text).replace(u"#Nope"_s, u"#Relationships"_s);
+    send(u"textDocument/didChange"_s,
+         {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(draft)}, {u"version"_s, 2}}},
+          {u"contentChanges"_s, QJsonArray{QJsonObject{{u"text"_s, mended}}}}},
+         false);
+    QCOMPARE(warnings(draft), QStringList{u"No note or file at Nobody.md"_s});
+
+    // A note made elsewhere mends the link to it.
+    QFile made(m_root + u"/Ashfall/Nobody.md"_s);
+    QVERIFY(made.open(QIODevice::WriteOnly));
+    made.write("Here now.\n");
+    made.close();
+    QTRY_VERIFY_WITH_TIMEOUT(warnings(draft).isEmpty(), 5000);
+
+    // Closed, its warnings are taken back.
+    send(u"textDocument/didChange"_s,
+         {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(draft)}, {u"version"_s, 3}}},
+          {u"contentChanges"_s, QJsonArray{QJsonObject{{u"text"_s, text}}}}},
+         false);
+    QVERIFY(!warnings(draft).isEmpty());
+    send(u"textDocument/didClose"_s, {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(draft)}}}},
+         false);
+    QVERIFY(warnings(draft).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestLsp)
