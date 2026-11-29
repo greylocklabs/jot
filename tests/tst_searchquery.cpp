@@ -53,6 +53,9 @@ void TestSearchQuery::readsWordsAndPhrases()
     // Quoted, a key is words.
     QCOMPARE(kinds(parseSearch(u"\"tag:x\""_s, m_today)), QStringList{u"words=tag:x"_s});
     QVERIFY(parseSearch(u"  "_s, m_today).isEmpty());
+    // An empty quote, as while one is typed, is nothing.
+    QCOMPARE(kinds(parseSearch(u"ferry \""_s, m_today)), QStringList{u"words=ferry"_s});
+    QCOMPARE(kinds(parseSearch(u"ferry \"\""_s, m_today)), QStringList{u"words=ferry"_s});
 }
 
 void TestSearchQuery::joinsWithOrAndLeavesOutWithNot()

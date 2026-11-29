@@ -46,7 +46,7 @@ settings and folders, so it runs beside an installed Jot.
 jot status                       # the vault, its notes and what is left to do
 jot ls Recipes --order title     # a notebook's own notes, or all of them
 jot ls --order -updated          # oldest changes first; - turns any order round
-jot search ferry -draft in:Ashfall  # words, OR, NOT, and filters such as tag: and due:
+jot search ferry NOT draft in:Ashfall  # words, OR, NOT, and filters such as tag: and due:
 echo "Bring a lantern." | jot new "Ferry checklist" --notebook Ashfall
 jot show "mara"                  # print a note, by title, alias or path
 jot open "mara"                  # or open it in the app
