@@ -307,7 +307,7 @@ Rules:
 ## Notebook appearance and favorites
 
 How the note list is ordered by default (by when notes changed, when they were made, or by
-title) is each computer's own setting; a notebook can keep a sort of its own in the vault. The
+title, either way round) is each computer's own setting; a notebook can keep a sort of its own in the vault. The
 notebook tree sorts in natural number order (`Ch 2` before `Ch 10`).
 
 `.jot/layout.yaml` keeps what belongs to the vault, so it never changes a note file:
@@ -334,8 +334,9 @@ trash:
 
 - Paths are relative to the vault root and use `/`.
 - `emoji` is shown before the notebook's name.
-- `sort` is how the notebook's notes are listed: `updated`, `created` or `title`. Without it,
-  the computer's default applies. Notebooks inside it have their own.
+- `sort` is how the notebook's notes are listed: `updated`, `created` or `title`, or one with
+  `-` before it for the other way round, as `-title` for Z to A. Without it, the computer's
+  default applies. Notebooks inside it have their own.
 - `target` is the words the notebook's notes, and those of the notebooks inside it, are to come
   to, and `deadline` the day, YYYY-MM-DD, to reach it by. A deadline without a target means
   nothing.
