@@ -332,6 +332,8 @@ QList<SearchSuggestion> searchSuggestions(const QString &text, qsizetype cursor,
                                           const SearchVocabulary &words, int limit)
 {
     cursor = std::clamp<qsizetype>(cursor, 0, text.size());
+    if (text.left(cursor).count(u'"') % 2 == 1)
+        return {};
     qsizetype start = cursor;
     while (start > 0 && !text.at(start - 1).isSpace())
         --start;

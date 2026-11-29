@@ -99,6 +99,14 @@ struct SearchSuggestion
     qsizetype start = 0;
     qsizetype length = 0;
 
+    /// `search` with this in its place.
+    [[nodiscard]] QString appliedTo(const QString &search) const
+    {
+        return search.left(start) + text + search.mid(start + length);
+    }
+    /// Where the cursor goes once it is in place: just after it.
+    [[nodiscard]] qsizetype cursorAfter() const { return start + text.size(); }
+
     bool operator==(const SearchSuggestion &) const = default;
 };
 
@@ -114,7 +122,8 @@ struct SearchVocabulary
 };
 
 /// What to offer for the word at `cursor` in `text`: keys as one is begun, a key's values after
-/// its colon, tags after `#`; at most `limit` of them, none for an empty word.
+/// its colon, tags after `#`; at most `limit` of them, none for an empty word or inside quotes,
+/// which are words whatever they say.
 [[nodiscard]] QList<SearchSuggestion> searchSuggestions(const QString &text, qsizetype cursor,
                                                         const SearchVocabulary &words,
                                                         int limit = 8);

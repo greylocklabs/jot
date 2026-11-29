@@ -111,12 +111,9 @@ Rectangle {
             /// Puts the suggestion at `index` in place of the word it finishes.
             function suggest(index) {
                 const item = completions.items[index]
-                const replacement = String(item.text)
-                const start = Number(item.start)
                 // Through the query, so the box keeps following it.
-                Vault.notes.query = text.slice(0, start) + replacement + text.slice(start + Number(
-                                                                                        item.length))
-                cursorPosition = start + replacement.length
+                Vault.notes.query = item.search
+                cursorPosition = item.cursor
                 // A key goes on to its values.
                 completions.items = Vault.searchSuggestions(text, cursorPosition)
                 completions.highlighted = -1

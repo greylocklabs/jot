@@ -3083,8 +3083,8 @@ QVariantList VaultController::searchSuggestions(const QString &text, int cursor)
     for (const SearchSuggestion &each : jot::searchSuggestions(text, cursor, words))
         found.append(QVariantMap{{u"text"_s, each.text},
                                  {u"detail"_s, each.detail},
-                                 {u"start"_s, each.start},
-                                 {u"length"_s, each.length}});
+                                 {u"search"_s, each.appliedTo(text)},
+                                 {u"cursor"_s, each.cursorAfter()}});
     return found;
 }
 
