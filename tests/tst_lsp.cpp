@@ -35,6 +35,7 @@ private Q_SLOTS:
     void followsAndMakesNotes();
     void ticksToDosAndTheirParents();
     void listsForThePlugin();
+    void editsToDosFromAList();
 
 private:
     /// Sends a request and gives its response, or a notification and gives nothing.
@@ -851,6 +852,112 @@ void TestLsp::listsForThePlugin()
     command(run, u"jot.daily"_s, {{u"date"_s, u"2026-01-02"_s}});
     command(run, u"jot.daily"_s, {{u"date"_s, u"2026-03-04"_s}});
     QCOMPARE(titles(u"jot.diary"_s, {}).mid(0, 2), (QStringList{u"2026-03-04"_s, u"2026-01-02"_s}));
+}
+
+void TestLsp::editsToDosFromAList()
+{
+    start();
+    const auto run = [this](const QString &method, const QJsonObject &params) {
+        return send(method, params);
+    };
+    const QString fares = u"Fares for act two #ashfall/act-two @due 2026-10-27 @p2"_s;
+    const QString crossings = u"Ashfall/Crossings.md"_s;
+    const QString groceries = u"Inbox/Groceries.md"_s;
+    const auto read = [this](const QString &path) {
+        QFile file(m_root + u'/' + path);
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    };
+
+    // Each to-do is listed with its text as written, which finds it again; done ones say so.
+    QJsonObject listed;
+    for (const QJsonValue &each : command(run, u"jot.tasks"_s, {}).value(u"result"_s).toArray()) {
+        if (each.toObject().value(u"text"_s) == fares)
+            listed = each.toObject();
+    }
+    QCOMPARE(listed.value(u"line"_s).toInt(), 17);
+    // Narrowed by priority, as the app's list can be.
+    QStringList urgent;
+    for (const QJsonValue &each :
+         command(run, u"jot.tasks"_s, {{u"priority"_s, 2}}).value(u"result"_s).toArray())
+        urgent.append(each.toObject().value(u"text"_s).toString());
+    QCOMPARE(urgent, QStringList{fares});
+    QVERIFY(!listed.value(u"done"_s).toBool());
+    for (const QJsonValue &each :
+         command(run, u"jot.tasks"_s, {{u"view"_s, u"done"_s}}).value(u"result"_s).toArray())
+        QVERIFY(each.toObject().value(u"done"_s).toBool());
+
+    // A list's changes, in the notes they come from: new words, a tick, a removal, a new one for
+    // the inbox, and one whose to-do no longer says what the list did.
+    const QJsonObject result =
+        command(
+            run, u"jot.tasks.apply"_s,
+            {{u"changes"_s,
+              QJsonArray{QJsonObject{{u"uri"_s, uri(crossings)},
+                                     {u"line"_s, 17},
+                                     {u"text"_s, fares},
+                                     {u"words"_s, u"Fares for act three #ashfall/act-two @p2"_s}},
+                         QJsonObject{{u"uri"_s, uri(crossings)},
+                                     {u"line"_s, 18},
+                                     {u"text"_s, u"Ask playtesters about the stranger @p4"_s},
+                                     {u"done"_s, true}},
+                         QJsonObject{{u"uri"_s, uri(groceries)},
+                                     {u"line"_s, 2},
+                                     {u"text"_s, u"oat milk"_s},
+                                     {u"remove"_s, true}},
+                         QJsonObject{{u"uri"_s, uri(groceries)},
+                                     {u"line"_s, 1},
+                                     {u"text"_s, u"words it never said"_s},
+                                     {u"done"_s, true}}}},
+             {u"add"_s, QJsonArray{u"Call Soren tomorrow"_s}}})
+            .value(u"result"_s)
+            .toObject();
+    QCOMPARE(result.value(u"missed"_s).toArray().size(), 1);
+    QCOMPARE(result.value(u"missed"_s).toArray().first().toObject().value(u"text"_s).toString(),
+             u"words it never said"_s);
+    QHash<QString, QJsonArray> edits;
+    bool madeInbox = false;
+    for (const QJsonValue &each :
+         result.value(u"edit"_s).toObject().value(u"documentChanges"_s).toArray()) {
+        const QJsonObject change = each.toObject();
+        if (change.value(u"kind"_s) == u"create"_s) {
+            // Made before its words go in.
+            QVERIFY(!edits.contains(change.value(u"uri"_s).toString()));
+            madeInbox = change.value(u"uri"_s).toString() == uri(u"Inbox.md"_s);
+            continue;
+        }
+        edits.insert(change.value(u"textDocument"_s).toObject().value(u"uri"_s).toString(),
+                     change.value(u"edits"_s).toArray());
+    }
+    const QString crossed = applied(read(crossings), edits.value(uri(crossings)));
+    QVERIFY2(crossed.contains(u"- [ ] Fares for act three #ashfall/act-two @p2\n"_s),
+             qPrintable(crossed));
+    QVERIFY2(crossed.contains(u"- [x] Ask playtesters about the stranger @p4 @done "_s),
+             qPrintable(crossed));
+    const QString bought = applied(read(groceries), edits.value(uri(groceries)));
+    QVERIFY(!bought.contains(u"oat milk"_s));
+    QVERIFY(bought.contains(u"- [ ] watercolor paper\n"_s));
+    QVERIFY(madeInbox);
+    const QString inbox = applied(QString(), edits.value(uri(u"Inbox.md"_s)));
+    QVERIFY2(inbox.startsWith(u"- [ ] Call Soren @due "_s), qPrintable(inbox));
+
+    // Ticked from a list made before a line came in above it, the to-do that says the same is.
+    const QString moved = u"A new first line\n"_s + read(groceries);
+    open(groceries, moved);
+    const QJsonObject ticked =
+        command(run, u"jot.toggle"_s,
+                {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(groceries)}}},
+                 {u"position"_s, position(1, 0)},
+                 {u"text"_s, u"watercolor paper"_s}})
+            .value(u"result"_s)
+            .toObject();
+    const QString after = applied(moved, ticked.value(u"edit"_s)
+                                             .toObject()
+                                             .value(u"changes"_s)
+                                             .toObject()
+                                             .value(uri(groceries))
+                                             .toArray());
+    QVERIFY2(after.split(u'\n').at(2).startsWith(u"- [x] watercolor paper"_s), qPrintable(after));
+    QVERIFY(after.split(u'\n').at(1).startsWith(u"- [ ] Groceries"_s));
 }
 
 QTEST_GUILESS_MAIN(TestLsp)

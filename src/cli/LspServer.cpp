@@ -6,6 +6,7 @@
 #include "jot/Logging.h"
 #include "jot/MarkdownEdit.h"
 #include "jot/NoteScan.h"
+#include "jot/QuickAdd.h"
 #include "jot/Rename.h"
 #include "jot/Settings.h"
 #include "jot/Templates.h"
@@ -17,6 +18,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QMap>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -377,7 +379,7 @@ QJsonObject LspServer::initialize(const QJsonObject &params)
                                        QJsonArray{u"jot.follow"_s, u"jot.daily"_s, u"jot.new"_s,
                                                   u"jot.toggle"_s, u"jot.tasks"_s, u"jot.search"_s,
                                                   u"jot.tags"_s, u"jot.diary"_s, u"jot.notes"_s,
-                                                  u"jot.vault"_s}}}},
+                                                  u"jot.tasks.apply"_s, u"jot.vault"_s}}}},
                          {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
             {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
                                           {u"version"_s, QCoreApplication::applicationVersion()}}}};
@@ -947,6 +949,8 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
         return follow(args, error);
     if (command == u"jot.toggle")
         return toggle(args, error);
+    if (command == u"jot.tasks.apply")
+        return applyTasks(args, error);
     if (command == u"jot.daily") {
         // A day as YYYY-MM-DD, or days from today, as -1 for yesterday.
         const QDate day = args.contains(u"date"_s)
@@ -984,14 +988,20 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
         if (tag.startsWith(u'#'))
             tag.remove(0, 1);
         QJsonArray found;
-        for (const ToDo &each : toDos(*m_index, *view, now.date(), tag))
+        // A priority from 1, urgent, to 4, or 0 for none; any when not given.
+        const std::optional<int> priority = args.contains(u"priority"_s)
+                                                ? std::optional(args.value(u"priority"_s).toInt())
+                                                : std::nullopt;
+        for (const ToDo &each : toDos(*m_index, *view, now.date(), tag, priority))
             found.append(QJsonObject{{u"uri"_s, uriOf(each.path)},
                                      {u"line"_s, each.line - 1},
                                      {u"title"_s, each.title},
                                      {u"note"_s, each.note},
                                      {u"due"_s, each.due},
                                      {u"priority"_s, each.priority},
-                                     {u"done"_s, !each.done.isEmpty()}});
+                                     {u"text"_s, each.text},
+                                     // A ticked one need not have its day written.
+                                     {u"done"_s, *view == ToDoView::Done}});
         return found;
     }
     if (command == u"jot.search") {
@@ -1111,10 +1121,24 @@ std::optional<QJsonValue> LspServer::toggle(const QJsonObject &where, QString *e
     const QString text = textOf(*path);
     const NoteParts parts = splitFrontMatter(text);
     const QList<NoteScan::Task> tasks = scanNote(parts.body, bodyFirstLine(text, parts.body)).tasks;
-    const int line = where.value(u"position"_s).toObject().value(u"line"_s).toInt() + 1;
-    const auto at = std::ranges::find(tasks, line, &NoteScan::Task::line);
+    const int asked = where.value(u"position"_s).toObject().value(u"line"_s).toInt() + 1;
+    auto at = std::ranges::find(tasks, asked, &NoteScan::Task::line);
+    // Given what it says, as from a list made before the note changed, it is the one that says
+    // that, when only one does.
+    if (const QString said = where.value(u"text"_s).toString();
+        !said.isEmpty() && (at == tasks.cend() || at->text != said)) {
+        at = tasks.cend();
+        for (auto each = tasks.cbegin(); each != tasks.cend(); ++each) {
+            if (each->text != said)
+                continue;
+            if (at != tasks.cend())
+                return QJsonValue::Null;
+            at = each;
+        }
+    }
     if (at == tasks.cend())
         return QJsonValue::Null;
+    const int line = at->line;
 
     // How far each to-do is indented, so a parent is the nearest one above with less.
     const QStringList lines = text.split(u'\n');
@@ -1165,6 +1189,105 @@ std::optional<QJsonValue> LspServer::toggle(const QJsonObject &where, QString *e
     return QJsonObject{
         {u"edit"_s,
          QJsonObject{{u"changes"_s, QJsonObject{{uriOf(*path), editsBetween(text, *after)}}}}}};
+}
+
+std::optional<QJsonValue> LspServer::applyTasks(const QJsonObject &args, QString *error)
+{
+    if (!m_vault->writable()) {
+        *error = tr("This vault is from a newer Jot, so this one only reads it");
+        return std::nullopt;
+    }
+    struct Change
+    {
+        int line = 0;
+        QString text;
+        std::optional<QString> words;
+        std::optional<bool> done;
+        bool remove = false;
+        QJsonObject asked;
+    };
+    QMap<QString, QList<Change>> byNote;
+    QJsonArray missed;
+    for (const QJsonValue &each : args.value(u"changes"_s).toArray()) {
+        const QJsonObject change = each.toObject();
+        const std::optional<QString> path = pathOf(change.value(u"uri"_s).toString());
+        if (!path) {
+            missed.append(change);
+            continue;
+        }
+        Change made;
+        made.line = change.value(u"line"_s).toInt() + 1;
+        made.text = change.value(u"text"_s).toString();
+        if (change.contains(u"words"_s))
+            made.words = change.value(u"words"_s).toString();
+        if (change.contains(u"done"_s))
+            made.done = change.value(u"done"_s).toBool();
+        made.remove = change.value(u"remove"_s).toBool();
+        made.asked = change;
+        byNote[*path].append(made);
+    }
+
+    // Each note's changes from its end up, so the lines above each still hold.
+    QMap<QString, std::pair<QString, QString>> written;
+    for (auto note = byNote.begin(); note != byNote.end(); ++note) {
+        const QString before = textOf(note.key());
+        QString now = before;
+        std::ranges::sort(*note, [](const Change &a, const Change &b) { return a.line > b.line; });
+        for (const Change &change : std::as_const(*note)) {
+            std::optional<QString> next;
+            if (change.remove) {
+                next = removeTask(now, change.line, change.text);
+            } else {
+                next = now;
+                QString says = change.text;
+                if (change.words && *change.words != change.text) {
+                    next = setTaskText(now, change.line, change.text, *change.words);
+                    says = *change.words;
+                }
+                if (next && change.done)
+                    next = setTaskDone(*next, change.line, *change.done, says);
+            }
+            if (next)
+                now = *next;
+            else
+                missed.append(change.asked);
+        }
+        if (now != before)
+            written.insert(note.key(), {before, now});
+    }
+
+    // New ones go to the inbox, as `jot add` reads them.
+    const QStringList typed = args.value(u"add"_s).toVariant().toStringList();
+    if (!typed.isEmpty()) {
+        const QString inbox = inboxPath(*m_vault);
+        const QString before = written.contains(inbox) ? written.value(inbox).first : textOf(inbox);
+        QString now = written.contains(inbox) ? written.value(inbox).second : before;
+        for (const QString &each : typed) {
+            const QuickTask task = readQuickTask(each, QDateTime::currentDateTime());
+            if (task.title.isEmpty())
+                missed.append(QJsonObject{{u"add"_s, each}});
+            else
+                now = withTaskAdded(now, task.line);
+        }
+        if (now != before)
+            written.insert(inbox, {before, now});
+    }
+
+    QJsonArray changes;
+    for (auto each = written.cbegin(); each != written.cend(); ++each) {
+        const QString &path = each.key();
+        // A note not there yet, as an inbox nothing was added to, is made first.
+        if (!m_open.contains(path) && !QFileInfo::exists(m_vault->absolute(path)))
+            changes.append(QJsonObject{{u"kind"_s, u"create"_s},
+                                       {u"uri"_s, uriOf(path)},
+                                       {u"options"_s, QJsonObject{{u"ignoreIfExists"_s, true}}}});
+        changes.append(
+            QJsonObject{{u"textDocument"_s,
+                         QJsonObject{{u"uri"_s, uriOf(path)}, {u"version"_s, QJsonValue::Null}}},
+                        {u"edits"_s, editsBetween(each->first, each->second)}});
+    }
+    return QJsonObject{{u"edit"_s, QJsonObject{{u"documentChanges"_s, changes}}},
+                       {u"missed"_s, missed}};
 }
 
 QJsonValue LspServer::workspaceSymbols(const QJsonObject &params) const
