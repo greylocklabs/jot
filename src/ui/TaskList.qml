@@ -88,7 +88,7 @@ Rectangle {
         Item {
             id: viewsRow
 
-            readonly property var views: ["today", "upcoming", "anytime", "all", "done"]
+            readonly property var views: ["today", "upcoming", "anytime", "all", "done", "inbox"]
             readonly property var options: [
                 {
                     "label": qsTr("Today"),
@@ -114,6 +114,11 @@ Rectangle {
                     "label": qsTr("Done"),
                     "short": qsTr("Done"),
                     "tip": qsTr("Ticked off, most recently first")
+                },
+                {
+                    "label": qsTr("Inbox"),
+                    "short": qsTr("Inbox"),
+                    "tip": qsTr("Added with quick add, and not yet sorted into notes")
                 }
             ]
             readonly property int current: Math.max(0, views.indexOf(Vault.tasks.view))

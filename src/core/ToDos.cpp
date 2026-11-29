@@ -1,5 +1,7 @@
 #include "jot/ToDos.h"
 
+#include "jot/QuickAdd.h"
+
 #include "jot/NoteScan.h"
 
 #include <QHash>
@@ -116,6 +118,8 @@ std::optional<ToDoView> toDoView(const QString &name)
         return ToDoView::All;
     if (name == u"done")
         return ToDoView::Done;
+    if (name == u"inbox")
+        return ToDoView::Inbox;
     return std::nullopt;
 }
 
@@ -167,7 +171,7 @@ QList<ToDo> gatherToDos(const VaultIndex &index, bool done)
 }
 
 QList<ToDo> pickToDos(const QList<ToDo> &all, ToDoView view, const QDate &today, const QString &tag,
-                      std::optional<int> priority)
+                      std::optional<int> priority, const QString &inbox)
 {
     const bool done = view == ToDoView::Done;
     QList<ToDo> shown;
@@ -176,7 +180,8 @@ QList<ToDo> pickToDos(const QList<ToDo> &all, ToDoView view, const QDate &today,
         const bool wanted = view == ToDoView::All || done ||
                             (view == ToDoView::Today && due.isValid() && due <= today) ||
                             (view == ToDoView::Upcoming && due.isValid() && due > today) ||
-                            (view == ToDoView::Anytime && !due.isValid());
+                            (view == ToDoView::Anytime && !due.isValid()) ||
+                            (view == ToDoView::Inbox && each.path == inbox);
         if (!wanted)
             continue;
         if (!tag.isEmpty() && !hasTag(each.tags, tag))
@@ -202,7 +207,8 @@ QList<ToDo> pickToDos(const QList<ToDo> &all, ToDoView view, const QDate &today,
 QList<ToDo> toDos(const VaultIndex &index, ToDoView view, const QDate &today, const QString &tag,
                   std::optional<int> priority)
 {
-    return pickToDos(gatherToDos(index, view == ToDoView::Done), view, today, tag, priority);
+    return pickToDos(gatherToDos(index, view == ToDoView::Done), view, today, tag, priority,
+                     inboxPath(index.vault()));
 }
 
 } // namespace jot

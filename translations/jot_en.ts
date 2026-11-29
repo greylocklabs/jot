@@ -3613,6 +3613,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Inbox</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Favorites</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3802,6 +3806,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Ticked off, most recently first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inbox</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Added with quick add, and not yet sorted into notes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4421,10 +4433,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>usage: jot tasks [--view today|upcoming|anytime|all|done] [--tag name] [--priority p1|p2|p3|p4|none]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>No day written</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4450,6 +4458,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>usage: jot search &lt;words&gt; [tag:name] [in:notebook] [type:name]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot tasks [--view today|upcoming|anytime|all|done|inbox] [--tag name] [--priority p1|p2|p3|p4|none]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

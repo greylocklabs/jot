@@ -284,6 +284,12 @@ void TestVaultCommands::addsAToDoToTheInbox()
     // The index knows them at once.
     QCOMPARE(run([](auto &c) { return c.listTasks(true, u"today"_s, u"home"_s); }), 0);
     QCOMPARE(json().array().size(), 1);
+    // The inbox view has both, and nothing from other notes.
+    QCOMPARE(run([](auto &c) { return c.listTasks(true, u"inbox"_s); }), 0);
+    QStringList inbox;
+    for (const QJsonValue &each : json().array())
+        inbox.append(each[u"title"_s].toString());
+    QCOMPARE(inbox, (QStringList{u"pay rent #home"_s, u"buy rope"_s}));
     QCOMPARE(run([](auto &c) { return c.addTask({}, false); }), 2);
     // A vault from a newer Jot is only read.
     QVERIFY(QDir().mkpath(m_vault->absolute(u".jot"_s)));

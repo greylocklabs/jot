@@ -3,6 +3,14 @@
 What changed in each version of Jot, for the people using it. Notes collect under Unreleased
 as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Added
+
+- The inbox, where quick add puts to-dos, is in the sidebar under Tasks while it has open
+  to-dos, with how many, and the task list has an Inbox view of them, due or not.
+  `jot tasks --view inbox` lists them too.
+
 ## 0.8.4 - 2026-11-29
 
 ### Added

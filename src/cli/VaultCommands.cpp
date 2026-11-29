@@ -290,7 +290,7 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
     const int level = priorityOf(priority);
     const bool none = priority.compare(u"none"_s, Qt::CaseInsensitive) == 0;
     if (!shown || (!priority.isEmpty() && level == 0 && !none)) {
-        m_err << tr("usage: jot tasks [--view today|upcoming|anytime|all|done] [--tag name] "
+        m_err << tr("usage: jot tasks [--view today|upcoming|anytime|all|done|inbox] [--tag name] "
                     "[--priority p1|p2|p3|p4|none]")
               << "\n";
         return 2;

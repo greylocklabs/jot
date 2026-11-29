@@ -25,6 +25,8 @@ class TaskModel : public QAbstractListModel
     Q_PROPERTY(int priority READ priority WRITE setPriority NOTIFY filterChanged)
     /// How many are overdue or due today, whatever the view.
     Q_PROPERTY(int todayCount READ todayCount NOTIFY countChanged)
+    /// How many open to-dos wait in the inbox note, for the sidebar's Inbox.
+    Q_PROPERTY(int inboxCount READ inboxCount NOTIFY countChanged)
 
 public:
     enum Role {
@@ -69,6 +71,7 @@ public:
     /// round when `descending`. Only by due day do they come under day headings.
     void setSort(const QString &sort, bool descending);
     [[nodiscard]] int todayCount() const { return m_todayCount; }
+    [[nodiscard]] int inboxCount() const { return m_inboxCount; }
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override;
@@ -96,6 +99,7 @@ private:
     /// Every open to-do, as gathered last.
     QList<ToDo> m_open;
     int m_todayCount = 0;
+    int m_inboxCount = 0;
     /// Fills the list again just after midnight, when Today becomes another day.
     QTimer m_midnight;
 };

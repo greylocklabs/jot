@@ -92,7 +92,12 @@ void TestToDos::showsEachView()
     QCOMPARE(call.due, u"2026-10-28T14:00"_s);
     QCOMPARE(call.dueDate(), m_today);
     QCOMPARE(call.tags, QStringList{u"calls"_s});
+    // What waits in the inbox note, due or not, but not what is done.
+    QCOMPARE(titles(ToDoView::Inbox),
+             (QStringList{u"Late fee #home/money"_s, u"Buy rope"_s, u"Call Soren #calls"_s,
+                          u"Plan trip"_s, u"Someday read Proust"_s}));
     QCOMPARE(toDoView(u"upcoming"_s), ToDoView::Upcoming);
+    QCOMPARE(toDoView(u"inbox"_s), ToDoView::Inbox);
     QVERIFY(!toDoView(u"later"_s));
 }
 

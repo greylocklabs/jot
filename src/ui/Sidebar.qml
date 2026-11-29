@@ -10,6 +10,8 @@ Rectangle {
     id: root
 
     /// The notebook whose name is being typed, or "".
+    /// The task view shown before Inbox, which Tasks goes back to.
+    property string viewBeforeInbox: "today"
     property string renamingPath
 
     /// A note was made from a notebook's menu, and is shown; its title should take the typing.
@@ -206,10 +208,15 @@ Rectangle {
 
                 width: root.width
                 label: qsTr("Tasks")
-                selected: Vault.showingTasks && Vault.tasks.tag === ""
+                // The inbox's own view is Inbox's while that is listed.
+                selected: Vault.showingTasks && Vault.tasks.tag === "" && (Vault.tasks.view
+                                                                           !== "inbox" ||
+                                                                           !inbox.visible)
                 onClicked: {
                     Vault.showingTasks = true
                     Vault.tasks.tag = ""
+                    if (Vault.tasks.view === "inbox")
+                        Vault.tasks.view = root.viewBeforeInbox
                 }
 
                 TapHandler {
@@ -245,6 +252,49 @@ Rectangle {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.textXs
                         font.weight: Theme.weightBold
+                    }
+                }
+            }
+
+            // The to-dos quick add put in the inbox note and that are still there, so they are not
+            // lost among the views; listed only while there are some.
+            Entry {
+                id: inbox
+
+                objectName: "inbox"
+                width: root.width
+                visible: Vault.tasks.inboxCount > 0
+                label: qsTr("Inbox")
+                selected: Vault.showingTasks && Vault.tasks.tag === "" && Vault.tasks.view
+                          === "inbox"
+                onClicked: {
+                    if (Vault.tasks.view !== "inbox")
+                        root.viewBeforeInbox = Vault.tasks.view
+                    Vault.showingTasks = true
+                    Vault.tasks.tag = ""
+                    Vault.tasks.view = "inbox"
+                }
+
+                contentItem: Item {
+                    RowLabel {
+                        anchors {
+                            left: parent.left
+                            leftMargin: Theme.space4 + Theme.smallGlyphSize + Theme.space3
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: inbox.label
+                        selected: inbox.selected
+                    }
+                    Text {
+                        anchors {
+                            right: parent.right
+                            rightMargin: Theme.space5
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: Vault.tasks.inboxCount
+                        color: Theme.textFaint
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textXs
                     }
                 }
             }
