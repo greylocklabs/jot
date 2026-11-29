@@ -36,6 +36,13 @@
   </categories>
 
   <releases>
+    <release version="0.8.4" date="2026-11-29">
+      <description>
+        <ul>
+          <li>jot lsp serves a vault to Neovim, Helix and other editors that speak the Language Server Protocol: a link leads to its note or heading, a note's backlinks are its references, hovering a link shows the note, and link targets, headings and tags complete as they are typed. A link that reaches nothing, or names a heading its note lacks, is marked as it is typed. Renaming a note there moves it and its attachments, and every link to it follows. Commands for editor plugins, such as jot.nvim, make daily notes and notes a link names, tick to-dos with their parents, and list to-dos, tags and search results. A to-do list made from many notes can be edited as one: its changes are made in each to-do's own note, and new to-dos go to the inbox.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.3" date="2026-11-27">
       <description>
         <ul>

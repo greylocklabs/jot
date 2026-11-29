@@ -3,7 +3,7 @@
 %global _lto_cflags %{nil}
 
 Name:           jot
-Version:        0.8.3
+Version:        0.8.4
 Release:        1%{?dist}
 Summary:        Plain-file notes for Linux
 
@@ -98,6 +98,9 @@ appstream-util validate-relax --nonet \
 %{_datadir}/jot/
 
 %changelog
+* Sun Nov 29 2026 Lara Kelley <hello@greylocklabs.org> - 0.8.4-1
+- Update to 0.8.4
+
 * Fri Nov 27 2026 Lara Kelley <hello@greylocklabs.org> - 0.8.3-1
 - Update to 0.8.3
 
