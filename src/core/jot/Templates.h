@@ -4,6 +4,8 @@
 #include <QDateTime>
 #include <QString>
 
+#include <optional>
+
 namespace jot {
 
 class Vault;
@@ -19,6 +21,10 @@ class Vault;
 
 /// The template daily notes are made from, `Daily.md` in the templates notebook.
 [[nodiscard]] QString dailyTemplatePath(const Vault &vault);
+/// The daily note for `day`, made from the daily template at `now` when it is not there yet.
+/// Gives its path, or nothing with `error` saying why it could not be made.
+std::optional<QString> makeDailyNote(const Vault &vault, QDate day, const QDateTime &now,
+                                     QString *error);
 
 /// `text` with its variables filled in: `{{title}}`, `{{date}}` as YYYY-MM-DD, `{{time}}` as
 /// HH:mm, and `{{date:FORMAT}}` or `{{time:FORMAT}}` in a format as Obsidian writes them, such

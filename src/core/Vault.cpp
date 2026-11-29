@@ -11,6 +11,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStringDecoder>
+#include <QUrl>
 
 #include <algorithm>
 
@@ -270,6 +271,29 @@ bool Vault::isVideoFile(QStringView path)
 bool Vault::isListed(const QString &path)
 {
     return path.endsWith(kNoteSuffix) || isDataFile(path);
+}
+
+std::optional<QString> Vault::notePathForLink(const QString &target, const QString &from)
+{
+    const QString written =
+        QUrl::fromPercentEncoding(target.section(u'#', 0, 0).toUtf8()).trimmed();
+    if (!written.endsWith(u".md"_s, Qt::CaseInsensitive))
+        return std::nullopt;
+    const QString here = from.contains(u'/') ? from.section(u'/', 0, -2) : QString();
+    const QString wanted = QDir::cleanPath(written.startsWith(u'/') ? written.mid(1)
+                                           : here.isEmpty()         ? written
+                                                                    : here + u'/' + written);
+    if (wanted.isEmpty() || wanted == u".." || wanted.startsWith(u"../"_s) ||
+        QDir::isAbsolutePath(wanted))
+        return std::nullopt;
+    const QString name = titleFromPath(wanted);
+    const QString folder = wanted.contains(u'/') ? wanted.section(u'/', 0, -2) : QString();
+    // Only the note the link names, so the link finds it after.
+    const QString made =
+        (folder.isEmpty() ? QString() : folder + u'/') + fileNameFor(name) + u".md"_s;
+    if (name.isEmpty() || made != wanted)
+        return std::nullopt;
+    return wanted;
 }
 
 QString Vault::titleFromPath(const QString &path)

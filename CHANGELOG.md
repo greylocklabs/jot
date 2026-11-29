@@ -11,7 +11,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   Protocol: a link leads to its note or heading, a note's backlinks are its references, hovering
   a link shows the note, and link targets, headings and tags complete as they are typed. A link
   that reaches nothing, or names a heading its note lacks, is marked as it is typed. Renaming a
-  note there moves it and its attachments, and every link to it follows.
+  note there moves it and its attachments, and every link to it follows. Commands for editor
+  plugins, such as [jot.nvim](https://github.com/greylocklabs/jot.nvim), make daily notes and
+  notes a link names, tick to-dos with their parents, and list to-dos, tags and search results.
 
 ## 0.8.3 - 2026-11-27
 

@@ -69,6 +69,15 @@ private:
     QJsonValue documentSymbols(const QJsonObject &params) const;
     QJsonValue workspaceSymbols(const QJsonObject &params) const;
     QJsonValue prepareRename(const QJsonObject &params) const;
+    /// What `workspace/executeCommand` runs, for editor plugins: `jot.follow`, `jot.daily`,
+    /// `jot.new`, `jot.toggle`, `jot.tasks`, `jot.search`, `jot.tags`, `jot.diary`, `jot.notes`
+    /// and `jot.vault`. Nothing,
+    /// with `error` saying why, when it cannot.
+    std::optional<QJsonValue> execute(const QJsonObject &params, QString *error);
+    std::optional<QJsonValue> follow(const QJsonObject &where, QString *error);
+    std::optional<QJsonValue> toggle(const QJsonObject &where, QString *error);
+    /// The note made or found at `path`, as a command gives it back.
+    QJsonObject madeNote(const QString &path);
     /// The edit that renames the note, as a WorkspaceEdit, or nothing with `error` saying why.
     std::optional<QJsonObject> rename(const QJsonObject &params, QString *error);
 

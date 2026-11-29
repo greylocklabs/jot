@@ -130,6 +130,12 @@ public:
 
     /// The title a note's file name gives it.
     [[nodiscard]] static QString titleFromPath(const QString &path);
+    /// The note a link written in the note at `from` would make, when what it reaches is not
+    /// there yet: the `.md` path its `target` names, from the note's folder or, with a leading
+    /// `/`, the vault's root. Nothing for a target outside the vault, one that is not a note, or a
+    /// name a file cannot hold, so that the link finds the note once made.
+    [[nodiscard]] static std::optional<QString> notePathForLink(const QString &target,
+                                                                const QString &from);
     /// The notebook a note is in, by vault path; empty for the top of the vault.
     [[nodiscard]] static QString notebookOf(const QString &path);
     /// `title` as a file name without `.md`: characters some sync targets refuse are

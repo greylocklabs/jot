@@ -3,7 +3,9 @@
 #include "jot/FrontMatter.h"
 #include "jot/Vault.h"
 
+#include <QFileInfo>
 #include <QHash>
+#include <QObject>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -93,6 +95,28 @@ QString dailyNotePath(const Vault &vault, QDate day)
 QString dailyTemplatePath(const Vault &vault)
 {
     return templatesFolder(vault) + u"/Daily.md"_s;
+}
+
+std::optional<QString> makeDailyNote(const Vault &vault, QDate day, const QDateTime &now,
+                                     QString *error)
+{
+    const QString path = dailyNotePath(vault, day);
+    if (QFileInfo::exists(vault.absolute(path)))
+        return path;
+    const std::optional<QString> made =
+        vault.createNote(dailyFolder(vault), day.toString(Qt::ISODate), now.toUTC(), error);
+    std::optional<QString> text =
+        made ? notefile::read(vault.absolute(*made), error) : std::nullopt;
+    QString ignored;
+    if (const std::optional<QString> pattern =
+            notefile::read(vault.absolute(dailyTemplatePath(vault)), &ignored);
+        text && pattern)
+        text = noteFromTemplate(*text, fillTemplate(*pattern, Vault::titleFromPath(path), now));
+    if (made && *made != path)
+        *error = QObject::tr("%1 was made as %2").arg(path, *made);
+    if (!made || *made != path || !text || !notefile::write(vault.absolute(path), *text, error))
+        return std::nullopt;
+    return path;
 }
 
 QString fillTemplate(const QString &text, const QString &title, const QDateTime &now)

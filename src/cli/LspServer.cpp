@@ -7,6 +7,9 @@
 #include "jot/MarkdownEdit.h"
 #include "jot/NoteScan.h"
 #include "jot/Rename.h"
+#include "jot/Settings.h"
+#include "jot/Templates.h"
+#include "jot/ToDos.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -319,7 +322,13 @@ void LspServer::handle(const QJsonObject &message)
         reply(id, workspaceSymbols(params));
     else if (method == u"textDocument/prepareRename")
         reply(id, prepareRename(params));
-    else if (method == u"textDocument/rename") {
+    else if (method == u"workspace/executeCommand") {
+        QString error;
+        if (const std::optional<QJsonValue> result = execute(params, &error))
+            reply(id, *result);
+        else
+            fail(id, kRequestFailed, error);
+    } else if (method == u"textDocument/rename") {
         QString error;
         if (const std::optional<QJsonObject> edit = rename(params, &error))
             reply(id, *edit);
@@ -363,6 +372,12 @@ QJsonObject LspServer::initialize(const QJsonObject &params)
                          {u"completionProvider"_s, completion},
                          {u"documentSymbolProvider"_s, true},
                          {u"workspaceSymbolProvider"_s, true},
+                         {u"executeCommandProvider"_s,
+                          QJsonObject{{u"commands"_s,
+                                       QJsonArray{u"jot.follow"_s, u"jot.daily"_s, u"jot.new"_s,
+                                                  u"jot.toggle"_s, u"jot.tasks"_s, u"jot.search"_s,
+                                                  u"jot.tags"_s, u"jot.diary"_s, u"jot.notes"_s,
+                                                  u"jot.vault"_s}}}},
                          {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
             {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
                                           {u"version"_s, QCoreApplication::applicationVersion()}}}};
@@ -912,6 +927,239 @@ void LspServer::followRenames()
             qCWarning(lcVault) << "lsp: could not update the layout after renaming" << from << why;
         each = m_renaming.erase(each);
     }
+}
+
+QJsonObject LspServer::madeNote(const QString &path)
+{
+    m_index->update({path});
+    const std::optional<NoteInfo> note = m_index->note(path);
+    return {{u"uri"_s, uriOf(path)}, {u"title"_s, note ? note->title : Vault::titleFromPath(path)}};
+}
+
+std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString *error)
+{
+    const QString command = params.value(u"command"_s).toString();
+    const QJsonObject args = params.value(u"arguments"_s).toArray().first().toObject();
+    const QDateTime now = QDateTime::currentDateTime();
+
+    if (command == u"jot.follow")
+        return follow(args, error);
+    if (command == u"jot.toggle")
+        return toggle(args, error);
+    if (command == u"jot.daily") {
+        // A day as YYYY-MM-DD, or days from today, as -1 for yesterday.
+        const QDate day = args.contains(u"date"_s)
+                              ? QDate::fromString(args.value(u"date"_s).toString(), Qt::ISODate)
+                              : now.date().addDays(args.value(u"offset"_s).toInt());
+        if (!day.isValid()) {
+            *error = tr("%1 is not a day").arg(args.value(u"date"_s).toString());
+            return std::nullopt;
+        }
+        const std::optional<QString> path =
+            makeDailyNote(*m_vault, day, QDateTime(day, now.time()), error);
+        if (!path)
+            return std::nullopt;
+        return madeNote(*path);
+    }
+    if (command == u"jot.new") {
+        const QString title = args.value(u"title"_s).toString().trimmed();
+        if (title.isEmpty()) {
+            *error = tr("A note needs a name");
+            return std::nullopt;
+        }
+        const std::optional<QString> path =
+            m_vault->createNote(args.value(u"folder"_s).toString(), title, now.toUTC(), error);
+        if (!path)
+            return std::nullopt;
+        return madeNote(*path);
+    }
+    if (command == u"jot.tasks") {
+        const std::optional<ToDoView> view = toDoView(args.value(u"view"_s).toString(u"all"_s));
+        if (!view) {
+            *error = tr("A view is one of %1").arg(Settings::toDoViews().join(u", "_s));
+            return std::nullopt;
+        }
+        QString tag = args.value(u"tag"_s).toString();
+        if (tag.startsWith(u'#'))
+            tag.remove(0, 1);
+        QJsonArray found;
+        for (const ToDo &each : toDos(*m_index, *view, now.date(), tag))
+            found.append(QJsonObject{{u"uri"_s, uriOf(each.path)},
+                                     {u"line"_s, each.line - 1},
+                                     {u"title"_s, each.title},
+                                     {u"note"_s, each.note},
+                                     {u"due"_s, each.due},
+                                     {u"priority"_s, each.priority},
+                                     {u"done"_s, !each.done.isEmpty()}});
+        return found;
+    }
+    if (command == u"jot.search") {
+        static const QRegularExpression marks(u"</?mark>"_s);
+        QJsonArray found;
+        for (const SearchHit &hit : m_index->search(args.value(u"query"_s).toString()))
+            found.append(QJsonObject{{u"uri"_s, uriOf(hit.path)},
+                                     {u"title"_s, hit.title},
+                                     {u"snippet"_s, QString(hit.snippet).remove(marks)}});
+        return found;
+    }
+    if (command == u"jot.tags") {
+        // Every tag with its count, or the notes with the one given.
+        QJsonArray found;
+        QString tag = args.value(u"tag"_s).toString();
+        if (tag.startsWith(u'#'))
+            tag.remove(0, 1);
+        if (tag.isEmpty()) {
+            for (const TagCount &each : m_index->tagCounts())
+                found.append(QJsonObject{{u"tag"_s, each.tag}, {u"notes"_s, each.notes}});
+            return found;
+        }
+        for (const QString &path : m_index->tagged(tag)) {
+            const std::optional<NoteInfo> note = m_index->note(path);
+            found.append(
+                QJsonObject{{u"uri"_s, uriOf(path)},
+                            {u"title"_s, note ? note->title : Vault::titleFromPath(path)}});
+        }
+        return found;
+    }
+    if (command == u"jot.notes") {
+        // Every note listed, with the target a link to it is written with from `from`.
+        const std::optional<QString> from = pathOf(args.value(u"from"_s).toString());
+        QJsonArray found;
+        for (const NoteInfo &note : m_index->shownIn({})) {
+            QJsonObject each{{u"uri"_s, uriOf(note.path)},
+                             {u"title"_s, note.title},
+                             {u"path"_s, note.path},
+                             {u"aliases"_s, QJsonArray::fromStringList(note.aliases)}};
+            if (from)
+                each.insert(u"link"_s, Vault::linkTarget(*from, note.path));
+            found.append(each);
+        }
+        return found;
+    }
+    if (command == u"jot.vault")
+        return QJsonObject{{u"root"_s, m_vault->root()}, {u"daily"_s, dailyFolder(*m_vault)}};
+    if (command == u"jot.diary") {
+        // The daily notes, newest first, as their names are their days.
+        QList<NoteInfo> days = m_index->notesIn(dailyFolder(*m_vault));
+        std::ranges::sort(days,
+                          [](const NoteInfo &a, const NoteInfo &b) { return a.path > b.path; });
+        QJsonArray found;
+        for (const NoteInfo &note : std::as_const(days))
+            found.append(QJsonObject{{u"uri"_s, uriOf(note.path)}, {u"title"_s, note.title}});
+        return found;
+    }
+    *error = tr("jot lsp has no command %1").arg(command);
+    return std::nullopt;
+}
+
+std::optional<QJsonValue> LspServer::follow(const QJsonObject &where, QString *error)
+{
+    const std::optional<Place> place = placeOf(where);
+    if (!place) {
+        *error = tr("That is not a note in the vault");
+        return std::nullopt;
+    }
+    const std::optional<WrittenLink> link = linkAt(place->text, place->offset);
+    if (!link)
+        return QJsonValue::Null;
+    // A web page, or a file that is not a note, opens in its own program.
+    if (hasScheme(link->target))
+        return QJsonObject{{u"url"_s, link->target}};
+    QString target = m_index->resolve(link->target, place->path);
+    if (!target.isEmpty() && !Vault::isListed(target))
+        return QJsonObject{{u"url"_s, uriOf(target)}};
+    bool made = false;
+    if (target.isEmpty()) {
+        // A link to a note not there yet makes it, where the link says, as in the app.
+        const std::optional<QString> wanted = Vault::notePathForLink(link->target, place->path);
+        if (!wanted || QFileInfo::exists(m_vault->absolute(*wanted))) {
+            *error = tr("%1 is not a note Jot can make").arg(link->target);
+            return std::nullopt;
+        }
+        const QString folder = wanted->contains(u'/') ? wanted->section(u'/', 0, -2) : QString();
+        const std::optional<QString> created = m_vault->createNote(
+            folder, Vault::titleFromPath(*wanted), QDateTime::currentDateTimeUtc(), error);
+        if (!created)
+            return std::nullopt;
+        target = *created;
+        made = true;
+    }
+    QJsonObject result = madeNote(target);
+    int line = 0;
+    if (const qsizetype hash = link->target.indexOf(u'#'); hash >= 0) {
+        if (const std::optional<int> found = headingLine(target, link->target.mid(hash + 1)))
+            line = *found;
+    }
+    result.insert(u"line"_s, line);
+    result.insert(u"made"_s, made);
+    return result;
+}
+
+std::optional<QJsonValue> LspServer::toggle(const QJsonObject &where, QString *error)
+{
+    const std::optional<QString> path =
+        pathOf(where.value(u"textDocument"_s).toObject().value(u"uri"_s).toString());
+    if (!path) {
+        *error = tr("That is not a note in the vault");
+        return std::nullopt;
+    }
+    const QString text = textOf(*path);
+    const NoteParts parts = splitFrontMatter(text);
+    const QList<NoteScan::Task> tasks = scanNote(parts.body, bodyFirstLine(text, parts.body)).tasks;
+    const int line = where.value(u"position"_s).toObject().value(u"line"_s).toInt() + 1;
+    const auto at = std::ranges::find(tasks, line, &NoteScan::Task::line);
+    if (at == tasks.cend())
+        return QJsonValue::Null;
+
+    // How far each to-do is indented, so a parent is the nearest one above with less.
+    const QStringList lines = text.split(u'\n');
+    const auto indent = [&lines](int taskLine) {
+        int width = 0;
+        for (const QChar c : lines.value(taskLine - 1)) {
+            if (c == u' ')
+                ++width;
+            else if (c == u'\t')
+                width += 4;
+            else
+                break;
+        }
+        return width;
+    };
+    QHash<int, bool> done;
+    for (const NoteScan::Task &task : tasks)
+        done.insert(task.line, task.done);
+    done.insert(line, !at->done);
+    std::optional<QString> after = setTaskDone(text, line, !at->done, at->text);
+    if (!after)
+        return QJsonValue::Null;
+
+    // Up the list, each parent is done when all its own to-dos are. Ticking a repeating one adds
+    // its next below the parents, so their lines hold.
+    for (auto child = at; child != tasks.cbegin();) {
+        const int depth = indent(child->line);
+        auto parent = child;
+        while (parent != tasks.cbegin()) {
+            --parent;
+            if (indent(parent->line) < depth)
+                break;
+        }
+        if (indent(parent->line) >= depth)
+            break;
+        bool all = true;
+        for (auto each = std::next(parent);
+             each != tasks.cend() && indent(each->line) > indent(parent->line); ++each)
+            all = all && done.value(each->line);
+        if (all != done.value(parent->line)) {
+            if (const std::optional<QString> changed =
+                    setTaskDone(*after, parent->line, all, parent->text))
+                after = changed;
+            done.insert(parent->line, all);
+        }
+        child = parent;
+    }
+    return QJsonObject{
+        {u"edit"_s,
+         QJsonObject{{u"changes"_s, QJsonObject{{uriOf(*path), editsBetween(text, *after)}}}}}};
 }
 
 QJsonValue LspServer::workspaceSymbols(const QJsonObject &params) const
