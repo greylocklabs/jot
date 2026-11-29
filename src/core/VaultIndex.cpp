@@ -68,27 +68,6 @@ QString likeEscaped(const QString &text)
     return escaped;
 }
 
-/// The search words, quotes keeping a phrase together.
-QStringList wordsOf(const QString &query)
-{
-    QStringList words;
-    QString word;
-    bool quoted = false;
-    for (const QChar c : query) {
-        if (c == u'"') {
-            quoted = !quoted;
-        } else if (c.isSpace() && !quoted) {
-            if (!word.isEmpty())
-                words.append(std::exchange(word, {}));
-        } else {
-            word += c;
-        }
-    }
-    if (!word.isEmpty())
-        words.append(word);
-    return words;
-}
-
 bool exec(QSqlQuery &query, const char *what)
 {
     if (query.exec())
@@ -210,6 +189,9 @@ bool VaultIndex::createSchema(QString *error)
         u"CREATE INDEX links_by_target ON links (target)"_s,
         u"CREATE TABLE tasks (path TEXT, line INTEGER, done INTEGER, text TEXT)"_s,
         u"CREATE INDEX tasks_by_path ON tasks (path)"_s,
+        u"CREATE TABLE properties (path TEXT, key TEXT COLLATE NOCASE, value TEXT)"_s,
+        u"CREATE INDEX properties_by_key ON properties (key)"_s,
+        u"CREATE INDEX properties_by_path ON properties (path)"_s,
         u"CREATE VIRTUAL TABLE notes_fts USING fts5(path UNINDEXED, title, aliases, tags, body, "
         u"tokenize = 'unicode61 remove_diacritics 2')"_s,
         u"PRAGMA user_version = %1"_s.arg(kSchema),
@@ -270,7 +252,7 @@ void VaultIndex::drop(const QString &path)
          {u"DELETE FROM notes_fts WHERE rowid = (SELECT rowid FROM notes WHERE path = ?)"_s,
           u"DELETE FROM notes WHERE path = ?"_s, u"DELETE FROM tags WHERE path = ?"_s,
           u"DELETE FROM aliases WHERE path = ?"_s, u"DELETE FROM links WHERE source = ?"_s,
-          u"DELETE FROM tasks WHERE path = ?"_s}) {
+          u"DELETE FROM tasks WHERE path = ?"_s, u"DELETE FROM properties WHERE path = ?"_s}) {
         QSqlQuery query(db);
         query.prepare(statement);
         query.addBindValue(path);
@@ -348,6 +330,22 @@ void VaultIndex::read(const QString &path)
         }
     };
     insertAll(u"INSERT INTO tags VALUES (?, ?)"_s, tags);
+    // The other keys, for a search by any of them; a list's items each have a row.
+    static const QStringList kOwnColumns = {u"title"_s, u"tags"_s, u"tag"_s, u"aliases"_s,
+                                            u"alias"_s};
+    for (auto it = meta.cbegin(); it != meta.cend(); ++it) {
+        if (kOwnColumns.contains(it.key(), Qt::CaseInsensitive) ||
+            it->typeId() == QMetaType::QVariantMap)
+            continue;
+        for (const QString &value : listOf(*it)) {
+            QSqlQuery query(db);
+            query.prepare(u"INSERT INTO properties VALUES (?, ?, ?)"_s);
+            query.addBindValue(path);
+            query.addBindValue(it.key());
+            query.addBindValue(value);
+            exec(query, "property");
+        }
+    }
     insertAll(u"INSERT INTO aliases VALUES (?, ?)"_s, aliases);
 
     for (const NoteScan::Link &link : scan.links) {
@@ -640,64 +638,157 @@ int VaultIndex::noteCount() const
 
 QList<SearchHit> VaultIndex::search(const QString &query, int limit) const
 {
-    QStringList terms;
-    QStringList where;
-    QVariantList values;
-    for (const QString &word : wordsOf(query)) {
-        const QString key = word.section(u':', 0, 0).toLower();
-        const QString value = word.section(u':', 1);
-        if (word.contains(u':') && !value.isEmpty() &&
-            (key == u"tag" || key == u"in" || key == u"type")) {
-            if (key == u"tag") {
-                QString tag = value.startsWith(u'#') ? value.mid(1) : value;
-                where.append(u"n.path IN (SELECT path FROM tags WHERE tag = ? OR tag LIKE ? "
-                             u"ESCAPE '\\')"_s);
-                values << tag << likeEscaped(tag) + u"/%"_s;
-            } else if (key == u"in") {
-                where.append(u"n.path LIKE ? ESCAPE '\\'"_s);
-                values << likeEscaped(QDir::cleanPath(value)) + u"/%"_s;
-            } else {
-                where.append(u"n.type = ? COLLATE NOCASE"_s);
-                values << value;
-            }
-            continue;
-        }
-        // Each word quoted for FTS5, matched at the start of words.
-        QString quoted = word;
-        quoted.replace(u'"', u"\"\""_s);
-        terms.append(u'"' + quoted + u"\"*"_s);
-    }
-    if (terms.isEmpty() && where.isEmpty())
-        return {};
+    return search(parseSearch(query, QDate::currentDate(), propertyKeys()), limit);
+}
 
-    QString sql;
-    if (terms.isEmpty()) {
-        sql = u"SELECT n.path, n.title, '', n.modified FROM notes n WHERE %1 ORDER BY n.title "
-              u"COLLATE NOCASE "
-              u"LIMIT ?"_s.arg(where.join(u" AND "_s));
-    } else {
-        where.prepend(u"notes_fts MATCH ?"_s);
-        values.prepend(terms.join(u' '));
-        sql = u"SELECT n.path, n.title, snippet(notes_fts, 4, '<mark>', '</mark>', '...', 12), "
-              u"n.modified "
-              u"FROM notes_fts JOIN notes n ON n.path = notes_fts.path WHERE %1 "
-              u"ORDER BY bm25(notes_fts, 0.0, 10.0, 5.0, 3.0, 1.0) LIMIT ?"_s.arg(
-                  where.join(u" AND "_s));
+QStringList VaultIndex::propertyKeys() const
+{
+    QSqlQuery query(u"SELECT DISTINCT key FROM properties ORDER BY key COLLATE NOCASE"_s,
+                    QSqlDatabase::database(m_connection));
+    QStringList keys;
+    while (query.next()) {
+        const QString key = query.value(0).toString();
+        if (!keys.contains(key, Qt::CaseInsensitive))
+            keys.append(key);
     }
-    QSqlQuery select(QSqlDatabase::database(m_connection));
-    select.prepare(sql);
-    for (const QVariant &value : std::as_const(values))
-        select.addBindValue(value);
-    // Room for the hidden ones it leaves out.
-    select.addBindValue(m_hidden.isEmpty() ? limit : -1);
+    return keys;
+}
+
+QHash<QString, QStringList> VaultIndex::propertyValues(const QString &key) const
+{
+    QSqlQuery query(QSqlDatabase::database(m_connection));
+    query.prepare(u"SELECT path, value FROM properties WHERE key = ? ORDER BY rowid"_s);
+    query.addBindValue(key);
+    QHash<QString, QStringList> values;
+    if (exec(query, "property values")) {
+        while (query.next())
+            values[query.value(0).toString()].append(query.value(1).toString());
+    }
+    return values;
+}
+
+namespace {
+
+/// A term's words for FTS5, quoted, the last matched at the start of a word.
+QString ftsPhrase(const QString &words)
+{
+    QString quoted = words;
+    quoted.replace(u'"', u"\"\""_s);
+    return u'"' + quoted + u"\"*"_s;
+}
+
+} // namespace
+
+QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
+{
+    if (query.isEmpty())
+        return {};
+    QSqlDatabase db = QSqlDatabase::database(m_connection);
+    // What the terms need, read once: the notes with each one's words, and each key's values.
+    QHash<QString, QSet<QString>> withWords;
+    QHash<QString, QHash<QString, QStringList>> keyed;
+    QStringList ranked;
+    for (const QList<SearchTerm> &group : query.groups) {
+        for (const SearchTerm &term : group) {
+            if (term.kind == SearchTerm::Kind::Words && !withWords.contains(term.value)) {
+                QSqlQuery fts(db);
+                fts.prepare(u"SELECT path FROM notes_fts WHERE notes_fts MATCH ?"_s);
+                fts.addBindValue(ftsPhrase(term.value));
+                QSet<QString> &paths = withWords[term.value];
+                if (exec(fts, "search words")) {
+                    while (fts.next())
+                        paths.insert(fts.value(0).toString());
+                }
+            }
+            if (term.kind == SearchTerm::Kind::Words && !term.negated)
+                ranked.append(ftsPhrase(term.value));
+            const QString key = term.kind == SearchTerm::Kind::Key   ? term.key.toLower()
+                                : term.kind == SearchTerm::Kind::Due ? u"due"_s
+                                                                     : QString();
+            if (!key.isEmpty() && !keyed.contains(key))
+                keyed.insert(key, propertyValues(key));
+        }
+    }
+    const auto matches = [&](const NoteInfo &note, const SearchTerm &term) {
+        bool found = false;
+        switch (term.kind) {
+        case SearchTerm::Kind::Words:
+            found = withWords.value(term.value).contains(note.path);
+            break;
+        case SearchTerm::Kind::Tag: found = hasTag(note.tags, term.value); break;
+        case SearchTerm::Kind::In:
+            found = note.path.startsWith(QDir::cleanPath(term.value) + u'/', Qt::CaseInsensitive);
+            break;
+        case SearchTerm::Kind::Type:
+            found = note.type.compare(term.value, Qt::CaseInsensitive) == 0;
+            break;
+        case SearchTerm::Kind::Created: {
+            QDate day = QDate::fromString(note.created.trimmed().left(10), Qt::ISODate);
+            if (!day.isValid())
+                day = QDateTime::fromMSecsSinceEpoch(note.modified / 1000000).date();
+            found = term.takes(day);
+            break;
+        }
+        case SearchTerm::Kind::Due:
+            for (const QString &due : keyed.value(u"due"_s).value(note.path))
+                found = found || term.takes(QDate::fromString(due.trimmed().left(10), Qt::ISODate));
+            break;
+        case SearchTerm::Kind::Key:
+            for (const QString &value : keyed.value(term.key.toLower()).value(note.path))
+                found = found || value.compare(term.value, Qt::CaseInsensitive) == 0;
+            break;
+        case SearchTerm::Kind::Is:
+        case SearchTerm::Kind::Priority:
+            // A to-do's state and priority; no note has them.
+            break;
+        }
+        return found != term.negated;
+    };
+    QList<NoteInfo> found = shownIn({});
+    found.removeIf([&](const NoteInfo &note) {
+        return !std::ranges::all_of(query.groups, [&](const QList<SearchTerm> &group) {
+            return std::ranges::any_of(group,
+                                       [&](const SearchTerm &term) { return matches(note, term); });
+        });
+    });
+
+    // Best matches first, by how well their words match, then the rest by title; or as asked.
+    QHash<QString, std::pair<qsizetype, QString>> rank;
+    if (!ranked.isEmpty()) {
+        QSqlQuery best(db);
+        best.prepare(u"SELECT path, snippet(notes_fts, 4, '<mark>', '</mark>', '...', 12) FROM "
+                     u"notes_fts WHERE notes_fts MATCH ? "
+                     u"ORDER BY bm25(notes_fts, 0.0, 10.0, 5.0, 3.0, 1.0)"_s);
+        best.addBindValue(ranked.join(u" OR "_s));
+        if (exec(best, "search rank")) {
+            while (best.next())
+                rank.insert(best.value(0).toString(), {rank.size(), best.value(1).toString()});
+        }
+    }
+    sortNotes(found, u"title"_s);
+    if (query.sort == u"created") {
+        sortNotes(found, u"created"_s);
+    } else if (query.sort == u"due") {
+        const QHash<QString, QStringList> dues =
+            keyed.contains(u"due"_s) ? keyed.value(u"due"_s) : propertyValues(u"due"_s);
+        // Soonest first, those with none after.
+        const auto day = [&dues](const NoteInfo &note) {
+            const QDate due =
+                QDate::fromString(dues.value(note.path).value(0).trimmed().left(10), Qt::ISODate);
+            return due.isValid() ? due.toJulianDay() : std::numeric_limits<qint64>::max();
+        };
+        std::ranges::stable_sort(found, {}, day);
+    } else if (query.sort != u"title") {
+        std::ranges::stable_sort(found, {}, [&rank](const NoteInfo &note) {
+            return rank.contains(note.path) ? rank.value(note.path).first
+                                            : std::numeric_limits<qsizetype>::max();
+        });
+    }
     QList<SearchHit> hits;
-    if (!exec(select, "search"))
-        return hits;
-    while (select.next() && hits.size() < limit) {
-        const QString path = select.value(0).toString();
-        if (!isHidden(path))
-            hits.append({path, select.value(1).toString(), select.value(2).toString(),
-                         select.value(3).toLongLong()});
+    for (const NoteInfo &note : std::as_const(found)) {
+        if (hits.size() >= limit)
+            break;
+        hits.append({note.path, note.title, rank.value(note.path).second, note.modified});
     }
     return hits;
 }

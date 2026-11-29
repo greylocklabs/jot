@@ -110,4 +110,10 @@ void sortToDos(QList<ToDo> &list, ToDoSort sort, bool descending);
                                     std::optional<int> priority = std::nullopt,
                                     const QString &inbox = {});
 
+/// The to-dos `query` matches on `today`: open ones, and done ones too when it asks for them with
+/// `is:done`. Its words are matched in each to-do's own, as are its tags; its notebook, type and
+/// other keys are the note's. Ordered as its `sort:` says, soonest due first otherwise.
+[[nodiscard]] QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query,
+                                      const QDate &today);
+
 } // namespace jot

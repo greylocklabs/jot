@@ -1,5 +1,7 @@
 #pragma once
 
+#include "jot/SearchQuery.h"
+
 #include "jot/TaskLine.h"
 #include "jot/Vault.h"
 
@@ -88,7 +90,7 @@ class VaultIndex
 {
 public:
     /// Raised whenever what the index stores changes shape; an older index is rebuilt.
-    static constexpr int kSchema = 11;
+    static constexpr int kSchema = 12;
 
     explicit VaultIndex(Vault vault, QString databasePath = {});
     ~VaultIndex();
@@ -128,6 +130,17 @@ public:
     /// `tag:name` (with its nested tags), `in:folder` and `type:name`. Best matches first, titles
     /// counting most.
     [[nodiscard]] QList<SearchHit> search(const QString &query, int limit = 50) const;
+    /// Notes matching `query`, as parseSearch() reads one: its words matched at the start of words
+    /// and its filters by tag, notebook, type, when it was made, `due` and any front matter key;
+    /// what only a to-do has, its state and priority, no note matches. Best matches first, titles
+    /// counting most, or as its `sort:` says.
+    [[nodiscard]] QList<SearchHit> search(const SearchQuery &query, int limit = 50) const;
+    /// The front matter keys the notes use, besides title, tags and aliases, for a search's
+    /// `key:value` and its completion.
+    [[nodiscard]] QStringList propertyKeys() const;
+    /// The values the notes give `key` in their front matter, a list's items each on their own,
+    /// by note path.
+    [[nodiscard]] QHash<QString, QStringList> propertyValues(const QString &key) const;
 
     [[nodiscard]] QList<NoteLink> linksFrom(const QString &path) const;
     /// Links that reach `path`, from other notes.

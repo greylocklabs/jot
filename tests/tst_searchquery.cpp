@@ -1,0 +1,160 @@
+#include "jot/SearchQuery.h"
+
+#include <QTest>
+
+using namespace jot;
+using namespace Qt::StringLiterals;
+
+class TestSearchQuery : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void readsWordsAndPhrases();
+    void joinsWithOrAndLeavesOutWithNot();
+    void readsFilters();
+    void readsDaysAndRanges();
+    void readsPriorities();
+    void pointsOutWhatItCannotRead();
+    void readsDays();
+
+private:
+    const QDate m_today{2026, 11, 25}; // a Wednesday
+};
+
+namespace {
+
+QStringList kinds(const SearchQuery &query)
+{
+    QStringList found;
+    for (const QList<SearchTerm> &group : query.groups) {
+        QStringList terms;
+        for (const SearchTerm &term : group) {
+            const QString kind = QStringList{u"words"_s, u"tag"_s,     u"in"_s, u"type"_s, u"is"_s,
+                                             u"due"_s,   u"created"_s, u"p"_s,  u"key"_s}
+                                     .at(int(term.kind));
+            terms << (term.negated ? u"-"_s : QString()) + kind + u'=' + term.value;
+        }
+        found << terms.join(u" | "_s);
+    }
+    return found;
+}
+
+} // namespace
+
+void TestSearchQuery::readsWordsAndPhrases()
+{
+    const SearchQuery query = parseSearch(u"ferry \"the old dock\" OR"_s, m_today);
+    QCOMPARE(kinds(query), (QStringList{u"words=ferry"_s, u"words=the old dock"_s, u"words=OR"_s}));
+    QVERIFY(query.problems.isEmpty());
+    // Where each was typed, quotes and all, to point it out.
+    QCOMPARE(query.groups.at(1).first().start, 6);
+    QCOMPARE(query.groups.at(1).first().length, 14);
+    // Quoted, a key is words.
+    QCOMPARE(kinds(parseSearch(u"\"tag:x\""_s, m_today)), QStringList{u"words=tag:x"_s});
+    QVERIFY(parseSearch(u"  "_s, m_today).isEmpty());
+}
+
+void TestSearchQuery::joinsWithOrAndLeavesOutWithNot()
+{
+    QCOMPARE(kinds(parseSearch(u"a OR b c"_s, m_today)),
+             (QStringList{u"words=a | words=b"_s, u"words=c"_s}));
+    QCOMPARE(kinds(parseSearch(u"a OR b OR c"_s, m_today)),
+             QStringList{u"words=a | words=b | words=c"_s});
+    QCOMPARE(kinds(parseSearch(u"NOT a -b -#c"_s, m_today)),
+             (QStringList{u"-words=a"_s, u"-words=b"_s, u"-tag=c"_s}));
+    // In lower case, or with nothing to join, they are words.
+    QCOMPARE(kinds(parseSearch(u"a or b"_s, m_today)),
+             (QStringList{u"words=a"_s, u"words=or"_s, u"words=b"_s}));
+    QCOMPARE(kinds(parseSearch(u"OR a NOT"_s, m_today)),
+             (QStringList{u"words=OR"_s, u"words=a"_s, u"words=NOT"_s}));
+    QCOMPARE(kinds(parseSearch(u"-"_s, m_today)), QStringList{u"words=-"_s});
+}
+
+void TestSearchQuery::readsFilters()
+{
+    const SearchQuery query = parseSearch(
+        u"tag:#calls #home/money in:Ashfall type:Character is:Done Status:draft sort:Due"_s,
+        m_today, {u"status"_s});
+    QCOMPARE(kinds(query), (QStringList{u"tag=calls"_s, u"tag=home/money"_s, u"in=Ashfall"_s,
+                                        u"type=Character"_s, u"is=done"_s, u"key=draft"_s}));
+    QCOMPARE(query.groups.last().first().key, u"status"_s);
+    QCOMPARE(query.sort, u"due"_s);
+    QVERIFY(query.wantsDone());
+    QVERIFY(!parseSearch(u"-is:done"_s, m_today).wantsDone());
+    QVERIFY(query.problems.isEmpty());
+}
+
+void TestSearchQuery::readsDaysAndRanges()
+{
+    const auto range = [this](const QString &text) {
+        const SearchQuery query = parseSearch(text, m_today);
+        if (query.groups.isEmpty())
+            return std::pair<QDate, QDate>();
+        const SearchTerm &term = query.groups.first().first();
+        return std::pair(term.from.value_or(QDate()), term.to.value_or(QDate()));
+    };
+    QCOMPARE(range(u"due:today"_s), std::pair(m_today, m_today));
+    QCOMPARE(range(u"due:..today"_s), std::pair(QDate(), m_today));
+    QCOMPARE(range(u"due:<=today"_s), std::pair(QDate(), m_today));
+    QCOMPARE(range(u"due:<today"_s), std::pair(QDate(), m_today.addDays(-1)));
+    QCOMPARE(range(u"due:>today"_s), std::pair(m_today.addDays(1), QDate()));
+    QCOMPARE(range(u"due:today..+7d"_s), std::pair(m_today, m_today.addDays(7)));
+    QCOMPARE(range(u"created:2026-03"_s), std::pair(QDate(2026, 3, 1), QDate(2026, 3, 31)));
+    QCOMPARE(range(u"created:2025"_s), std::pair(QDate(2025, 1, 1), QDate(2025, 12, 31)));
+    QCOMPARE(range(u"created:>=2026-06"_s), std::pair(QDate(2026, 6, 1), QDate()));
+    QCOMPARE(range(u"created:<2026-06"_s), std::pair(QDate(), QDate(2026, 5, 31)));
+
+    SearchTerm term;
+    term.from = QDate(2026, 1, 1);
+    QVERIFY(term.takes(QDate(2026, 1, 1)));
+    QVERIFY(!term.takes(QDate(2025, 12, 31)));
+    QVERIFY(!term.takes(QDate()));
+}
+
+void TestSearchQuery::readsPriorities()
+{
+    const auto levels = [this](const QString &text) {
+        const SearchQuery query = parseSearch(text, m_today);
+        if (query.groups.isEmpty())
+            return std::pair(-1, -1);
+        const SearchTerm &term = query.groups.first().first();
+        return std::pair(term.lowest, term.highest);
+    };
+    QCOMPARE(levels(u"p:1"_s), std::pair(1, 1));
+    QCOMPARE(levels(u"priority:p2"_s), std::pair(2, 2));
+    QCOMPARE(levels(u"p:none"_s), std::pair(0, 0));
+    QCOMPARE(levels(u"p:1..2"_s), std::pair(1, 2));
+    QCOMPARE(levels(u"p:..2"_s), std::pair(1, 2));
+    // 1 is the most urgent, so less than 3 is 1 and 2.
+    QCOMPARE(levels(u"p:<3"_s), std::pair(1, 2));
+    QCOMPARE(levels(u"p:>=3"_s), std::pair(3, 4));
+}
+
+void TestSearchQuery::pointsOutWhatItCannotRead()
+{
+    const SearchQuery query =
+        parseSearch(u"ferry mood:happy is:maybe due:someday p:9 sort:size"_s, m_today);
+    QCOMPARE(kinds(query), QStringList{u"words=ferry"_s});
+    QCOMPARE(query.problems.size(), 5);
+    QCOMPARE(query.problems.first().start, 6);
+    QCOMPARE(query.problems.first().length, 10);
+    QVERIFY(query.problems.first().message.contains(u"mood"_s));
+}
+
+void TestSearchQuery::readsDays()
+{
+    QCOMPARE(searchDay(u"tomorrow"_s, m_today), m_today.addDays(1));
+    QCOMPARE(searchDay(u"friday"_s, m_today), QDate(2026, 11, 27));
+    QCOMPARE(searchDay(u"-2w"_s, m_today), m_today.addDays(-14));
+    QCOMPARE(searchDay(u"+1m"_s, m_today), QDate(2026, 12, 25));
+    QCOMPARE(searchDay(u"2026-02"_s, m_today, true), QDate(2026, 2, 28));
+    QCOMPARE(searchDay(u"2026-10-05"_s, m_today), QDate(2026, 10, 5));
+    QVERIFY(!searchDay(u"2026-13"_s, m_today));
+    QVERIFY(!searchDay(u"someday"_s, m_today));
+    QVERIFY(searchKeys().contains(u"is"_s));
+    QCOMPARE(searchValues(u"is"_s), (QStringList{u"open"_s, u"done"_s, u"overdue"_s}));
+}
+
+QTEST_GUILESS_MAIN(TestSearchQuery)
+#include "tst_searchquery.moc"

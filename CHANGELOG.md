@@ -13,6 +13,10 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - Note lists sort either way round: the arrow beside the sort menu turns it, A to Z or Z to A,
   newest first or oldest first, and Settings has the same for the default.
   `jot ls --order -title` lists notes the other way round too.
+- Search reads more: `OR` between words or filters, `NOT` or `-` before one to leave it out,
+  `#tag` for `tag:`, quotes around a phrase, any front matter key as `status:draft`, and when a
+  note was made or is due as `created:2026-03` or `due:..friday`. `sort:title` and
+  `sort:created` order what it finds.
 
 ### Changed
 

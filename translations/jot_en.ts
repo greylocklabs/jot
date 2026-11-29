@@ -2653,6 +2653,26 @@ Press %1 to make one.</source>
         <source>%1 was made as %2</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Sort by due, priority, created or title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>is: takes open, done or overdue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a day or a range of days, such as today, 2026-11 or ..friday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a priority, from p1 to p4, or none</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No note has a %1 key; put it in quotes to search for the words</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickAdd</name>
