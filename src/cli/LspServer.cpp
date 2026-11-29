@@ -1211,7 +1211,8 @@ std::optional<QJsonValue> LspServer::applyTasks(const QJsonObject &args, QString
     for (const QJsonValue &each : args.value(u"changes"_s).toArray()) {
         const QJsonObject change = each.toObject();
         const std::optional<QString> path = pathOf(change.value(u"uri"_s).toString());
-        if (!path) {
+        // Without its words, a to-do cannot be told from another that came to its line since.
+        if (!path || change.value(u"text"_s).toString().trimmed().isEmpty()) {
             missed.append(change);
             continue;
         }
