@@ -195,6 +195,12 @@ void TestSearchQuery::suggestsKeysAndValues()
     QCOMPARE(one.first().text, u"is:done"_s);
     QCOMPARE(one.first().start, 3);
     QCOMPARE(one.first().length, 4);
+    QCOMPARE(one.first().appliedTo(u"a -is:d b"_s), u"a -is:done b"_s);
+    QCOMPARE(one.first().cursorAfter(), 10);
+    // Inside quotes it is words, so nothing is offered.
+    QVERIFY(texts(u"\"my st"_s).isEmpty());
+    QVERIFY(texts(u"in:\"My R"_s).isEmpty());
+    QCOMPARE(texts(u"\"my\" st"_s), QStringList{u"status:"_s});
 }
 
 QTEST_GUILESS_MAIN(TestSearchQuery)
