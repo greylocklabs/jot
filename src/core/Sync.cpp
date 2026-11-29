@@ -657,8 +657,12 @@ std::optional<LocalChanges> SyncEngine::localChanges(const QString &root, const 
         return std::nullopt;
     engine.d->loadBases();
     LocalChanges changes;
+    // As the sync does, an ignored file is neither sent nor deleted.
+    const VaultIgnore ignore{Vault(engine.d->root)};
     const QHash<QString, Local> local = engine.d->scan();
     for (auto it = local.cbegin(); it != local.cend(); ++it) {
+        if (ignore.ignored(it.key(), false))
+            continue;
         const auto base = engine.d->bases.constFind(it.key());
         if (base == engine.d->bases.cend()) {
             changes.changed << it.key();
@@ -671,7 +675,7 @@ std::optional<LocalChanges> SyncEngine::localChanges(const QString &root, const 
             changes.changed << it.key();
     }
     for (auto it = engine.d->bases.cbegin(); it != engine.d->bases.cend(); ++it) {
-        if (!local.contains(it.key()))
+        if (!local.contains(it.key()) && !ignore.ignored(it.key(), false))
             changes.deleted << it.key();
     }
     changes.changed.sort();
