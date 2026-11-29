@@ -809,6 +809,11 @@ std::optional<QJsonObject> LspServer::rename(const QJsonObject &params, QString 
         *error = tr("Only a note can be renamed here");
         return std::nullopt;
     }
+    // A vault from a newer Jot is only read, as core's moves refuse it.
+    if (!m_vault->writable()) {
+        *error = tr("This vault is from a newer Jot, so this one only reads it");
+        return std::nullopt;
+    }
     const QString wanted = params.value(u"newName"_s).toString().trimmed();
     const QString name = Vault::fileNameFor(wanted);
     if (wanted.isEmpty() || name.isEmpty()) {
