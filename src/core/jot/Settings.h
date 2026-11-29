@@ -21,7 +21,7 @@ class Settings : public QObject
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     /// How the note list is ordered: "updated", "created" or "title".
     Q_PROPERTY(QString noteSort READ noteSort WRITE setNoteSort NOTIFY noteSortChanged)
-    /// Which to-dos Tasks shows: "today", "upcoming", "anytime", "all" or "done".
+    /// Which to-dos Tasks shows: "today", "upcoming", "anytime", "all", "done" or "inbox".
     Q_PROPERTY(QString tasksView READ tasksView WRITE setTasksView NOTIFY tasksViewChanged)
     /// What open to-dos are ordered by: "due", "created", "title" or "priority".
     Q_PROPERTY(QString tasksSort READ tasksSort WRITE setTasksSort NOTIFY tasksSortChanged)
