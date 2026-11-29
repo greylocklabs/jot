@@ -187,6 +187,12 @@ void TestSync::tellsWhatChangedSinceTheLastSync()
     // Read alone, the base is as it was, so the sync still sends them.
     const SyncReport report = laptop.engine->sync();
     QVERIFY(report.pushed.contains(u"Edited.md"_s) && report.pushed.contains(u"New.md"_s));
+
+    // An ignored file deleted is no change, as the sync leaves it alone.
+    write(laptop, u".jot/vault.yaml"_s, "format: 1\nignore: [Kept.md]\n");
+    QVERIFY(QFile::remove(laptop.root + u"/Kept.md"_s));
+    changes = SyncEngine::localChanges(laptop.root, state);
+    QVERIFY(changes && !changes->deleted.contains(u"Kept.md"_s));
 }
 
 void TestSync::leavesIgnoredFilesAlone()
