@@ -122,7 +122,11 @@ public:
 
     /// $XDG_CONFIG_HOME/jot/settings.ini
     [[nodiscard]] static QString defaultPath();
+    /// The orders note lists take: updated, created and title.
     [[nodiscard]] static QStringList noteSorts();
+    /// Whether `sort` is one of noteSorts(), or one with "-" before it for the other way round,
+    /// as `-title` for Z to A.
+    [[nodiscard]] static bool isNoteSort(const QString &sort);
     /// The views Tasks has, as toDoView() names them.
     [[nodiscard]] static QStringList toDoViews();
 

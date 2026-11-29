@@ -1333,6 +1333,34 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Newest changes first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Oldest changes first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Newest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Oldest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sort order: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Title of %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3286,6 +3314,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Newest changes first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Oldest changes first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>How note lists are sorted, unless a notebook keeps a sort of its own.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4377,10 +4413,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>usage: jot ls [notebook] [--order updated|created|title]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>jot: %1 is not a notebook in this vault</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4454,6 +4486,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>%1 open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot ls [notebook] [--order [-]updated|created|title]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

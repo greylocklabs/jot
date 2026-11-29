@@ -1404,7 +1404,7 @@ QString VaultController::notebookSort() const
 {
     // One Jot does not know, as from a newer Jot or a typo, is no sort of its own.
     const QString own = m_notebookSorts.value(m_notes.notebook());
-    return m_notes.notebook().isEmpty() || !Settings::noteSorts().contains(own) ? QString() : own;
+    return m_notes.notebook().isEmpty() || !Settings::isNoteSort(own) ? QString() : own;
 }
 
 void VaultController::applyNoteSort()
@@ -1422,7 +1422,7 @@ void VaultController::chooseSort(const QString &sort)
             m_settings.setNoteSort(sort);
         return;
     }
-    if (!sort.isEmpty() && !Settings::noteSorts().contains(sort))
+    if (!sort.isEmpty() && !Settings::isNoteSort(sort))
         return;
     QString error;
     std::optional<Layout> layout = Layout::read(*m_vault, &error);

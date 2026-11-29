@@ -101,7 +101,7 @@ Settings::Settings(const QString &path, QObject *parent)
                   ? QDir::cleanPath(QFileInfo(m_store.fileName()).dir().filePath(theme))
                   : theme;
     m_noteSort = get(kNoteSort).toString();
-    if (!noteSorts().contains(m_noteSort))
+    if (!isNoteSort(m_noteSort))
         m_noteSort = noteSorts().first();
     m_collapsedNotebooks = get(kCollapsedNotebooks).toStringList();
     m_collapsedTags = get(kCollapsedTags).toStringList();
@@ -193,6 +193,11 @@ QStringList Settings::noteSorts()
     return {u"updated"_s, u"created"_s, u"title"_s};
 }
 
+bool Settings::isNoteSort(const QString &sort)
+{
+    return noteSorts().contains(sort.startsWith(u'-') ? sort.mid(1) : sort);
+}
+
 void Settings::setVaultPath(const QString &path)
 {
     if (m_vaultPath == path)
@@ -215,7 +220,7 @@ void Settings::setTheme(const QString &idOrPath)
 
 void Settings::setNoteSort(const QString &sort)
 {
-    if (m_noteSort == sort || !noteSorts().contains(sort))
+    if (m_noteSort == sort || !isNoteSort(sort))
         return;
     m_noteSort = sort;
     put(kNoteSort, sort);

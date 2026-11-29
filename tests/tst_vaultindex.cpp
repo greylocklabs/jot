@@ -388,6 +388,11 @@ void TestVaultIndex::sortsNotes()
     QCOMPARE(paths(), (QStringList{u"a.md"_s, u"c.md"_s, u"b.md"_s}));
     sortNotes(notes, u"title"_s);
     QCOMPARE(paths(), (QStringList{u"c.md"_s, u"a.md"_s, u"b.md"_s}));
+    // With "-" before it, each goes the other way round.
+    sortNotes(notes, u"-title"_s);
+    QCOMPARE(paths(), (QStringList{u"b.md"_s, u"a.md"_s, u"c.md"_s}));
+    sortNotes(notes, u"-updated"_s);
+    QCOMPARE(paths(), (QStringList{u"a.md"_s, u"b.md"_s, u"c.md"_s}));
 }
 
 void TestVaultIndex::readsToDoDatesAndLabels()

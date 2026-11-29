@@ -88,6 +88,11 @@ void TestSettings::refusesAnUnknownSort()
     Settings settings(dir.filePath(u"settings.ini"_s));
     settings.setNoteSort(u"sideways"_s);
     QCOMPARE(settings.noteSort(), u"updated"_s);
+    settings.setNoteSort(u"-sideways"_s);
+    QCOMPARE(settings.noteSort(), u"updated"_s);
+    // The other way round is a sort too.
+    settings.setNoteSort(u"-title"_s);
+    QCOMPARE(settings.noteSort(), u"-title"_s);
 }
 
 void TestSettings::resetKeepsTheVault()
