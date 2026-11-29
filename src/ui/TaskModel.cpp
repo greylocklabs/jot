@@ -1,5 +1,7 @@
 #include "TaskModel.h"
 
+#include "jot/QuickAdd.h"
+
 #include "jot/TaskLine.h"
 
 #include <QDateTime>
@@ -98,15 +100,17 @@ void TaskModel::relist()
     const ToDoView view = toDoView(m_view).value_or(ToDoView::Today);
     const bool none = !m_index || (m_tagOnly && m_tag.isEmpty());
     const QList<ToDo> &open = m_open;
+    const QString inbox = m_index ? inboxPath(m_index->vault()) : QString();
     m_rows = none ? QList<ToDo>()
              : view == ToDoView::Done
                  ? toDos(*m_index, view, m_today, m_tag,
                          m_priority < 0 ? std::nullopt : std::optional(m_priority))
                  : pickToDos(open, view, m_today, m_tag,
-                             m_priority < 0 ? std::nullopt : std::optional(m_priority));
+                             m_priority < 0 ? std::nullopt : std::optional(m_priority), inbox);
     if (m_view != u"done")
         sortToDos(m_rows, m_sort, m_descending);
     m_todayCount = int(pickToDos(open, ToDoView::Today, m_today).size());
+    m_inboxCount = int(pickToDos(open, ToDoView::Inbox, m_today, {}, std::nullopt, inbox).size());
     endResetModel();
     m_midnight.start(int(std::max<qint64>(1000, QDateTime::currentDateTime().msecsTo(QDateTime(
                                                     m_today.addDays(1), QTime(0, 0, 1))))));

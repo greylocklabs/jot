@@ -97,6 +97,7 @@ public:
 
     /// $XDG_CACHE_HOME/jot/index/<hash of the vault's path>.sqlite
     [[nodiscard]] static QString defaultPath(const Vault &vault);
+    [[nodiscard]] const Vault &vault() const { return m_vault; }
 
     bool open(QString *error);
     /// Compares every note with what the index holds and reads those that changed.

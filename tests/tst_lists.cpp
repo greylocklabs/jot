@@ -49,6 +49,7 @@ private Q_SLOTS:
     void dropsNotesAndNotebooksOnNotebooks();
     void noteMenuOffersNoTask();
     void favoritesFromTheNoteMenuShowInTheSidebar();
+    void inboxShowsInTheSidebarWhileItHasToDos();
     void opensNotesInTabsFromTheList();
     void notebookMenuMakesANotebookInside();
     void notebookMenuMakesADataFile();
@@ -622,6 +623,41 @@ void TestLists::favoritesFromTheNoteMenuShowInTheSidebar()
     QTRY_COMPARE(m_vault->notes()->rowCount(), 0);
     QVERIFY(m_vault->undo());
     QCOMPARE(m_vault->notes()->rowCount(), 1);
+}
+
+void TestLists::inboxShowsInTheSidebarWhileItHasToDos()
+{
+    auto *sidebar = qobject_cast<QQuickItem *>(m_sidebar.get());
+    auto *inbox = sidebar->findChild<QQuickItem *>(u"inbox"_s);
+    auto *tasks = findItem(
+        [](QQuickItem *item) { return item->property("label").toString() == u"Tasks"_s; }, sidebar);
+    QVERIFY(inbox && tasks);
+    // Nothing waits in the inbox yet, so it is not listed.
+    QCOMPARE(m_vault->tasks()->inboxCount(), 0);
+    QVERIFY(!inbox->isVisible());
+
+    // Quick add puts a to-do there, and the inbox is listed with how many wait.
+    QVERIFY(m_vault->addQuickTask(u"Call Soren tomorrow"_s));
+    QTRY_COMPARE(m_vault->tasks()->inboxCount(), 1);
+    QTRY_VERIFY(inbox->isVisible() && inbox->height() > 0);
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    // It shows the inbox's own view, which is its, not Tasks'.
+    QTRY_VERIFY(inbox->mapToScene({0, 0}).y() > tasks->mapToScene({0, 0}).y());
+    click(inbox);
+    QTRY_VERIFY(m_vault->showingTasks());
+    QCOMPARE(m_vault->tasks()->view(), u"inbox"_s);
+    QCOMPARE(m_vault->tasks()->rowCount(), 1);
+    QVERIFY(inbox->property("selected").toBool());
+    QVERIFY(!tasks->property("selected").toBool());
+    // Tasks goes back to the view shown before.
+    click(tasks);
+    QTRY_COMPARE(m_vault->tasks()->view(), u"today"_s);
+    QVERIFY(tasks->property("selected").toBool());
+
+    // Sorted out of the inbox, it is listed no more.
+    QVERIFY(m_vault->setTaskDone(u"Inbox.md"_s, 1, true));
+    QTRY_COMPARE(m_vault->tasks()->inboxCount(), 0);
+    QTRY_VERIFY(!inbox->isVisible());
 }
 
 void TestLists::opensNotesInTabsFromTheList()

@@ -59,6 +59,8 @@ enum class ToDoView {
     All,
     /// Those done, most recently first.
     Done,
+    /// The open ones in the inbox note, where quick add puts them, due or not.
+    Inbox,
 };
 
 /// What a list of to-dos is ordered by.
@@ -84,8 +86,8 @@ void sortToDos(QList<ToDo> &list, ToDoSort sort, bool descending);
 /// on a day without a time. Invalid when it is not due.
 [[nodiscard]] QDateTime reminderAt(const ToDo &todo, const QTime &allDay);
 
-/// The view a name gives, "today", "upcoming", "anytime", "all" or "done", or nothing for
-/// another.
+/// The view a name gives, "today", "upcoming", "anytime", "all", "done" or "inbox", or nothing
+/// for another.
 [[nodiscard]] std::optional<ToDoView> toDoView(const QString &name);
 
 /// The to-dos in `view` as of `today`, with `tag` or one nested in it when it is given, and of
@@ -101,9 +103,11 @@ void sortToDos(QList<ToDo> &list, ToDoSort sort, bool descending);
 /// The open to-dos of the note at `path`, as gatherToDos() gives them, for a list to take the
 /// note's place in what it gathered before.
 [[nodiscard]] QList<ToDo> gatherNoteToDos(const VaultIndex &index, const QString &path);
-/// Those of `all` that toDos() would give for the rest.
+/// Those of `all` that toDos() would give for the rest, `inbox` being the inbox note's path for
+/// ToDoView::Inbox.
 [[nodiscard]] QList<ToDo> pickToDos(const QList<ToDo> &all, ToDoView view, const QDate &today,
                                     const QString &tag = {},
-                                    std::optional<int> priority = std::nullopt);
+                                    std::optional<int> priority = std::nullopt,
+                                    const QString &inbox = {});
 
 } // namespace jot
