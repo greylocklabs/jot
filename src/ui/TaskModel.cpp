@@ -90,6 +90,7 @@ void TaskModel::refill()
     const bool none = !m_index || (m_tagOnly && m_tag.isEmpty());
     // The open ones gathered once, for the view and for today's count.
     m_open = none ? QList<ToDo>() : gatherToDos(*m_index, false);
+    m_inbox = m_index ? inboxPath(m_index->vault()) : QString();
     relist();
 }
 
@@ -100,7 +101,7 @@ void TaskModel::relist()
     const ToDoView view = toDoView(m_view).value_or(ToDoView::Today);
     const bool none = !m_index || (m_tagOnly && m_tag.isEmpty());
     const QList<ToDo> &open = m_open;
-    const QString inbox = m_index ? inboxPath(m_index->vault()) : QString();
+    const QString &inbox = m_inbox;
     m_rows = none ? QList<ToDo>()
              : view == ToDoView::Done
                  ? toDos(*m_index, view, m_today, m_tag,
