@@ -23,6 +23,9 @@ class TaskModel : public QAbstractListModel
     Q_PROPERTY(QString tag READ tag WRITE setTag NOTIFY filterChanged)
     /// Only to-dos of this priority, 1 urgent to 4 low, or 0 for those with none; -1 for all.
     Q_PROPERTY(int priority READ priority WRITE setPriority NOTIFY filterChanged)
+    /// A search, as parseSearch() reads one: while it is set, the to-dos it finds, open and, when
+    /// it asks, done, as it orders them; the view, tag and priority wait until it is cleared.
+    Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY filterChanged)
     /// How many are overdue or due today, whatever the view.
     Q_PROPERTY(int todayCount READ todayCount NOTIFY countChanged)
     /// How many open to-dos wait in the inbox note, for the sidebar's Inbox.
@@ -65,8 +68,12 @@ public:
     void setTag(const QString &tag);
     /// Lists nothing while it has no tag, as a tag's own page, which shows only with one, needs.
     void setTagOnly(bool only) { m_tagOnly = only; }
+    /// Lists nothing while it has no query, as the note list's search needs.
+    void setSearchOnly(bool only) { m_searchOnly = only; }
     [[nodiscard]] int priority() const { return m_priority; }
     void setPriority(int priority);
+    [[nodiscard]] QString query() const { return m_query; }
+    void setQuery(const QString &query);
     /// Orders open to-dos by `sort`, "due", "created", "title" or "priority", the other way
     /// round when `descending`. Only by due day do they come under day headings.
     void setSort(const QString &sort, bool descending);
@@ -91,7 +98,9 @@ private:
     QString m_view = QStringLiteral("today");
     QString m_tag;
     bool m_tagOnly = false;
+    bool m_searchOnly = false;
     int m_priority = -1;
+    QString m_query;
     ToDoSort m_sort = ToDoSort::Due;
     bool m_descending = false;
     QDate m_today;

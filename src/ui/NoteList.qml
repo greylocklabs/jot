@@ -122,6 +122,21 @@ Rectangle {
                     list.forceActiveFocus()
             }
         }
+        // What the search cannot read, and why, as it is typed.
+        Text {
+            objectName: "searchProblems"
+            width: parent.width
+            visible: Vault.notes.problems.length > 0
+            text: Vault.notes.problems.map(problem => qsTr("%1: %2").arg(Vault.notes.query.substr(
+                                                                             problem.start,
+                                                                             problem.length)).arg(
+                                                          problem.message)).join("\n")
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: Theme.danger
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.textSm
+        }
 
         Item {
             width: parent.width
@@ -470,13 +485,124 @@ Rectangle {
         }
 
         // Below what the search found, the notes in the trash it also finds, marked as there.
+        // One column of both groups, the to-dos a search finds and the notes in the trash; a
+        // column inside the footer is not laid out again as its rows come and go.
         footer: Column {
-            width: ListView.view.width
-            visible: Vault.trashHits.count > 0
-            topPadding: Theme.space3
+            id: groups
 
+            readonly property bool toDosShown: Vault.notes.query !== "" && Vault.searchTasks.count
+                                               > 0
+
+            width: ListView.view.width
+
+            Item {
+                width: 1
+                height: Theme.space3
+                visible: groups.toDosShown
+            }
+            Text {
+                objectName: "searchToDos"
+                x: Theme.space5
+                visible: groups.toDosShown
+                height: Theme.listRowHeight
+                verticalAlignment: Text.AlignVCenter
+                text: qsTr("To-dos")
+                color: Theme.textFaint
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textXs
+                font.weight: Theme.weightBold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 0.6
+            }
+            Repeater {
+                model: groups.toDosShown ? Vault.searchTasks : null
+
+                AbstractButton {
+                    id: found
+
+                    required property string path
+                    required property string title
+                    required property string note
+                    required property int line
+                    required property string due
+                    required property bool overdue
+                    required property bool done
+
+                    objectName: "searchToDo"
+                    width: parent.width
+                    height: foundLines.implicitHeight + 2 * Theme.space3
+                    hoverEnabled: true
+                    Accessible.name: title
+                    onClicked: Vault.openAt(path, line)
+
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
+                    background: Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.space3
+                        anchors.rightMargin: Theme.space3
+                        radius: Theme.radiusMd
+                        color: found.hovered ? Theme.surfaceAlt : Theme.bg
+                    }
+                    contentItem: Item {
+                        CheckBox {
+                            id: tick
+
+                            objectName: "searchToDoBox"
+                            x: Theme.space5
+                            y: Theme.space3
+                            implicitHeight: Theme.textBase + Theme.space1
+                            checkable: false
+                            checked: found.done
+                            enabled: Vault.writable
+                            Accessible.name: qsTr("Done")
+                            onClicked: Vault.setTaskDone(found.path, found.line, !found.done)
+                        }
+                        Column {
+                            id: foundLines
+
+                            anchors {
+                                left: tick.right
+                                right: parent.right
+                                leftMargin: Theme.space3
+                                rightMargin: Theme.space5
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: Theme.space1
+
+                            Text {
+                                width: parent.width
+                                text: found.title
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                color: found.done ? Theme.textFaint : Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textBase
+                                font.strikeout: found.done
+                            }
+                            Text {
+                                width: parent.width
+                                text: found.due !== "" ? qsTr("%1, %2").arg(found.note).arg(
+                                                             found.due) : found.note
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                color: found.overdue ? Theme.danger : Theme.textFaint
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textXs
+                            }
+                        }
+                    }
+                }
+            }
+            Item {
+                width: 1
+                height: Theme.space3
+                visible: Vault.trashHits.count > 0
+            }
             Row {
                 x: Theme.space5
+                visible: Vault.trashHits.count > 0
                 height: Theme.listRowHeight
                 spacing: Theme.space2
 
@@ -567,7 +693,9 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             width: parent.width - 2 * Theme.space6
-            visible: list.count === 0 && Vault.trashHits.count === 0
+            visible: list.count === 0 && Vault.trashHits.count === 0 && (Vault.notes.query === ""
+                                                                         || Vault.searchTasks.count
+                                                                         === 0)
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: Vault.notes.query !== "" ? qsTr("Nothing matches.") : qsTr("No notes here yet.")

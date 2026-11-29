@@ -1,6 +1,7 @@
 #include "TaskModel.h"
 
 #include "jot/QuickAdd.h"
+#include "jot/SearchQuery.h"
 
 #include "jot/TaskLine.h"
 
@@ -55,6 +56,15 @@ void TaskModel::setPriority(int priority)
     relist();
 }
 
+void TaskModel::setQuery(const QString &query)
+{
+    if (m_query == query)
+        return;
+    m_query = query;
+    Q_EMIT filterChanged();
+    relist();
+}
+
 void TaskModel::setSort(const QString &sort, bool descending)
 {
     const ToDoSort wanted = toDoSort(sort).value_or(ToDoSort::Due);
@@ -71,7 +81,7 @@ void TaskModel::reloadNote(const VaultIndex *index, const QString &path)
         reload(index);
         return;
     }
-    if (!m_index || (m_tagOnly && m_tag.isEmpty()))
+    if (!m_index || (m_tagOnly && m_tag.isEmpty()) || (m_searchOnly && m_query.trimmed().isEmpty()))
         return;
     m_open.removeIf([&path](const ToDo &each) { return each.path == path; });
     // Back where a full gather puts them, ordered by path as SQLite compares it, so equal sort
@@ -87,7 +97,8 @@ void TaskModel::reloadNote(const VaultIndex *index, const QString &path)
 
 void TaskModel::refill()
 {
-    const bool none = !m_index || (m_tagOnly && m_tag.isEmpty());
+    const bool none =
+        !m_index || (m_tagOnly && m_tag.isEmpty()) || (m_searchOnly && m_query.trimmed().isEmpty());
     // The open ones gathered once, for the view and for today's count.
     m_open = none ? QList<ToDo>() : gatherToDos(*m_index, false);
     m_inbox = m_index ? inboxPath(m_index->vault()) : QString();
@@ -99,16 +110,21 @@ void TaskModel::relist()
     beginResetModel();
     m_today = QDate::currentDate();
     const ToDoView view = toDoView(m_view).value_or(ToDoView::Today);
-    const bool none = !m_index || (m_tagOnly && m_tag.isEmpty());
+    const bool none =
+        !m_index || (m_tagOnly && m_tag.isEmpty()) || (m_searchOnly && m_query.trimmed().isEmpty());
     const QList<ToDo> &open = m_open;
     const QString &inbox = m_inbox;
-    m_rows = none ? QList<ToDo>()
-             : view == ToDoView::Done
-                 ? toDos(*m_index, view, m_today, m_tag,
-                         m_priority < 0 ? std::nullopt : std::optional(m_priority))
-                 : pickToDos(open, view, m_today, m_tag,
-                             m_priority < 0 ? std::nullopt : std::optional(m_priority), inbox);
-    if (m_view != u"done")
+    const bool searching = !m_query.trimmed().isEmpty();
+    m_rows =
+        none ? QList<ToDo>()
+        : searching
+            ? searchToDos(*m_index, parseSearch(m_query, m_today, m_index->propertyKeys()), m_today)
+        : view == ToDoView::Done
+            ? toDos(*m_index, view, m_today, m_tag,
+                    m_priority < 0 ? std::nullopt : std::optional(m_priority))
+            : pickToDos(open, view, m_today, m_tag,
+                        m_priority < 0 ? std::nullopt : std::optional(m_priority), inbox);
+    if (m_view != u"done" && !searching)
         sortToDos(m_rows, m_sort, m_descending);
     m_todayCount = int(pickToDos(open, ToDoView::Today, m_today).size());
     m_inboxCount = int(pickToDos(open, ToDoView::Inbox, m_today, {}, std::nullopt, inbox).size());
@@ -130,7 +146,9 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     const ToDo &row = m_rows.at(index.row());
     const QDate due = row.dueDate();
     const QLocale locale;
-    const bool done = m_view == u"done";
+    // A search lists open and done ones together.
+    const bool searching = !m_query.trimmed().isEmpty();
+    const bool done = searching ? row.checked : m_view == u"done";
     switch (role) {
     case PathRole: return row.path;
     case TitleRole: return row.title;
@@ -141,7 +159,7 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
             return QString();
         const QTime time = QTime::fromString(row.due.mid(11, 5), u"HH:mm"_s);
         // Under a day's heading the day goes without saying, and only a time is worth adding.
-        if (due >= m_today)
+        if (due >= m_today && !searching)
             return time.isValid() ? locale.toString(time, QLocale::ShortFormat) : QString();
         const QString day = locale.toString(due, u"MMM d"_s);
         return time.isValid() ? day + u' ' + locale.toString(time, QLocale::ShortFormat) : day;
@@ -152,6 +170,9 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     case PriorityRole: return row.priority;
     case WordingRole: return row.text;
     case GroupRole:
+        // A search's are one list, in the order it gives.
+        if (searching)
+            return QString();
         if (done) {
             const QDate on = row.doneAt().date();
             if (!on.isValid())

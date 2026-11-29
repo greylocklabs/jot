@@ -65,6 +65,7 @@ private Q_SLOTS:
     void deleteAsksFirstForNotesAndNotebooks();
     void searchHandsTheKeysBackToTheList();
     void sortTurnsRoundBesideItsMenu();
+    void searchFindsToDosToTick();
     void taskViewsLineUpWithTheAddButton();
     void taskViewsFitANarrowColumn();
     void untickingInDoneOpensItAgain();
@@ -1195,6 +1196,41 @@ void TestLists::searchHandsTheKeysBackToTheList()
     QTest::keyClick(m_window.get(), Qt::Key_Escape);
     QCOMPARE(m_vault->notes()->property("query").toString(), QString());
     QVERIFY(list->hasActiveFocus());
+}
+
+void TestLists::searchFindsToDosToTick()
+{
+    auto *list = qobject_cast<QQuickItem *>(m_noteList.get());
+    // The words are in the Groceries note and in its to-dos, so both are found.
+    m_vault->notes()->setProperty("query", u"oat"_s);
+    const auto named = [&](const QString &name) {
+        return findItem(
+            [&name](QQuickItem *item) { return item->isVisible() && item->objectName() == name; },
+            list);
+    };
+    QTRY_VERIFY(named(u"searchToDos"_s));
+    QCOMPARE(m_vault->searchTasks()->rowCount(), 1);
+    QQuickItem *box = nullptr;
+    QTRY_VERIFY((box = named(u"searchToDoBox"_s)));
+    // Ticked here, the note changes, and a search that is not for done ones lets it go.
+    click(box);
+    const auto groceries = [this] {
+        QFile file(m_root + u"/Inbox/Groceries.md"_s);
+        return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    };
+    QTRY_VERIFY(groceries().contains(u"- [x] oat milk"_s));
+    QTRY_COMPARE(m_vault->searchTasks()->rowCount(), 0);
+    m_vault->notes()->setProperty("query", u"oat is:done"_s);
+    QTRY_COMPARE(m_vault->searchTasks()->rowCount(), 1);
+
+    // What it cannot read is said under the box.
+    m_vault->notes()->setProperty("query", u"oat mood:happy"_s);
+    QQuickItem *problems = nullptr;
+    QTRY_VERIFY((problems = named(u"searchProblems"_s)));
+    QVERIFY(problems->property("text").toString().startsWith(u"mood:happy: "_s));
+    m_vault->notes()->setProperty("query", QString());
+    QTRY_VERIFY(!problems->isVisible());
+    QVERIFY(!named(u"searchToDos"_s));
 }
 
 QTEST_MAIN(TestLists)

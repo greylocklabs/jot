@@ -25,6 +25,9 @@ class NoteListModel : public QAbstractListModel
     /// "updated", "created" or "title".
     Q_PROPERTY(QString order READ order WRITE setOrder NOTIFY orderChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    /// What the search cannot read, each a map of `start` and `length` in `query`, and the
+    /// `message` saying why.
+    Q_PROPERTY(QVariantList problems READ problems NOTIFY problemsChanged)
 
 public:
     enum Role {
@@ -56,6 +59,10 @@ public:
     void setQuery(const QString &query);
     [[nodiscard]] QString order() const { return m_order; }
     void setOrder(const QString &order);
+    [[nodiscard]] QVariantList problems() const { return m_problems; }
+    /// The query as it searches: within the notebook or tag shown, or empty with none or in
+    /// the favorites.
+    [[nodiscard]] QString scopedSearch() const;
 
     /// The row of the note at `path`, or -1.
     Q_INVOKABLE int rowOf(const QString &path) const;
@@ -71,6 +78,7 @@ Q_SIGNALS:
     void queryChanged();
     void orderChanged();
     void countChanged();
+    void problemsChanged();
 
 private:
     struct Row
@@ -91,6 +99,7 @@ private:
     bool m_showFavorites = false;
     QString m_order = QStringLiteral("updated");
     QList<Row> m_rows;
+    QVariantList m_problems;
 };
 
 } // namespace jot
