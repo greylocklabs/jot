@@ -36,6 +36,19 @@
   </categories>
 
   <releases>
+    <release version="0.8.5" date="2026-11-29">
+      <description>
+        <ul>
+          <li>The inbox, where quick add puts to-dos, is in the sidebar under Tasks while it has open to-dos, with how many, and the task list has an Inbox view of them, due or not. jot tasks --view inbox lists them too.</li>
+          <li>Note lists sort either way round: the arrow beside the sort menu turns it, A to Z or Z to A, newest first or oldest first, and Settings has the same for the default. jot ls --order -title lists notes the other way round too.</li>
+          <li>Search reads more: OR between words or filters, NOT or - before one to leave it out, #tag for tag:, quotes around a phrase, any front matter key as status:draft, and when a note was made or is due as created:2026-03 or due:..friday. sort:title and sort:created order what it finds.</li>
+          <li>jot tasks takes a search too, as jot tasks due:..friday p:1 or jot tasks is:done ferry, which --view, --tag and --priority narrow further, and --json says whether each to-do is ticked. jot search and jot tasks point out what they cannot read, and a word after them that starts with - leaves out what it names rather than being taken for an option.</li>
+          <li>A search in the note list finds to-dos too, under the notes, ticked or opened where they are; what it cannot read is said under the search box as it is typed.</li>
+          <li>The search box suggests its filters and their values as they are typed: front matter keys, tags, notebooks and types, and states such as is:overdue. Tab takes one.</li>
+          <li>When sync runs only when asked, the title bar says how many changes there are to send from the start, including those made while Jot was closed, as it does when sync runs on its own.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.4" date="2026-11-29">
       <description>
         <ul>
