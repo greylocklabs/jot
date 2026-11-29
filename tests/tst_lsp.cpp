@@ -630,6 +630,15 @@ void TestLsp::refusesARenameThatCannotBe()
     if (!QFileInfo(m_root + u"/Ashfall/Characters/MARA VEY.md"_s).exists())
         QVERIFY2(refusal(u"mara vey"_s).contains(u"already a note"_s),
                  qPrintable(refusal(u"mara vey"_s)));
+    // Nor in a vault from a newer Jot, which this one only reads.
+    QFile settings(m_root + u"/.jot/vault.yaml"_s);
+    QVERIFY(settings.open(QIODevice::WriteOnly));
+    settings.write("format: 99\n");
+    settings.close();
+    m_server =
+        std::make_unique<cli::LspServer>([this](const QByteArray &bytes) { m_out += bytes; });
+    start();
+    QVERIFY2(refusal(u"Mara Ashe"_s).contains(u"newer Jot"_s), qPrintable(refusal(u"Mara Ashe"_s)));
     // A web link is not a note to rename.
     const QString text = u"See [site](https://example.com).\n"_s;
     open(u"Web.md"_s, text);
