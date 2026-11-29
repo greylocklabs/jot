@@ -127,7 +127,7 @@ ToDo toDoOf(const NoteTask &task, const QString &title, const QDateTime &created
 {
     return {task.path,      task.line,         task.parts.title,    title,
             task.parts.due, task.parts.repeat, task.parts.priority, scanNote(task.parts.title).tags,
-            task.text,      created,           task.parts.done};
+            task.text,      created,           task.parts.done,     task.done};
 }
 
 } // namespace
@@ -218,7 +218,8 @@ QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const
                 keyed.insert(term.key.toLower(), index.propertyValues(term.key));
         }
     }
-    const auto matches = [&](const ToDo &todo, bool isDone, const SearchTerm &term) {
+    const auto matches = [&](const ToDo &todo, const SearchTerm &term) {
+        const bool isDone = todo.checked;
         bool found = false;
         switch (term.kind) {
         case SearchTerm::Kind::Words: {
@@ -254,23 +255,16 @@ QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const
         }
         return found != term.negated;
     };
-    const auto wanted = [&](const ToDo &todo, bool isDone) {
+    const auto wanted = [&](const ToDo &todo) {
         // Open ones unless it says otherwise; done ones only when asked for.
         return types.contains(todo.path) &&
                std::ranges::all_of(query.groups, [&](const QList<SearchTerm> &group) {
                    return std::ranges::any_of(
-                       group, [&](const SearchTerm &term) { return matches(todo, isDone, term); });
+                       group, [&](const SearchTerm &term) { return matches(todo, term); });
                });
     };
-    QList<ToDo> found;
-    for (const ToDo &todo : open) {
-        if (wanted(todo, false))
-            found.append(todo);
-    }
-    for (const ToDo &todo : done) {
-        if (wanted(todo, true))
-            found.append(todo);
-    }
+    QList<ToDo> found = open + done;
+    found.removeIf([&](const ToDo &todo) { return !wanted(todo); });
     sortToDos(found, toDoSort(query.sort).value_or(ToDoSort::Due), false);
     return found;
 }

@@ -60,11 +60,12 @@ const greylock::cli::Paint &paintFor(int fd)
 const QList<std::pair<QString, QString>> kCommands = {
     {u"status"_s, u"The vault, how many notes it holds, and what is left to do"_s},
     {u"ls"_s, u"List a notebook's own notes, newest first, or all: jot ls Recipes"_s},
-    {u"search"_s, u"Search notes: jot search ferry tag:ashfall in:Notes"_s},
+    {u"search"_s, u"Search notes: jot search ferry OR dock in:Ashfall -draft"_s},
     {u"new"_s, u"Make a note: jot new \"Idea\"; its body is read from a pipe"_s},
     {u"show"_s, u"Print a note, by its title, an alias or its path"_s},
     {u"open"_s, u"Open a note in the app"_s},
-    {u"tasks"_s, u"What is left to do: --view today, upcoming, anytime, all, done or inbox"_s},
+    {u"tasks"_s, u"What is left to do: --view today, upcoming, anytime, all, done or inbox, or "
+                 u"those a search finds: jot tasks due:..friday p:1"_s},
     {u"add"_s, u"Add a to-do to the inbox: jot add \"call Soren tomorrow 3pm @minutes\""_s},
     {u"tags"_s, u"Every tag, with how many notes have it"_s},
     {u"sync"_s, u"Sync the vault once with where the app syncs it to"_s},
@@ -440,7 +441,7 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    parser.process(app);
+    parser.process(cli::negationsAsWords(app.arguments(), options));
     greylock::logfile::install(u"jot"_s);
     greylock::logfile::setVerboseTerminal(parser.isSet(verboseOption) ||
                                           !qEnvironmentVariableIsEmpty("QT_LOGGING_RULES"));
@@ -523,7 +524,7 @@ int main(int argc, char *argv[])
             return commands.show(rest);
         if (command == u"tasks")
             return commands.listTasks(json, parser.value(viewOption), parser.value(tagOption),
-                                      parser.value(priorityOption));
+                                      parser.value(priorityOption), rest);
         if (command == u"tags")
             return commands.listTags(json);
         if (command == u"add")

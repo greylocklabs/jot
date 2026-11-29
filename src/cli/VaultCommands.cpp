@@ -5,6 +5,7 @@
 #include "jot/JoplinImport.h"
 #include "jot/Layout.h"
 #include "jot/QuickAdd.h"
+#include "jot/SearchQuery.h"
 #include "jot/Secrets.h"
 #include "jot/Settings.h"
 #include "jot/Sync.h"
@@ -128,13 +129,29 @@ int VaultCommands::list(const QString &notebook, const QString &order, bool json
     return 0;
 }
 
+std::optional<SearchQuery> VaultCommands::readSearch(const QString &text, const QDate &today) const
+{
+    const SearchQuery query = parseSearch(text, today, m_index.propertyKeys());
+    for (const SearchProblem &problem : query.problems)
+        m_err << tr("jot: %1: %2").arg(text.mid(problem.start, problem.length), problem.message)
+              << "\n";
+    if (!query.problems.isEmpty())
+        return std::nullopt;
+    return query;
+}
+
 int VaultCommands::search(const QString &query, bool json)
 {
     if (query.trimmed().isEmpty()) {
-        m_err << tr("usage: jot search <words> [tag:name] [in:notebook] [type:name]") << "\n";
+        m_err << tr("usage: jot search <words> [OR, NOT or -] [tag:, in:, type:, created:, due:, "
+                    "any front matter key] [sort:title|created|due]")
+              << "\n";
         return 2;
     }
-    const QList<SearchHit> hits = m_index.search(query);
+    const std::optional<SearchQuery> parsed = readSearch(query, QDate::currentDate());
+    if (!parsed)
+        return 2;
+    const QList<SearchHit> hits = m_index.search(*parsed);
     if (json) {
         QJsonArray array;
         for (const SearchHit &hit : hits) {
@@ -284,7 +301,7 @@ int VaultCommands::show(const QString &name)
 }
 
 int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
-                             const QString &priority)
+                             const QString &priority, const QString &query)
 {
     const std::optional<ToDoView> shown = toDoView(view.isEmpty() ? u"all"_s : view);
     const int level = priorityOf(priority);
@@ -297,8 +314,24 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
     }
     const QDate today = QDate::currentDate();
     // Written with its mark or without: #calls or calls.
-    const QList<ToDo> list = toDos(m_index, *shown, today, tag.startsWith(u'#') ? tag.mid(1) : tag,
-                                   priority.isEmpty() ? std::nullopt : std::optional(level));
+    const QString tagName = tag.startsWith(u'#') ? tag.mid(1) : tag;
+    const std::optional<int> wanted = priority.isEmpty() ? std::nullopt : std::optional(level);
+    QList<ToDo> list;
+    if (query.trimmed().isEmpty()) {
+        list = toDos(m_index, *shown, today, tagName, wanted);
+    } else {
+        // Done ones only come when asked for, as --view done does.
+        const QString text = *shown == ToDoView::Done ? u"is:done "_s + query : query;
+        const std::optional<SearchQuery> parsed = readSearch(text, today);
+        if (!parsed)
+            return 2;
+        list = searchToDos(m_index, *parsed, today);
+        if (!view.isEmpty() || !tag.isEmpty() || !priority.isEmpty()) {
+            list = pickToDos(list, *shown, today, tagName, wanted, inboxPath(m_vault));
+            if (*shown != ToDoView::Done)
+                sortToDos(list, toDoSort(parsed->sort).value_or(ToDoSort::Due), false);
+        }
+    }
     if (json) {
         QJsonArray array;
         for (const ToDo &each : list)
@@ -310,15 +343,16 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
                                      {u"priority"_s, each.priority},
                                      {u"repeat"_s, each.repeat},
                                      {u"tags"_s, QJsonArray::fromStringList(each.tags)},
-                                     {u"done"_s, each.done}});
+                                     {u"done"_s, each.done},
+                                     {u"checked"_s, each.checked}});
         print(m_out, array);
         return 0;
     }
     // Under the day it is due, or the note it is in, as the app lists them; done ones under the
     // day they were done.
-    const bool done = *shown == ToDoView::Done;
     QString last;
     for (const ToDo &each : list) {
+        const bool done = each.checked;
         const QDate due = each.dueDate();
         const QDate doneOn = each.doneAt().date();
         const QString group =
@@ -344,7 +378,10 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
               << (extra.isEmpty() ? QString() : u"  "_s + m_paint.dim(extra.join(u"  "_s))) << "\n";
     }
     if (list.isEmpty())
-        m_err << (done ? tr("Nothing done yet.") : tr("Nothing left to do.")) << "\n";
+        m_err << (!query.trimmed().isEmpty() ? tr("Nothing matches.")
+                  : *shown == ToDoView::Done ? tr("Nothing done yet.")
+                                             : tr("Nothing left to do."))
+              << "\n";
     return 0;
 }
 
@@ -621,6 +658,51 @@ int VaultCommands::importTodoist(bool dryRun, bool json)
         m_out << m_paint.dim(tr("Nothing was written; run it again without --dry-run to import."))
               << "\n";
     return 0;
+}
+
+QStringList negationsAsWords(const QStringList &arguments, const QList<QCommandLineOption> &options)
+{
+    QStringList known;
+    QStringList withValues;
+    for (const QCommandLineOption &option : options) {
+        known += option.names();
+        if (!option.valueName().isEmpty())
+            withValues += option.names();
+    }
+    // Help and version, which the parser adds itself.
+    known += {u"h"_s, u"help"_s, u"help-all"_s, u"?"_s, u"v"_s, u"version"_s};
+    QStringList read;
+    QString command;
+    bool words = false;
+    for (qsizetype i = 0; i < arguments.size(); ++i) {
+        const QString &argument = arguments.at(i);
+        // The program's own name, the end of the options, and what follows it, stay as they are.
+        if (i == 0 || words || argument == u"--") {
+            words = words || argument == u"--";
+            read << argument;
+            continue;
+        }
+        if (argument.startsWith(u'-') && argument.size() > 1) {
+            const QString name =
+                argument.mid(argument.startsWith(u"--") ? 2 : 1).section(u'=', 0, 0);
+            if (known.contains(name) || argument.startsWith(u"--") ||
+                (command != u"search" && command != u"tasks")) {
+                read << argument;
+                // Its value follows, unless it came with =.
+                if (withValues.contains(name) && !argument.contains(u'=') &&
+                    i + 1 < arguments.size())
+                    read << arguments.at(++i);
+                continue;
+            }
+            const QString word = argument.mid(1);
+            read << u"NOT"_s << (word.contains(u' ') ? u'"' + word + u'"' : word);
+            continue;
+        }
+        if (command.isEmpty())
+            command = argument;
+        read << argument;
+    }
+    return read;
 }
 
 } // namespace jot::cli
