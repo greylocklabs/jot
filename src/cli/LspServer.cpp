@@ -160,10 +160,21 @@ QString slug(const QString &heading)
     return slugged;
 }
 
-/// The edits that make `before` into `after`: each changed line, or, when lines come or go,
-/// the stretch between what the two start and end with.
-QJsonArray editsBetween(const QString &before, const QString &after)
+/// `text` as an editor holds it: without a byte order mark, and with `\r\n` as `\n`, since the
+/// editor keeps both for itself and writes them back.
+QString asEdited(QString text)
 {
+    if (text.startsWith(QChar(0xFEFF)))
+        text.remove(0, 1);
+    return text.replace(u"\r\n"_s, u"\n"_s);
+}
+
+/// The edits that make `before` into `after`, as an editor holds them: each changed line, or,
+/// when lines come or go, the stretch between what the two start and end with.
+QJsonArray editsBetween(const QString &saved, const QString &changed)
+{
+    const QString before = asEdited(saved);
+    const QString after = asEdited(changed);
     const QStringList was = before.split(u'\n');
     const QStringList now = after.split(u'\n');
     QJsonArray edits;

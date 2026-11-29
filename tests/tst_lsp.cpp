@@ -523,6 +523,20 @@ void TestLsp::renamesANote()
                  .toString(),
              u"Pitch"_s);
 
+    // Notes saved with Windows line endings, and with a byte order mark, which the editor keeps
+    // for itself.
+    QFile crlf(m_root + u"/Ashfall/Crlf.md"_s);
+    QVERIFY(crlf.open(QIODevice::WriteOnly));
+    crlf.write("Meet [Mara](Characters/Mara%20Vey.md).\r\nMore.\r\n");
+    crlf.close();
+    QFile bom(m_root + u"/Ashfall/Bom.md"_s);
+    QVERIFY(bom.open(QIODevice::WriteOnly));
+    bom.write("\xEF\xBB\xBFMeet [Mara](Characters/Mara%20Vey.md).\n");
+    bom.close();
+    for (const QString &each : {u"Ashfall/Crlf.md"_s, u"Ashfall/Bom.md"_s})
+        send(u"textDocument/didSave"_s, {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(each)}}}},
+             false);
+
     // Her history, which moves once she does.
     const QString history =
         m_root + u'/' + Vault::historyFolderFor(u"Ashfall/Characters/Mara Vey.md"_s);
@@ -554,7 +568,14 @@ void TestLsp::renamesANote()
                      change.value(u"edits"_s).toArray());
     }
     // Every note that links to her follows, in the style each was written in.
-    QCOMPARE(edits.size(), 5);
+    QCOMPARE(edits.size(), 7);
+    // Each line is changed as the editor holds it, so its ending and mark stay its own.
+    QCOMPARE(applied(u"Meet [Mara](Characters/Mara%20Vey.md).\nMore.\n"_s,
+                     edits.value(uri(u"Ashfall/Crlf.md"_s))),
+             u"Meet [Mara](Characters/Mara%20Ashe.md).\nMore.\n"_s);
+    QCOMPARE(applied(u"Meet [Mara](Characters/Mara%20Vey.md).\n"_s,
+                     edits.value(uri(u"Ashfall/Bom.md"_s))),
+             u"Meet [Mara](Characters/Mara%20Ashe.md).\n"_s);
     const QString pitchAfter = applied(text, edits.value(uri(pitch)));
     QVERIFY2(pitchAfter.contains(u"[Mara](Characters/Mara%20Ashe.md)"_s), qPrintable(pitchAfter));
     QVERIFY(pitchAfter.endsWith(u"Unsaved line.\n"_s));
