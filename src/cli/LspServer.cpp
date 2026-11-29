@@ -379,6 +379,7 @@ void LspServer::open(const QString &root)
     // A note made or removed elsewhere can mend or break the links of those open.
     connect(m_watcher.get(), &VaultWatcher::changed, this, [this](const QStringList &notes) {
         m_index->update(notes);
+        followRenames();
         publishAll();
     });
     connect(m_watcher.get(), &VaultWatcher::ignoreChanged, this, [this] {
@@ -433,6 +434,8 @@ void LspServer::opened(const QJsonObject &params)
     const QJsonObject document = params.value(u"textDocument"_s).toObject();
     if (const std::optional<QString> path = pathOf(document.value(u"uri"_s).toString())) {
         m_open.insert(*path, document.value(u"text"_s).toString());
+        // A note opened under a new name may be one just renamed.
+        followRenames();
         publish(*path);
     }
 }
@@ -819,8 +822,11 @@ std::optional<QJsonObject> LspServer::rename(const QJsonObject &params, QString 
         *error = tr("%1 already has that name").arg(Vault::titleFromPath(from));
         return std::nullopt;
     }
-    // A name differing only in case is the same file on some systems, and still a rename here.
-    if (to.compare(from, Qt::CaseInsensitive) != 0 && QFileInfo::exists(m_vault->absolute(to))) {
+    // A name differing only in case is the note's own file where names ignore case, and still a
+    // rename; where they do not, it may be another note.
+    const QFileInfo there(m_vault->absolute(to));
+    if (there.exists() &&
+        there.canonicalFilePath() != QFileInfo(m_vault->absolute(from)).canonicalFilePath()) {
         *error = tr("There is already a note called %1").arg(Vault::titleFromPath(to));
         return std::nullopt;
     }
@@ -867,13 +873,29 @@ std::optional<QJsonObject> LspServer::rename(const QJsonObject &params, QString 
         changes.append(QJsonObject{{u"kind"_s, u"rename"_s},
                                    {u"oldUri"_s, uriOf(Vault::assetsFolderFor(from))},
                                    {u"newUri"_s, uriOf(Vault::assetsFolderFor(to))}});
-    // The editor moves the files; Jot's own record of them, its history and layout, moves here.
-    if (!m_vault->moveHistory(from, to))
-        qCWarning(lcVault) << "lsp: could not move the history of" << from;
-    QString why;
-    if (!Layout::follow(*m_vault, from, to, &why))
-        qCWarning(lcVault) << "lsp: could not update the layout after renaming" << from << why;
+    // The editor moves the files, or may not; Jot's own record of them, its history and layout,
+    // follows once the note is seen to have moved.
+    m_renaming.insert(from, to);
     return QJsonObject{{u"documentChanges"_s, changes}};
+}
+
+void LspServer::followRenames()
+{
+    for (auto each = m_renaming.begin(); each != m_renaming.end();) {
+        const QString &from = each.key();
+        const QString &to = each.value();
+        if (QFileInfo::exists(m_vault->absolute(from)) ||
+            !QFileInfo::exists(m_vault->absolute(to))) {
+            ++each;
+            continue;
+        }
+        if (!m_vault->moveHistory(from, to))
+            qCWarning(lcVault) << "lsp: could not move the history of" << from;
+        QString why;
+        if (!Layout::follow(*m_vault, from, to, &why))
+            qCWarning(lcVault) << "lsp: could not update the layout after renaming" << from << why;
+        each = m_renaming.erase(each);
+    }
 }
 
 QJsonValue LspServer::workspaceSymbols(const QJsonObject &params) const

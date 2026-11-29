@@ -523,6 +523,15 @@ void TestLsp::renamesANote()
                  .toString(),
              u"Pitch"_s);
 
+    // Her history, which moves once she does.
+    const QString history =
+        m_root + u'/' + Vault::historyFolderFor(u"Ashfall/Characters/Mara Vey.md"_s);
+    QVERIFY(QDir().mkpath(history));
+    QFile kept(history + u"/2026-11-01T10-00-00.md"_s);
+    QVERIFY(kept.open(QIODevice::WriteOnly));
+    kept.write("An older Mara.\n");
+    kept.close();
+
     QJsonObject params = at(pitch, text, u"[Ma"_s);
     params.insert(u"newName"_s, u"Mara Ashe"_s);
     const QJsonArray changes = send(u"textDocument/rename"_s, params)
@@ -566,6 +575,16 @@ void TestLsp::renamesANote()
                                                  {uri(u"Ashfall/Characters/Mara Vey.assets"_s),
                                                   uri(u"Ashfall/Characters/Mara Ashe.assets"_s)}}));
 
+    // Her history waits for the editor to move her, and follows when it has.
+    QVERIFY(QFileInfo::exists(history));
+    const QString characters = m_root + u"/Ashfall/Characters/"_s;
+    QVERIFY(QFile::rename(characters + u"Mara Vey.md"_s, characters + u"Mara Ashe.md"_s));
+    open(u"Ashfall/Characters/Mara Ashe.md"_s, u"Mara.\n"_s);
+    QVERIFY(!QFileInfo::exists(history));
+    QVERIFY(QFileInfo::exists(m_root + u'/' +
+                              Vault::historyFolderFor(u"Ashfall/Characters/Mara Ashe.md"_s) +
+                              u"/2026-11-01T10-00-00.md"_s));
+
     // A title key the file name can now hold goes, as in the app.
     QFile ideas(m_root + u"/Inbox/Ideas.md"_s);
     QVERIFY(ideas.open(QIODevice::WriteOnly));
@@ -604,6 +623,13 @@ void TestLsp::refusesARenameThatCannotBe()
     QVERIFY2(refusal(u"Soren"_s).contains(u"already a note"_s), qPrintable(refusal(u"Soren"_s)));
     QVERIFY(!refusal(u"  "_s).isEmpty());
     QVERIFY(!refusal(u"Mara Vey"_s).isEmpty());
+    // Nor onto a note whose name differs only in case, where that is another file.
+    QFile lower(m_root + u"/Ashfall/Characters/mara vey.md"_s);
+    QVERIFY(lower.open(QIODevice::WriteOnly));
+    lower.close();
+    if (!QFileInfo(m_root + u"/Ashfall/Characters/MARA VEY.md"_s).exists())
+        QVERIFY2(refusal(u"mara vey"_s).contains(u"already a note"_s),
+                 qPrintable(refusal(u"mara vey"_s)));
     // A web link is not a note to rename.
     const QString text = u"See [site](https://example.com).\n"_s;
     open(u"Web.md"_s, text);
