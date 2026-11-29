@@ -766,6 +766,29 @@ void TestLsp::ticksToDosAndTheirParents()
     lines = tick(ticked, 1).split(u'\n');
     QVERIFY(lines.at(0).startsWith(u"- [ ] Pack"_s) && !lines.at(0).contains(u"@done"_s));
     QVERIFY(lines.at(2).startsWith(u"    - [x] Stove"_s));
+    // Nor in a vault from a newer Jot, which this one only reads.
+    QFile settings(m_root + u"/.jot/vault.yaml"_s);
+    QVERIFY(settings.open(QIODevice::WriteOnly));
+    settings.write("format: 99\n");
+    settings.close();
+    m_server =
+        std::make_unique<cli::LspServer>([this](const QByteArray &bytes) { m_out += bytes; });
+    start();
+    open(list, text);
+    QVERIFY(command(run, u"jot.toggle"_s,
+                    {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(list)}}},
+                     {u"position"_s, position(1, 0)}})
+                .value(u"error"_s)
+                .toObject()
+                .value(u"message"_s)
+                .toString()
+                .contains(u"newer Jot"_s));
+    QVERIFY(settings.open(QIODevice::WriteOnly));
+    settings.write("format: 1\n");
+    settings.close();
+    m_server =
+        std::make_unique<cli::LspServer>([this](const QByteArray &bytes) { m_out += bytes; });
+    start();
     // A line that is no to-do changes nothing.
     open(list, u"Just words.\n"_s);
     QVERIFY(command(run, u"jot.toggle"_s,
@@ -813,6 +836,17 @@ void TestLsp::listsForThePlugin()
     QCOMPARE(
         command(run, u"jot.vault"_s, {}).value(u"result"_s).toObject().value(u"root"_s).toString(),
         QDir(m_root).absolutePath());
+    // A command that needs nothing can be sent with no arguments at all.
+    QCOMPARE(send(u"workspace/executeCommand"_s, {{u"command"_s, u"jot.vault"_s}})
+                 .value(u"result"_s)
+                 .toObject()
+                 .value(u"root"_s)
+                 .toString(),
+             QDir(m_root).absolutePath());
+    QVERIFY(send(u"workspace/executeCommand"_s,
+                 {{u"command"_s, u"jot.tags"_s}, {u"arguments"_s, QJsonArray()}})
+                .value(u"result"_s)
+                .isArray());
     // The diary, newest day first.
     command(run, u"jot.daily"_s, {{u"date"_s, u"2026-01-02"_s}});
     command(run, u"jot.daily"_s, {{u"date"_s, u"2026-03-04"_s}});

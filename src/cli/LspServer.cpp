@@ -939,7 +939,8 @@ QJsonObject LspServer::madeNote(const QString &path)
 std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString *error)
 {
     const QString command = params.value(u"command"_s).toString();
-    const QJsonObject args = params.value(u"arguments"_s).toArray().first().toObject();
+    // Arguments are optional, and most commands need none.
+    const QJsonObject args = params.value(u"arguments"_s).toArray().at(0).toObject();
     const QDateTime now = QDateTime::currentDateTime();
 
     if (command == u"jot.follow")
@@ -1101,6 +1102,10 @@ std::optional<QJsonValue> LspServer::toggle(const QJsonObject &where, QString *e
         pathOf(where.value(u"textDocument"_s).toObject().value(u"uri"_s).toString());
     if (!path) {
         *error = tr("That is not a note in the vault");
+        return std::nullopt;
+    }
+    if (!m_vault->writable()) {
+        *error = tr("This vault is from a newer Jot, so this one only reads it");
         return std::nullopt;
     }
     const QString text = textOf(*path);
