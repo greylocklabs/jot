@@ -892,28 +892,34 @@ void TestLsp::editsToDosFromAList()
         command(
             run, u"jot.tasks.apply"_s,
             {{u"changes"_s,
-              QJsonArray{QJsonObject{{u"uri"_s, uri(crossings)},
-                                     {u"line"_s, 17},
-                                     {u"text"_s, fares},
-                                     {u"words"_s, u"Fares for act three #ashfall/act-two @p2"_s}},
-                         QJsonObject{{u"uri"_s, uri(crossings)},
-                                     {u"line"_s, 18},
-                                     {u"text"_s, u"Ask playtesters about the stranger @p4"_s},
-                                     {u"done"_s, true}},
-                         QJsonObject{{u"uri"_s, uri(groceries)},
-                                     {u"line"_s, 2},
-                                     {u"text"_s, u"oat milk"_s},
-                                     {u"remove"_s, true}},
-                         QJsonObject{{u"uri"_s, uri(groceries)},
-                                     {u"line"_s, 1},
-                                     {u"text"_s, u"words it never said"_s},
-                                     {u"done"_s, true}}}},
+              QJsonArray{
+                  QJsonObject{{u"uri"_s, uri(crossings)},
+                              {u"line"_s, 17},
+                              {u"text"_s, fares},
+                              {u"words"_s, u"Fares for act three #ashfall/act-two @p2"_s}},
+                  QJsonObject{{u"uri"_s, uri(crossings)},
+                              {u"line"_s, 18},
+                              {u"text"_s, u"Ask playtesters about the stranger @p4"_s},
+                              {u"done"_s, true}},
+                  QJsonObject{{u"uri"_s, uri(groceries)},
+                              {u"line"_s, 2},
+                              {u"text"_s, u"oat milk"_s},
+                              {u"remove"_s, true}},
+                  QJsonObject{{u"uri"_s, uri(groceries)},
+                              {u"line"_s, 1},
+                              {u"text"_s, u"words it never said"_s},
+                              {u"done"_s, true}},
+                  QJsonObject{{u"uri"_s, uri(groceries)}, {u"line"_s, 0}, {u"remove"_s, true}}}},
              {u"add"_s, QJsonArray{u"Call Soren tomorrow"_s}}})
             .value(u"result"_s)
             .toObject();
-    QCOMPARE(result.value(u"missed"_s).toArray().size(), 1);
-    QCOMPARE(result.value(u"missed"_s).toArray().first().toObject().value(u"text"_s).toString(),
-             u"words it never said"_s);
+    // Nor one without its words, which could be any to-do that has come to its line.
+    QCOMPARE(result.value(u"missed"_s).toArray().size(), 2);
+    QStringList missedWords;
+    for (const QJsonValue &each : result.value(u"missed"_s).toArray())
+        missedWords.append(each.toObject().value(u"text"_s).toString());
+    missedWords.sort();
+    QCOMPARE(missedWords, (QStringList{QString(), u"words it never said"_s}));
     QHash<QString, QJsonArray> edits;
     bool madeInbox = false;
     for (const QJsonValue &each :
@@ -936,6 +942,7 @@ void TestLsp::editsToDosFromAList()
     const QString bought = applied(read(groceries), edits.value(uri(groceries)));
     QVERIFY(!bought.contains(u"oat milk"_s));
     QVERIFY(bought.contains(u"- [ ] watercolor paper\n"_s));
+    QVERIFY(bought.startsWith(u"- [ ] Groceries"_s));
     QVERIFY(madeInbox);
     const QString inbox = applied(QString(), edits.value(uri(u"Inbox.md"_s)));
     QVERIFY2(inbox.startsWith(u"- [ ] Call Soren @due "_s), qPrintable(inbox));
