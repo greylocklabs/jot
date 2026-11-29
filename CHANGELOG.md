@@ -14,6 +14,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   note there moves it and its attachments, and every link to it follows. Commands for editor
   plugins, such as [jot.nvim](https://github.com/greylocklabs/jot.nvim), make daily notes and
   notes a link names, tick to-dos with their parents, and list to-dos, tags and search results.
+  A to-do list made from many notes can be edited as one: its changes are made in each to-do's
+  own note, and new to-dos go to the inbox.
 
 ## 0.8.3 - 2026-11-27
 
