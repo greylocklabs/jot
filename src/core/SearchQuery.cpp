@@ -328,4 +328,68 @@ SearchQuery parseSearch(const QString &text, const QDate &today, const QStringLi
     return query;
 }
 
+QList<SearchSuggestion> searchSuggestions(const QString &text, qsizetype cursor,
+                                          const SearchVocabulary &words, int limit)
+{
+    cursor = std::clamp<qsizetype>(cursor, 0, text.size());
+    qsizetype start = cursor;
+    while (start > 0 && !text.at(start - 1).isSpace())
+        --start;
+    QString word = text.mid(start, cursor - start);
+    // What a - leaves out is suggested as any other word.
+    if (word.startsWith(u'-')) {
+        ++start;
+        word.remove(0, 1);
+    }
+    if (word.isEmpty())
+        return {};
+    QList<SearchSuggestion> found;
+    QStringList seen;
+    const auto offer = [&](const QString &suggested, const QString &detail) {
+        if (found.size() >= limit || seen.contains(suggested, Qt::CaseInsensitive) ||
+            suggested.compare(word, Qt::CaseInsensitive) == 0)
+            return;
+        seen << suggested;
+        found.append({suggested, detail, start, word.size()});
+    };
+    // A value with a space in it goes in quotes, which the search reads as one.
+    const auto quoted = [](const QString &value) {
+        return value.contains(u' ') ? u'"' + value + u'"' : value;
+    };
+    if (word.startsWith(u'#')) {
+        const QString typed = word.mid(1);
+        for (const QString &tag : words.tags) {
+            if (tag.startsWith(typed, Qt::CaseInsensitive))
+                offer(u'#' + tag, {});
+        }
+        return found;
+    }
+    if (const qsizetype colon = word.indexOf(u':'); colon > 0) {
+        const QString key = word.left(colon).toLower();
+        const QString typed = word.mid(colon + 1);
+        const QStringList values = key == u"tag"                ? words.tags
+                                   : key == u"in"               ? words.notebooks
+                                   : key == u"type"             ? words.types
+                                   : key == u"priority"         ? searchValues(u"p"_s)
+                                   : searchKeys().contains(key) ? searchValues(key)
+                                   : words.keys.contains(key, Qt::CaseInsensitive) && words.values
+                                       ? words.values(key)
+                                       : QStringList();
+        for (const QString &value : values) {
+            if (value.startsWith(typed, Qt::CaseInsensitive))
+                offer(word.left(colon + 1) + quoted(value), {});
+        }
+        return found;
+    }
+    for (const QString &key : searchKeys()) {
+        if (key.startsWith(word, Qt::CaseInsensitive))
+            offer(key + u':', QObject::tr("filter"));
+    }
+    for (const QString &key : words.keys) {
+        if (key.startsWith(word, Qt::CaseInsensitive))
+            offer(key + u':', QObject::tr("front matter"));
+    }
+    return found;
+}
+
 } // namespace jot

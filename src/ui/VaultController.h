@@ -469,6 +469,10 @@ public:
     /// `{text, detail}`, those starting with `typed` first.
     Q_INVOKABLE QVariantList frontMatterSuggestions(const QString &kind, const QString &key,
                                                     const QString &typed);
+    /// What to offer for the word at `cursor` in a search being typed, as searchSuggestions()
+    /// gives it, from this vault's keys, tags, notebooks and types. Each is `{text, detail,
+    /// start, length}`, the characters it takes the place of.
+    Q_INVOKABLE QVariantList searchSuggestions(const QString &text, int cursor) const;
     /// The past versions of the note at `path`, newest first, each a map with `path` (the
     /// version's own vault path), `written`, and `label`, when it was written in words.
     Q_INVOKABLE QVariantList historyOf(const QString &path) const;

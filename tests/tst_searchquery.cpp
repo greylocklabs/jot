@@ -17,6 +17,7 @@ private slots:
     void readsPriorities();
     void pointsOutWhatItCannotRead();
     void readsDays();
+    void suggestsKeysAndValues();
 
 private:
     const QDate m_today{2026, 11, 25}; // a Wednesday
@@ -157,6 +158,43 @@ void TestSearchQuery::readsDays()
     QVERIFY(!searchDay(u"someday"_s, m_today));
     QVERIFY(searchKeys().contains(u"is"_s));
     QCOMPARE(searchValues(u"is"_s), (QStringList{u"open"_s, u"done"_s, u"overdue"_s}));
+}
+
+void TestSearchQuery::suggestsKeysAndValues()
+{
+    SearchVocabulary words;
+    words.keys = {u"status"_s, u"type"_s};
+    words.tags = {u"ashfall"_s, u"ashfall/act-two"_s, u"food"_s};
+    words.notebooks = {u"Ashfall"_s, u"My Recipes"_s};
+    words.types = {u"Character"_s};
+    words.values = [](const QString &key) {
+        return key == u"status" ? QStringList{u"draft"_s, u"done"_s} : QStringList();
+    };
+    const auto texts = [&](const QString &text, qsizetype cursor = -1) {
+        QStringList found;
+        for (const SearchSuggestion &each :
+             searchSuggestions(text, cursor < 0 ? text.size() : cursor, words))
+            found << each.text;
+        return found;
+    };
+    // Keys as one is begun, Jot's own before the notes'; a key both have is offered once.
+    QCOMPARE(texts(u"ferry s"_s), (QStringList{u"sort:"_s, u"status:"_s}));
+    QCOMPARE(texts(u"ty"_s), QStringList{u"type:"_s});
+    // After the colon, its values; left out with -, still offered.
+    QCOMPARE(texts(u"status:d"_s), (QStringList{u"status:draft"_s, u"status:done"_s}));
+    QCOMPARE(texts(u"-is:o"_s), (QStringList{u"is:open"_s, u"is:overdue"_s}));
+    QCOMPARE(texts(u"in:my"_s), QStringList{u"in:\"My Recipes\""_s});
+    QCOMPARE(texts(u"#ash"_s), (QStringList{u"#ashfall"_s, u"#ashfall/act-two"_s}));
+    QCOMPARE(texts(u"tag:f"_s), QStringList{u"tag:food"_s});
+    // What is finished, or nothing yet, offers nothing.
+    QVERIFY(texts(u"#food"_s).isEmpty());
+    QVERIFY(texts(u"ferry "_s).isEmpty());
+    // Each says what it takes the place of: the word at the cursor, after its -.
+    const QList<SearchSuggestion> one = searchSuggestions(u"a -is:d b"_s, 7, words);
+    QCOMPARE(one.size(), 1);
+    QCOMPARE(one.first().text, u"is:done"_s);
+    QCOMPARE(one.first().start, 3);
+    QCOMPARE(one.first().length, 4);
 }
 
 QTEST_GUILESS_MAIN(TestSearchQuery)

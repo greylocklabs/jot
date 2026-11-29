@@ -5,6 +5,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <optional>
 
 namespace jot {
@@ -88,6 +89,35 @@ struct SearchQuery
 /// it is words.
 [[nodiscard]] SearchQuery parseSearch(const QString &text, const QDate &today,
                                       const QStringList &frontMatterKeys = {});
+
+/// Something a search could say at the cursor, put in place of `length` characters from `start`.
+struct SearchSuggestion
+{
+    QString text;
+    /// What it is: a filter, a front matter key, or empty for a value.
+    QString detail;
+    qsizetype start = 0;
+    qsizetype length = 0;
+
+    bool operator==(const SearchSuggestion &) const = default;
+};
+
+/// What a vault gives a search to suggest: its front matter keys, tags, notebooks and types, and
+/// the values a front matter key takes.
+struct SearchVocabulary
+{
+    QStringList keys;
+    QStringList tags;
+    QStringList notebooks;
+    QStringList types;
+    std::function<QStringList(const QString &key)> values;
+};
+
+/// What to offer for the word at `cursor` in `text`: keys as one is begun, a key's values after
+/// its colon, tags after `#`; at most `limit` of them, none for an empty word.
+[[nodiscard]] QList<SearchSuggestion> searchSuggestions(const QString &text, qsizetype cursor,
+                                                        const SearchVocabulary &words,
+                                                        int limit = 8);
 
 /// The day `text` names, as quick add reads one, `2026-11`'s first day, or today with an offset
 /// such as `+7d`, `-2w` or `+1m`; with `last`, a month's or a bare year's last day instead.
