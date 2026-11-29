@@ -4445,6 +4445,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>jot: %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot search &lt;words&gt; [OR, NOT or -] [tag:, in:, type:, created:, due:, any front matter key] [sort:title|created|due]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nothing matches.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4510,10 +4518,6 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>usage: jot ls [notebook] [--order [-]updated|created|title]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>usage: jot search &lt;words&gt; [tag:name] [in:notebook] [type:name]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

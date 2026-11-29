@@ -5,10 +5,12 @@
 #include "jot/Vault.h"
 #include "jot/VaultIndex.h"
 
+#include <QCommandLineOption>
 #include <QCoreApplication>
 #include <QTextStream>
 
 #include <functional>
+#include <optional>
 
 namespace jot::cli {
 
@@ -28,6 +30,7 @@ public:
     int status(const QString &indexPath, bool json);
     /// Notes in `notebook` and those inside it, every note when it is empty.
     int list(const QString &notebook, const QString &order, bool json);
+    /// The notes `query` finds, as the app's search reads it.
     int search(const QString &query, bool json);
     /// Makes a note called `title` in `notebook`, with `body` after its front matter.
     int create(const QString &title, const QString &notebook, const QString &body, bool json);
@@ -36,9 +39,9 @@ public:
     /// Adds a to-do, read from `typed` as quick add reads it, to the inbox note.
     int addTask(const QString &typed, bool json);
     /// The to-dos left in `view`, "all" when empty, with `tag` and of `priority`, p1 to p4 or
-    /// none, when given.
+    /// none, when given; with `query`, those it finds, which the rest narrow further.
     int listTasks(bool json, const QString &view = {}, const QString &tag = {},
-                  const QString &priority = {});
+                  const QString &priority = {}, const QString &query = {});
     /// Every tag, with how many notes have it or a tag nested in it.
     int listTags(bool json);
     /// Imports the Joplin JEX export at `file` under `notebook`, or says what it would do.
@@ -57,11 +60,21 @@ public:
     [[nodiscard]] QString find(const QString &name) const;
 
 private:
+    /// `text` as a search, or nothing once what it could not read is said.
+    [[nodiscard]] std::optional<SearchQuery> readSearch(const QString &text,
+                                                        const QDate &today) const;
+
     const Vault &m_vault;
     VaultIndex &m_index;
     QTextStream &m_out;
     QTextStream &m_err;
     greylock::cli::Paint m_paint;
 };
+
+/// `arguments` with each word after `search` or `tasks` that starts with a single "-", and is
+/// none of `options`, given as NOT and the word, so `jot search ferry -draft` leaves drafts out
+/// rather than stopping at an unknown option.
+[[nodiscard]] QStringList negationsAsWords(const QStringList &arguments,
+                                           const QList<QCommandLineOption> &options);
 
 } // namespace jot::cli

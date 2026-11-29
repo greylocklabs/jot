@@ -17,6 +17,10 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   `#tag` for `tag:`, quotes around a phrase, any front matter key as `status:draft`, and when a
   note was made or is due as `created:2026-03` or `due:..friday`. `sort:title` and
   `sort:created` order what it finds.
+- `jot tasks` takes a search too, as `jot tasks due:..friday p:1` or `jot tasks is:done ferry`,
+  which `--view`, `--tag` and `--priority` narrow further, and `--json` says whether each to-do
+  is ticked. `jot search` and `jot tasks` point out what they cannot read, and a word after them
+  that starts with `-` leaves out what it names rather than being taken for an option.
 
 ### Changed
 

@@ -37,6 +37,8 @@ struct ToDo
     QDateTime created;
     /// When it was done, from its @done; empty when it is open or that was not written.
     QString done;
+    /// Ticked, whether or not when was written.
+    bool checked = false;
 
     /// The day it is due, invalid when it is not.
     [[nodiscard]] QDate dueDate() const;

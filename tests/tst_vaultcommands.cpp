@@ -31,6 +31,7 @@ private Q_SLOTS:
     void makesNotesWithAPipedBody();
     void showsANoteByTitleAliasOrPath();
     void listsWhatIsLeftToDo();
+    void readsADashAsNot();
     void syncsOnce();
     void addsAToDoToTheInbox();
     void opensANoteInTheApp();
@@ -166,6 +167,15 @@ void TestVaultCommands::searchesWithFilters()
     QCOMPARE(run([](auto &c) { return c.search(u"zzzz"_s, false); }), 0);
     QVERIFY(m_err.contains(u"Nothing matches."_s));
     QCOMPARE(run([](auto &c) { return c.search(QString(), false); }), 2);
+
+    // What it cannot read is pointed out, and nothing searched.
+    QCOMPARE(run([](auto &c) { return c.search(u"ferry mood:happy"_s, false); }), 2);
+    QVERIFY2(m_err.contains(u"jot: mood:happy: No note has a mood key"_s), qPrintable(m_err));
+    QVERIFY(m_out.isEmpty());
+    // NOT leaves notes out.
+    QCOMPARE(run([](auto &c) { return c.search(u"ferry NOT in:Ashfall/Characters"_s, true); }), 0);
+    for (const QJsonValue &hit : json().array())
+        QVERIFY(!hit[u"path"_s].toString().startsWith(u"Ashfall/Characters/"_s));
 }
 
 void TestVaultCommands::makesNotesWithAPipedBody()
@@ -234,6 +244,14 @@ void TestVaultCommands::listsWhatIsLeftToDo()
         QCOMPARE(each[u"priority"_s].toInt(), 0);
     QCOMPARE(run([](auto &c) { return c.listTasks(false, u"all"_s, {}, u"urgent"_s); }), 2);
     QCOMPARE(run([](auto &c) { return c.listTasks(false, u"later"_s); }), 2);
+    // Or those a search finds, which the options narrow.
+    QCOMPARE(run([](auto &c) { return c.listTasks(true, {}, {}, {}, u"soren OR mara"_s); }), 0);
+    QCOMPARE(json().array().size(), 2);
+    QCOMPARE(run([](auto &c) { return c.listTasks(true, u"today"_s, {}, {}, u"call"_s); }), 0);
+    QCOMPARE(json().array().size(), 1);
+    QCOMPARE(run([](auto &c) { return c.listTasks(false, {}, {}, {}, u"p:9"_s); }), 2);
+    QCOMPARE(run([](auto &c) { return c.listTasks(false, {}, {}, {}, u"zzzz"_s); }), 0);
+    QVERIFY(m_err.contains(u"Nothing matches."_s));
 
     // Done ones, under the day they were done.
     QVERIFY(notefile::write(m_vault->absolute(u"Calls.md"_s),
@@ -242,8 +260,33 @@ void TestVaultCommands::listsWhatIsLeftToDo()
     QCOMPARE(run([](auto &c) { return c.listTasks(true, u"done"_s); }), 0);
     QCOMPARE(json().array().first()[u"title"_s].toString(), u"Call Soren"_s);
     QCOMPARE(json().array().first()[u"done"_s].toString(), u"2026-10-27"_s);
+    QVERIFY(json().array().first()[u"checked"_s].toBool());
     QCOMPARE(run([](auto &c) { return c.listTasks(false, u"done"_s); }), 0);
     QVERIFY2(m_out.contains(u"2026-10-27\n  [x] Call Soren\n"_s), qPrintable(m_out));
+    // A search finds done ones when asked for them, or with --view done.
+    QCOMPARE(run([](auto &c) { return c.listTasks(false, {}, {}, {}, u"is:done soren"_s); }), 0);
+    QVERIFY2(m_out.contains(u"  [x] Call Soren\n"_s), qPrintable(m_out));
+    QCOMPARE(run([](auto &c) { return c.listTasks(false, u"done"_s, {}, {}, u"mara"_s); }), 0);
+    QVERIFY2(m_out.contains(u"  [x] Call Mara\n"_s), qPrintable(m_out));
+    QVERIFY2(!m_out.contains(u"[ ]"_s), qPrintable(m_out));
+}
+
+void TestVaultCommands::readsADashAsNot()
+{
+    const QList<QCommandLineOption> options{QCommandLineOption(u"json"_s),
+                                            QCommandLineOption(u"vault"_s, {}, u"folder"_s),
+                                            QCommandLineOption(QStringList{u"f"_s, u"follow"_s})};
+    QCOMPARE(cli::negationsAsWords({u"jot"_s, u"--vault"_s, u"-x"_s, u"search"_s, u"ferry"_s,
+                                    u"-draft"_s, u"--json"_s, u"-f"_s},
+                                   options),
+             (QStringList{u"jot"_s, u"--vault"_s, u"-x"_s, u"search"_s, u"ferry"_s, u"NOT"_s,
+                          u"draft"_s, u"--json"_s, u"-f"_s}));
+    // A phrase stays one; after --, and in other commands, nothing changes.
+    QCOMPARE(
+        cli::negationsAsWords({u"jot"_s, u"tasks"_s, u"-old dock"_s, u"--"_s, u"-a"_s}, options),
+        (QStringList{u"jot"_s, u"tasks"_s, u"NOT"_s, u"\"old dock\""_s, u"--"_s, u"-a"_s}));
+    QCOMPARE(cli::negationsAsWords({u"jot"_s, u"ls"_s, u"-draft"_s}, options),
+             (QStringList{u"jot"_s, u"ls"_s, u"-draft"_s}));
 }
 
 void TestVaultCommands::syncsOnce()
