@@ -136,35 +136,78 @@ Rectangle {
                 font.pixelSize: Theme.textSm
                 font.weight: Theme.weightStrong
             }
-            Dropdown {
+            Row {
                 id: order
+
+                readonly property bool reversed: Vault.notes.order.startsWith("-")
+                readonly property string by: reversed ? Vault.notes.order.slice(1) :
+                                                        Vault.notes.order
+
+                // Titles go A to Z, and times newest first, unless turned round.
+                readonly property bool ascending: (by === "title") !== reversed
+                readonly property string direction: ({
+                                                         "updated": [qsTr("Newest changes first"),
+                                                             qsTr("Oldest changes first")],
+                                                         "created": [qsTr("Newest first"), qsTr(
+                                                                 "Oldest first")],
+                                                         "title": [qsTr("A to Z"), qsTr("Z to A")]
+                                                     })[by][reversed ? 1 : 0]
 
                 anchors.right: parent.right
                 // Favorites keep the order given, so there is no sort to choose.
                 visible: Vault.notes.query === "" && !Vault.notes.favorites
-                minimumWidth: 140
-                model: [
-                    {
-                        "id": "updated",
-                        "name": qsTr("Recently changed")
-                    },
-                    {
-                        "id": "created",
-                        "name": qsTr("Recently made")
-                    },
-                    {
-                        "id": "title",
-                        "name": qsTr("By title")
+                spacing: Theme.space1
+
+                Dropdown {
+                    anchors.verticalCenter: parent.verticalCenter
+                    minimumWidth: 140
+                    model: [
+                        {
+                            "id": "updated",
+                            "name": qsTr("Recently changed")
+                        },
+                        {
+                            "id": "created",
+                            "name": qsTr("Recently made")
+                        },
+                        {
+                            "id": "title",
+                            "name": qsTr("By title")
+                        }
+                    ].concat(Vault.notebookSort !== "" ? [
+                                                             {
+                                                                 "id": "",
+                                                                 "name": qsTr("Use the default")
+                                                             }
+                                                         ] : [])
+                    currentValue: order.by
+                    // In a notebook, the notebook keeps it; elsewhere it is the default. The way
+                    // round stays as it was.
+                    onActivated: value => Vault.chooseSort(value !== "" && order.reversed ? "-"
+                                                                                            + value : value)
+                }
+                IconButton {
+                    id: direction
+
+                    objectName: "sortDirection"
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: order.ascending ? "arrow-up" : "arrow-down"
+                    danger: false
+                    Accessible.name: qsTr("Sort order: %1").arg(order.direction)
+                    onClicked: Vault.chooseSort(order.reversed ? order.by : "-" + order.by)
+
+                    Loader {
+                        active: direction.hovered
+
+                        sourceComponent: Tip {
+                            parent: direction
+                            visible: !direction.pressed
+                            text: order.direction
+                            delay: Theme.durSlow * 2
+                            closePolicy: Popup.NoAutoClose
+                        }
                     }
-                ].concat(Vault.notebookSort !== "" ? [
-                                                         {
-                                                             "id": "",
-                                                             "name": qsTr("Use the default")
-                                                         }
-                                                     ] : [])
-                currentValue: Vault.notes.order
-                // In a notebook, the notebook keeps it; elsewhere it is the default.
-                onActivated: value => Vault.chooseSort(value)
+                }
             }
         }
     }

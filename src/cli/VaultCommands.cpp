@@ -91,8 +91,8 @@ int VaultCommands::status(const QString &indexPath, bool json)
 
 int VaultCommands::list(const QString &notebook, const QString &order, bool json)
 {
-    if (!order.isEmpty() && !Settings::noteSorts().contains(order)) {
-        m_err << tr("usage: jot ls [notebook] [--order updated|created|title]") << "\n";
+    if (!order.isEmpty() && !Settings::isNoteSort(order)) {
+        m_err << tr("usage: jot ls [notebook] [--order [-]updated|created|title]") << "\n";
         return 2;
     }
     if (!insideVault(notebook)) {

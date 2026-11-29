@@ -1532,8 +1532,38 @@ Popup {
                                     "name": qsTr("By title")
                                 }
                             ]
-                            currentValue: Settings.noteSort
+                            currentValue: Settings.noteSort.replace(/^-/, "")
                             Accessible.name: qsTr("Default note sort")
+                            // The way round stays as it was.
+                            onActivated: value => Settings.noteSort = Settings.noteSort.startsWith(
+                                                      "-") ? "-" + value : value
+                        }
+                        // Each order's two ways, in its own words.
+                        Dropdown {
+                            objectName: "defaultSortDirection"
+                            anchors.verticalCenter: parent.verticalCenter
+                            minimumWidth: 160
+                            model: {
+                                const by = Settings.noteSort.replace(/^-/, "")
+                                const ways = {
+                                    "updated": [qsTr("Newest changes first"), qsTr(
+                                            "Oldest changes first")],
+                                    "created": [qsTr("Newest first"), qsTr("Oldest first")],
+                                    "title": [qsTr("A to Z"), qsTr("Z to A")]
+                                }[by]
+                                return [
+                                            {
+                                                "id": by,
+                                                "name": ways[0]
+                                            },
+                                            {
+                                                "id": "-" + by,
+                                                "name": ways[1]
+                                            }
+                                        ]
+                            }
+                            currentValue: Settings.noteSort
+                            Accessible.name: qsTr("Which way round")
                             onActivated: value => Settings.noteSort = value
                         }
                     }

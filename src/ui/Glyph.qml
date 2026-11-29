@@ -3,10 +3,10 @@ import Jot.Ui
 import QtQuick
 
 /// A small line icon drawn from rounded bars, so icons need no image files and
-/// take the text color: chevron-left, chevron-right, chevron-down, minimize, maximize,
-/// restore, close, check, plus, refresh, bell, search, settings, menu, video, more,
-/// list-bullet, list-number, task, quote, table, pin, trash, note, braces, clock, mic, stop, play,
-/// pause, sound, muted, sidebar, flag, person, people, box or undo.
+/// take the text color: chevron-left, chevron-right, chevron-down, arrow-up, arrow-down,
+/// minimize, maximize, restore, close, check, plus, refresh, bell, search, settings, menu, video,
+/// more, list-bullet, list-number, task, quote, table, pin, trash, note, braces, clock, mic, stop,
+/// play, pause, sound, muted, sidebar, flag, person, people, box or undo.
 Item {
     id: root
 
@@ -124,6 +124,8 @@ Item {
                               "chevron-right": chevronShape,
                               "chevron-down": chevronShape,
                               "chevron-up": chevronShape,
+                              "arrow-up": chevronShape,
+                              "arrow-down": chevronShape,
                               "refresh": refreshShape,
                               "more": moreShape,
                               "search": searchShape,
@@ -266,7 +268,8 @@ Item {
         }
     }
 
-    // A chevron as one line with a round join, so its tip has no seam where two bars meet.
+    // A chevron as one line with a round join, so its tip has no seam where two bars meet; an
+    // arrow is one with a shaft.
     Component {
         id: chevronShape
 
@@ -282,16 +285,14 @@ Item {
                 const unit = (size - root.stroke) / 24
                 const atX = v => (width - size) / 2 + root.stroke / 2 + v * unit
                 const atY = v => (height - size) / 2 + root.stroke / 2 + v * unit
-                const points = root.name === "chevron-up" ? [[6, 15], [12, 9], [18, 15]] :
-                                                            root.name === "chevron-down" ? [[6, 9],
-                                                                                            [12, 15], [18,
-                                                                                                       9]] : root.name
-                                                                                           === "chevron-left"
-                                                                                           ? [[15, 6],
-                                                                                              [9, 12], [15,
-                                                                                                        18]] : [[9,
-                                                                                                                 6], [15, 12],
-                                                                                                                [9, 18]]
+                const points = ({
+                                    "chevron-up": [[6, 15], [12, 9], [18, 15]],
+                                    "chevron-down": [[6, 9], [12, 15], [18, 9]],
+                                    "chevron-left": [[15, 6], [9, 12], [15, 18]],
+                                    "chevron-right": [[9, 6], [15, 12], [9, 18]],
+                                    "arrow-up": [[6, 10], [12, 4], [18, 10]],
+                                    "arrow-down": [[6, 14], [12, 20], [18, 14]]
+                                })[root.name]
                 ctx.strokeStyle = root.color
                 ctx.lineWidth = root.stroke
                 ctx.lineCap = "round"
@@ -300,6 +301,11 @@ Item {
                 ctx.moveTo(atX(points[0][0]), atY(points[0][1]))
                 ctx.lineTo(atX(points[1][0]), atY(points[1][1]))
                 ctx.lineTo(atX(points[2][0]), atY(points[2][1]))
+                // An arrow's shaft runs from its tip.
+                if (root.name.startsWith("arrow-")) {
+                    ctx.moveTo(atX(12), atY(4))
+                    ctx.lineTo(atX(12), atY(20))
+                }
                 ctx.stroke()
             }
 

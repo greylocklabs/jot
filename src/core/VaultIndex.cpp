@@ -105,8 +105,10 @@ bool isOverdue(const QString &due, const QDate &today)
     return date.isValid() && date < today;
 }
 
-void sortNotes(QList<NoteInfo> &notes, const QString &order)
+void sortNotes(QList<NoteInfo> &notes, const QString &sort)
 {
+    const bool reversed = sort.startsWith(u'-');
+    const QString order = reversed ? sort.mid(1) : sort;
     // When the note was made, in milliseconds, or when it last changed for want of that.
     const auto made = [](const NoteInfo &note) {
         QDateTime when = QDateTime::fromString(note.created.trimmed(), Qt::ISODate);
@@ -129,6 +131,8 @@ void sortNotes(QList<NoteInfo> &notes, const QString &order)
             return created[a.path] > created[b.path];
         return a.modified != b.modified ? a.modified > b.modified : a.path < b.path;
     });
+    if (reversed)
+        std::ranges::reverse(notes);
 }
 
 VaultIndex::VaultIndex(Vault vault, QString databasePath)

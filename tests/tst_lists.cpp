@@ -64,6 +64,7 @@ private Q_SLOTS:
     void columnBordersDragToResize();
     void deleteAsksFirstForNotesAndNotebooks();
     void searchHandsTheKeysBackToTheList();
+    void sortTurnsRoundBesideItsMenu();
     void taskViewsLineUpWithTheAddButton();
     void taskViewsFitANarrowColumn();
     void untickingInDoneOpensItAgain();
@@ -134,6 +135,23 @@ void TestLists::init()
     notes->setSize({320, 700});
     m_window->show();
     QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+}
+
+void TestLists::sortTurnsRoundBesideItsMenu()
+{
+    auto *list = qobject_cast<QQuickItem *>(m_noteList.get());
+    auto *direction = list->findChild<QQuickItem *>(u"sortDirection"_s);
+    QVERIFY(direction);
+    QTRY_VERIFY(direction->isVisible());
+    // Newest first, as notes start, and pressed, oldest first, kept as the default.
+    QCOMPARE(m_settings->noteSort(), u"updated"_s);
+    QCOMPARE(direction->property("glyph").toString(), u"arrow-down"_s);
+    click(direction);
+    QTRY_COMPARE(m_settings->noteSort(), u"-updated"_s);
+    QCOMPARE(m_vault->notes()->order(), u"-updated"_s);
+    QCOMPARE(direction->property("glyph").toString(), u"arrow-up"_s);
+    click(direction);
+    QTRY_COMPARE(m_settings->noteSort(), u"updated"_s);
 }
 
 void TestLists::taskViewsLineUpWithTheAddButton()

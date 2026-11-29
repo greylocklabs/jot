@@ -332,7 +332,9 @@ int main(int argc, char *argv[])
         u"name"_s);
     addOption(notebookOption);
     const QCommandLineOption orderOption(
-        u"order"_s, u"With ls: updated (the default), created or title."_s, u"order"_s);
+        u"order"_s,
+        u"With ls: updated (the default), created or title; -title and the like go the other way."_s,
+        u"order"_s);
     addOption(orderOption);
     const QCommandLineOption viewOption(
         u"view"_s, u"With tasks: today, upcoming, anytime, all (the default), done or inbox."_s,
@@ -421,8 +423,12 @@ int main(int argc, char *argv[])
         sources.values = [&](const QString &option) {
             if (option == u"notebook")
                 return notebooks();
-            if (option == u"order")
-                return cli::Completion::plain(Settings::noteSorts());
+            if (option == u"order") {
+                QStringList orders = Settings::noteSorts();
+                for (const QString &order : Settings::noteSorts())
+                    orders << u'-' + order;
+                return cli::Completion::plain(orders);
+            }
             if (option == u"view")
                 return cli::Completion::plain(Settings::toDoViews());
             return QList<cli::Candidate>();

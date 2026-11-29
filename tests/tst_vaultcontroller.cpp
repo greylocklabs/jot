@@ -1129,6 +1129,12 @@ void TestVaultController::ordersNotesAsAsked()
     QCOMPARE(m_settings->noteSort(), u"title"_s);
     QCOMPARE(m_vault->notebookSort(), u"updated"_s);
     QVERIFY(readFile(m_root + u"/.jot/layout.yaml"_s).contains(u"sort: updated"_s));
+    // The other way round, the notebook keeps that too.
+    m_vault->chooseSort(u"-title"_s);
+    QCOMPARE(m_vault->notebookSort(), u"-title"_s);
+    QCOMPARE(column(notes, "title"), (QStringList{u"Sourdough"_s, u"Pancakes"_s}));
+    QVERIFY(readFile(m_root + u"/.jot/layout.yaml"_s).contains(u"-title"_s));
+    m_vault->chooseSort(u"updated"_s);
     // Recently changed first.
     QTest::qWait(20);
     QFile touched(m_root + u"/Recipes/Pancakes.md"_s);

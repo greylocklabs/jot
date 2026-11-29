@@ -45,10 +45,10 @@ void NoteListModel::reload(const VaultIndex *index, const QStringList &favorites
 void NoteListModel::reloadNote(const VaultIndex *source, const QString &path)
 {
     // A search, a tag or the favorites can take a note in or out as its words change, and an
-    // order by when notes were made can move it; only a notebook by last change or title is
-    // reshaped by nothing but the note's own row.
+    // order by when notes were made can move it; only a notebook by last change or title, the
+    // usual way round, is reshaped by nothing but the note's own row.
     if (source != m_index || !m_query.trimmed().isEmpty() || !m_tag.isEmpty() || m_showFavorites ||
-        m_order == u"created") {
+        m_order == u"created" || m_order.startsWith(u'-')) {
         reload(source, m_favorites);
         return;
     }
@@ -136,7 +136,7 @@ void NoteListModel::setQuery(const QString &query)
 
 void NoteListModel::setOrder(const QString &order)
 {
-    if (m_order == order || !Settings::noteSorts().contains(order))
+    if (m_order == order || !Settings::isNoteSort(order))
         return;
     m_order = order;
     Q_EMIT orderChanged();
