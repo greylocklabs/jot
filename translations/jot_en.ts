@@ -6149,6 +6149,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>This vault is from a newer Jot, so this one only reads it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>A note needs a name</source>
         <translation type="unfinished"></translation>
     </message>
