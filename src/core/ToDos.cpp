@@ -3,26 +3,17 @@
 #include "jot/QuickAdd.h"
 
 #include "jot/NoteScan.h"
+#include "jot/SearchQuery.h"
 
+#include <QDir>
 #include <QHash>
+#include <QRegularExpression>
 
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
 
 namespace jot {
-
-namespace {
-
-bool hasTag(const QStringList &tags, const QString &tag)
-{
-    return std::ranges::any_of(tags, [&tag](const QString &each) {
-        return each.compare(tag, Qt::CaseInsensitive) == 0 ||
-               each.startsWith(tag + u'/', Qt::CaseInsensitive);
-    });
-}
-
-} // namespace
 
 QDate ToDo::dueDate() const
 {
@@ -209,6 +200,79 @@ QList<ToDo> toDos(const VaultIndex &index, ToDoView view, const QDate &today, co
 {
     return pickToDos(gatherToDos(index, view == ToDoView::Done), view, today, tag, priority,
                      inboxPath(index.vault()));
+}
+
+QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const QDate &today)
+{
+    if (query.isEmpty())
+        return {};
+    const QList<ToDo> open = gatherToDos(index, false);
+    const QList<ToDo> done = query.wantsDone() ? gatherToDos(index, true) : QList<ToDo>();
+    QHash<QString, QString> types;
+    for (const NoteInfo &note : index.shownIn({}))
+        types.insert(note.path, note.type);
+    QHash<QString, QHash<QString, QStringList>> keyed;
+    for (const QList<SearchTerm> &group : query.groups) {
+        for (const SearchTerm &term : group) {
+            if (term.kind == SearchTerm::Kind::Key && !keyed.contains(term.key.toLower()))
+                keyed.insert(term.key.toLower(), index.propertyValues(term.key));
+        }
+    }
+    const auto matches = [&](const ToDo &todo, bool isDone, const SearchTerm &term) {
+        bool found = false;
+        switch (term.kind) {
+        case SearchTerm::Kind::Words: {
+            // At the start of a word, as the notes' search matches them.
+            const QRegularExpression words(u"(?<![\\p{L}\\p{N}])"_s +
+                                               QRegularExpression::escape(term.value),
+                                           QRegularExpression::CaseInsensitiveOption);
+            found = words.match(todo.title).hasMatch();
+            break;
+        }
+        case SearchTerm::Kind::Tag: found = hasTag(todo.tags, term.value); break;
+        case SearchTerm::Kind::In:
+            found = todo.path.startsWith(QDir::cleanPath(term.value) + u'/', Qt::CaseInsensitive);
+            break;
+        case SearchTerm::Kind::Type:
+            found = types.value(todo.path).compare(term.value, Qt::CaseInsensitive) == 0;
+            break;
+        case SearchTerm::Kind::Is:
+            found = term.value == u"done" ? isDone
+                    : term.value == u"open"
+                        ? !isDone
+                        : !isDone && todo.dueDate().isValid() && todo.dueDate() < today;
+            break;
+        case SearchTerm::Kind::Due: found = term.takes(todo.dueDate()); break;
+        case SearchTerm::Kind::Created: found = term.takes(todo.created.date()); break;
+        case SearchTerm::Kind::Priority:
+            found = todo.priority >= term.lowest && todo.priority <= term.highest;
+            break;
+        case SearchTerm::Kind::Key:
+            for (const QString &value : keyed.value(term.key.toLower()).value(todo.path))
+                found = found || value.compare(term.value, Qt::CaseInsensitive) == 0;
+            break;
+        }
+        return found != term.negated;
+    };
+    const auto wanted = [&](const ToDo &todo, bool isDone) {
+        // Open ones unless it says otherwise; done ones only when asked for.
+        return types.contains(todo.path) &&
+               std::ranges::all_of(query.groups, [&](const QList<SearchTerm> &group) {
+                   return std::ranges::any_of(
+                       group, [&](const SearchTerm &term) { return matches(todo, isDone, term); });
+               });
+    };
+    QList<ToDo> found;
+    for (const ToDo &todo : open) {
+        if (wanted(todo, false))
+            found.append(todo);
+    }
+    for (const ToDo &todo : done) {
+        if (wanted(todo, true))
+            found.append(todo);
+    }
+    sortToDos(found, toDoSort(query.sort).value_or(ToDoSort::Due), false);
+    return found;
 }
 
 } // namespace jot

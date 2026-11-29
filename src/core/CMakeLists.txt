@@ -102,6 +102,8 @@ add_library(jotcore STATIC
     QuickAdd.cpp
     jot/Rename.h
     Rename.cpp
+    jot/SearchQuery.h
+    SearchQuery.cpp
     jot/Settings.h
     Settings.cpp
     jot/Templates.h

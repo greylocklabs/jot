@@ -29,6 +29,7 @@ private Q_SLOTS:
     void searchFiltersByTagFolderAndType();
     void searchRanksTitlesFirst();
     void searchTakesAwkwardInput();
+    void searchReadsTheQueryLanguage();
     void resolvesLinksTheWayObsidianDoes();
     void backlinksFollowRenames();
     void listsUnresolvedLinks();
@@ -187,8 +188,11 @@ void TestVaultIndex::searchFiltersByTagFolderAndType()
              (QStringList{u"Ashfall/Mara.md"_s, u"Ashfall/Soren.md"_s}));
     QCOMPARE(paths(u"tag:cast/lead"_s), QStringList{u"Ashfall/Mara.md"_s});
     QCOMPARE(paths(u"ferry in:Notes"_s), QStringList{u"Notes/Errand.md"_s});
-    // A note is never a task, so task: is no filter, only words.
-    QCOMPARE(paths(u"task:open"_s), QStringList());
+    // Any front matter key is a filter too, its value in any case.
+    QCOMPARE(paths(u"task:open"_s), QStringList{u"Notes/Errand.md"_s});
+    QCOMPARE(paths(u"task:OPEN ferry"_s), QStringList{u"Notes/Errand.md"_s});
+    QVERIFY(m_index->propertyKeys().contains(u"task"_s));
+    QVERIFY(m_index->propertyKeys().contains(u"type"_s));
     QCOMPARE(paths(u"type:character"_s),
              (QStringList{u"Ashfall/Mara.md"_s, u"Ashfall/Soren.md"_s}));
     QCOMPARE(paths(u"in:Ash"_s), QStringList());
@@ -212,6 +216,54 @@ void TestVaultIndex::searchTakesAwkwardInput()
         (void)m_index->search(query);
     QCOMPARE(m_index->search(u"AND NOT"_s).size(), 1);
     QCOMPARE(m_index->search(u"\"say hi\""_s).size(), 1);
+}
+
+void TestVaultIndex::searchReadsTheQueryLanguage()
+{
+    write(u"Ashfall/Mara.md"_s,
+          u"---\ncreated: 2026-03-02\nstatus: draft\ntags: [cast]\n---\nThe ferry crossing\n"_s);
+    write(u"Ashfall/Soren.md"_s,
+          u"---\ncreated: 2026-06-10\nstatus: done\n---\nA lantern and a ferry\n"_s);
+    write(u"Errands.md"_s, u"---\ndue: 2026-11-30\n---\nBuy a lantern #shop\n"_s);
+    open();
+    const QDate today(2026, 11, 29);
+    const auto paths = [&](const QString &text) {
+        QStringList found;
+        const SearchQuery query = parseSearch(text, today, m_index->propertyKeys());
+        for (const SearchHit &hit : m_index->search(query))
+            found.append(hit.path);
+        return found;
+    };
+    const auto sorted = [&](const QString &text) {
+        QStringList found = paths(text);
+        found.sort();
+        return found;
+    };
+    // OR joins the terms on either side; NOT, or -, leaves notes out.
+    QCOMPARE(sorted(u"crossing OR lantern"_s),
+             (QStringList{u"Ashfall/Mara.md"_s, u"Ashfall/Soren.md"_s, u"Errands.md"_s}));
+    QCOMPARE(sorted(u"ferry NOT lantern"_s), QStringList{u"Ashfall/Mara.md"_s});
+    QCOMPARE(sorted(u"ferry -lantern"_s), QStringList{u"Ashfall/Mara.md"_s});
+    QCOMPARE(sorted(u"#shop"_s), QStringList{u"Errands.md"_s});
+    QCOMPARE(sorted(u"-#cast in:Ashfall"_s), QStringList{u"Ashfall/Soren.md"_s});
+    // Front matter keys, dates and ranges.
+    QCOMPARE(sorted(u"status:draft OR status:done"_s),
+             (QStringList{u"Ashfall/Mara.md"_s, u"Ashfall/Soren.md"_s}));
+    QCOMPARE(sorted(u"created:2026-03"_s), QStringList{u"Ashfall/Mara.md"_s});
+    QCOMPARE(sorted(u"created:>=2026-06 in:Ashfall"_s), QStringList{u"Ashfall/Soren.md"_s});
+    QCOMPARE(sorted(u"due:..tomorrow"_s), QStringList{u"Errands.md"_s});
+    QCOMPARE(sorted(u"due:today"_s), QStringList());
+    // What only a to-do has, no note does.
+    QCOMPARE(sorted(u"is:open"_s), QStringList());
+    QCOMPARE(sorted(u"p:1"_s), QStringList());
+    // A key no note has is no filter, and not words either.
+    QCOMPARE(paths(u"mood:happy"_s), QStringList());
+    QCOMPARE(parseSearch(u"mood:happy"_s, today, m_index->propertyKeys()).problems.size(), 1);
+    // In the order asked for.
+    QCOMPARE(paths(u"lantern OR ferry sort:title"_s),
+             (QStringList{u"Errands.md"_s, u"Ashfall/Mara.md"_s, u"Ashfall/Soren.md"_s}));
+    QCOMPARE(paths(u"in:Ashfall sort:created"_s),
+             (QStringList{u"Ashfall/Soren.md"_s, u"Ashfall/Mara.md"_s}));
 }
 
 void TestVaultIndex::resolvesLinksTheWayObsidianDoes()

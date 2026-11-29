@@ -1,3 +1,4 @@
+#include "jot/SearchQuery.h"
 #include "jot/ToDos.h"
 
 #include <QDir>
@@ -22,6 +23,7 @@ private Q_SLOTS:
     void sortsAsAsked();
     void remindsAtTheTimeOrInTheMorning();
     void leavesOutNotesWithTasksOff();
+    void searchesToDos();
 
 private:
     QStringList titles(ToDoView view, const QString &tag = {}) const;
@@ -230,6 +232,30 @@ void TestToDos::leavesOutNotesWithTasksOff()
     write(list);
     QVERIFY(titles(ToDoView::Today).contains(u"Tent"_s));
     QVERIFY(titles(ToDoView::Done).contains(u"Stove"_s));
+}
+
+void TestToDos::searchesToDos()
+{
+    const auto found = [this](const QString &text) {
+        QStringList titles;
+        for (const ToDo &each : searchToDos(*m_index, parseSearch(text, m_today), m_today))
+            titles << each.title;
+        return titles;
+    };
+    // Open ones, soonest due first, those with none after.
+    QCOMPARE(found(u"is:overdue"_s), QStringList{u"Late fee #home/money"_s});
+    QCOMPARE(found(u"#home"_s), (QStringList{u"Late fee #home/money"_s, u"Taxes #home"_s}));
+    QCOMPARE(found(u"due:today"_s),
+             (QStringList{u"Buy rope"_s, u"Dentist"_s, u"Call Soren #calls"_s}));
+    QCOMPARE(found(u"p:1"_s), (QStringList{u"Call Soren #calls"_s, u"Taxes #home"_s}));
+    QCOMPARE(found(u"rope OR fence"_s), (QStringList{u"Buy rope"_s, u"Fence"_s}));
+    QCOMPARE(found(u"pl"_s), QStringList{u"Plan trip"_s});
+    // Done ones only when asked for.
+    QVERIFY(found(u"rent"_s).isEmpty());
+    QCOMPARE(found(u"is:done #home"_s), QStringList{u"Pay rent #home"_s});
+    // Words only in a note, not in its to-dos, find none of them.
+    QVERIFY(found(u"words"_s).isEmpty());
+    QCOMPARE(found(u"p:1 sort:title"_s), (QStringList{u"Call Soren #calls"_s, u"Taxes #home"_s}));
 }
 
 #include "tst_todos.moc"

@@ -1,0 +1,97 @@
+#pragma once
+
+#include <QDate>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include <optional>
+
+namespace jot {
+
+/// One thing a search asks for: words, or a filter such as `tag:calls` or `due:..today`.
+struct SearchTerm
+{
+    enum class Kind {
+        /// Words that must start words in the text, or in a quoted phrase, follow one another.
+        Words,
+        Tag,
+        /// A notebook, and the notebooks in it.
+        In,
+        Type,
+        /// `is:open`, `is:done` or `is:overdue`.
+        Is,
+        Due,
+        Created,
+        Priority,
+        /// Any other front matter key, as `status:draft`.
+        Key,
+    };
+    Kind kind = Kind::Words;
+    /// The words, or the filter's value: a tag, a notebook, a type, a state or a key's value.
+    QString value;
+    /// For Key, the front matter key.
+    QString key;
+    /// For Due and Created, the first and last days it takes; either may be open.
+    std::optional<QDate> from;
+    std::optional<QDate> to;
+    /// For Priority, from 1, urgent, to 4, and 0 for none.
+    int lowest = 0;
+    int highest = 4;
+    /// NOT or `-` before it.
+    bool negated = false;
+    /// Where it is in the text, to point it out.
+    qsizetype start = 0;
+    qsizetype length = 0;
+
+    /// Whether `day` is in a Due or Created term's range; never for an invalid one.
+    [[nodiscard]] bool takes(const QDate &day) const
+    {
+        return day.isValid() && (!from || day >= *from) && (!to || day <= *to);
+    }
+};
+
+/// A word or value the search could not read, and where it is.
+struct SearchProblem
+{
+    qsizetype start = 0;
+    qsizetype length = 0;
+    QString message;
+};
+
+/// A search as typed: every group must match, and a group matches when any of its terms does,
+/// as `OR` joins the terms on either side of it.
+struct SearchQuery
+{
+    QList<QList<SearchTerm>> groups;
+    /// `sort:` due, priority, created or title; empty for the best matches first.
+    QString sort;
+    QList<SearchProblem> problems;
+
+    [[nodiscard]] bool isEmpty() const { return groups.isEmpty(); }
+    /// Whether it asks for to-dos that are done, so those are looked at too.
+    [[nodiscard]] bool wantsDone() const;
+};
+
+/// Whether `tags` has `tag`, or a tag nested in it as `tag/more`, in any case.
+[[nodiscard]] bool hasTag(const QStringList &tags, const QString &tag);
+
+/// The keys a search reads besides front matter keys, for completion: tag, in, type, is, due,
+/// created, p and sort.
+[[nodiscard]] QStringList searchKeys();
+/// The values a key takes, for completion: is's states and sort's orders; none for the rest.
+[[nodiscard]] QStringList searchValues(const QString &key);
+
+/// `text` as a search, on `today`. Each operator has a form that works unquoted in a shell and a
+/// shortcut: `due:..today` or `due:<=today`, `NOT tag:x` or `-tag:x`, `tag:x` or `#x`, and `OR`.
+/// A key not among searchKeys() and `frontMatterKeys` is a problem rather than words; in quotes
+/// it is words.
+[[nodiscard]] SearchQuery parseSearch(const QString &text, const QDate &today,
+                                      const QStringList &frontMatterKeys = {});
+
+/// The day `text` names, as quick add reads one, `2026-11`'s first day, or today with an offset
+/// such as `+7d`, `-2w` or `+1m`; with `last`, a month's or a bare year's last day instead.
+[[nodiscard]] std::optional<QDate> searchDay(const QString &text, const QDate &today,
+                                             bool last = false);
+
+} // namespace jot
