@@ -13,6 +13,7 @@
 #include <QTest>
 
 using namespace Qt::StringLiterals;
+using jot::LocalChanges;
 using jot::SyncEngine;
 using jot::SyncReport;
 
@@ -24,6 +25,7 @@ private Q_SLOTS:
     void init();
     void cleanup();
     void sendsAndBringsNewFiles();
+    void tellsWhatChangedSinceTheLastSync();
     void deletesGoToTheTrash();
     void leavesIgnoredFilesAlone();
     void anEditBeatsADelete();
@@ -156,6 +158,35 @@ void TestSync::sendsAndBringsNewFiles()
     settle({&laptop, &desk});
     QCOMPARE(files(laptop), files(desk));
     QCOMPARE(files(laptop).size(), 3);
+}
+
+void TestSync::tellsWhatChangedSinceTheLastSync()
+{
+    Device laptop = device(u"laptop"_s);
+    const QString state = m_dir->filePath(u"laptop/state"_s);
+    // Nothing before the first sync, which sends everything anyway.
+    QVERIFY(!SyncEngine::localChanges(laptop.root, state));
+    write(laptop, u"Kept.md"_s, "kept\n");
+    write(laptop, u"Edited.md"_s, "one\n");
+    write(laptop, u"Gone.md"_s, "gone\n");
+    write(laptop, u"Touched.md"_s, "same\n");
+    settle({&laptop});
+    std::optional<LocalChanges> changes = SyncEngine::localChanges(laptop.root, state);
+    QVERIFY(changes && changes->changed.isEmpty() && changes->deleted.isEmpty());
+
+    QTest::qWait(20);
+    write(laptop, u"Edited.md"_s, "two\n");
+    write(laptop, u"New.md"_s, "new\n");
+    QVERIFY(QFile::remove(laptop.root + u"/Gone.md"_s));
+    // Written again with the same bytes, it is no change.
+    write(laptop, u"Touched.md"_s, "same\n");
+    changes = SyncEngine::localChanges(laptop.root, state);
+    QVERIFY(changes);
+    QCOMPARE(changes->changed, (QStringList{u"Edited.md"_s, u"New.md"_s}));
+    QCOMPARE(changes->deleted, QStringList{u"Gone.md"_s});
+    // Read alone, the base is as it was, so the sync still sends them.
+    const SyncReport report = laptop.engine->sync();
+    QVERIFY(report.pushed.contains(u"Edited.md"_s) && report.pushed.contains(u"New.md"_s));
 }
 
 void TestSync::leavesIgnoredFilesAlone()

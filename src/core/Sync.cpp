@@ -647,6 +647,38 @@ void SyncEngine::Private::syncPath(const QString &path, const std::optional<Loca
     bothChanged(path, local);
 }
 
+std::optional<LocalChanges> SyncEngine::localChanges(const QString &root, const QString &stateDir)
+{
+    if (!QFileInfo::exists(stateDir + u"/state.sqlite"_s))
+        return std::nullopt;
+    SyncEngine engine(root, nullptr, stateDir, {});
+    QString error;
+    if (!engine.d->open(&error))
+        return std::nullopt;
+    engine.d->loadBases();
+    LocalChanges changes;
+    const QHash<QString, Local> local = engine.d->scan();
+    for (auto it = local.cbegin(); it != local.cend(); ++it) {
+        const auto base = engine.d->bases.constFind(it.key());
+        if (base == engine.d->bases.cend()) {
+            changes.changed << it.key();
+            continue;
+        }
+        if (it->size == base->size && it->mtime == base->mtime)
+            continue;
+        const std::optional<QByteArray> data = engine.d->readLocal(it.key());
+        if (!data || sha256(*data) != base->hash)
+            changes.changed << it.key();
+    }
+    for (auto it = engine.d->bases.cbegin(); it != engine.d->bases.cend(); ++it) {
+        if (!local.contains(it.key()))
+            changes.deleted << it.key();
+    }
+    changes.changed.sort();
+    changes.deleted.sort();
+    return changes;
+}
+
 SyncReport SyncEngine::sync(const QDateTime &now)
 {
     d->report = {};

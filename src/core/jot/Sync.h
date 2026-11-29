@@ -93,6 +93,15 @@ struct SyncReport
 /// other. A change on both is merged line by line for text, front matter key by key, and
 /// otherwise kept as a conflict copy beside the file. A delete never wins over an edit, and
 /// what a sync deletes here goes to the vault's `.jot/trash/`, so nothing is lost.
+/// Files changed in a vault since its last sync, by their paths from its root.
+struct LocalChanges
+{
+    /// Made or changed since.
+    QStringList changed;
+    /// There at the last sync, and gone since.
+    QStringList deleted;
+};
+
 class SyncEngine
 {
 public:
@@ -117,6 +126,10 @@ public:
     static constexpr QStringView kMarker = u".jot-remote";
     /// Whether a file at `path` is merged line by line when both sides changed it.
     [[nodiscard]] static bool mergeable(const QString &path);
+    /// The files in the vault at `root` that differ from the base in `stateDir`, so the next sync
+    /// sends them; nothing before the first sync. Reads the base without changing it.
+    [[nodiscard]] static std::optional<LocalChanges> localChanges(const QString &root,
+                                                                  const QString &stateDir);
 
     /// `mine` and `theirs`, two edits of a note from `base`, merged: front matter key by key
     /// and the body line by line. Nothing when they changed the same thing differently.
@@ -139,6 +152,10 @@ private:
 [[nodiscard]] SyncReport syncVault(const QString &root, const QString &remote,
                                    const QString &secret, const QString &stateDir,
                                    const QString &device, const SyncRequest &request = {});
+/// What the next sync with `remote` sends from the vault at `root`: the files changed since the
+/// last one, or for git, those not committed; nothing before the first sync.
+[[nodiscard]] std::optional<LocalChanges> pendingChanges(const QString &root, const QString &remote,
+                                                         const QString &stateDir);
 /// The files changed and not committed in the vault at `root`, for a git `remote`; none for
 /// any other kind.
 [[nodiscard]] QStringList uncommittedChanges(const QString &root, const QString &remote,

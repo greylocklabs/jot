@@ -14,6 +14,11 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   newest first or oldest first, and Settings has the same for the default.
   `jot ls --order -title` lists notes the other way round too.
 
+### Changed
+
+- When sync runs only when asked, the title bar says how many changes there are to send from
+  the start, including those made while Jot was closed, as it does when sync runs on its own.
+
 ## 0.8.4 - 2026-11-29
 
 ### Added
