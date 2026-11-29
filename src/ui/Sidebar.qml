@@ -10,9 +10,9 @@ Rectangle {
     id: root
 
     /// The notebook whose name is being typed, or "".
+    property string renamingPath
     /// The task view shown before Inbox, which Tasks goes back to.
     property string viewBeforeInbox: "today"
-    property string renamingPath
 
     /// A note was made from a notebook's menu, and is shown; its title should take the typing.
     signal noteMade
