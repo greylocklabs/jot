@@ -2689,6 +2689,14 @@ Press %1 to make one.</source>
         <source>No note has a %1 key; put it in quotes to search for the words</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>front matter</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickAdd</name>

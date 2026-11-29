@@ -3057,6 +3057,37 @@ void VaultController::readTypes()
     Q_EMIT typesChanged();
 }
 
+QVariantList VaultController::searchSuggestions(const QString &text, int cursor) const
+{
+    if (!m_index)
+        return {};
+    SearchVocabulary words;
+    words.keys = m_index->propertyKeys();
+    words.tags = m_index->tags();
+    words.notebooks = m_index->noteCounts().keys();
+    words.notebooks.sort(Qt::CaseInsensitive);
+    for (const NoteType &type : m_types.all())
+        words.types << type.name;
+    words.values = [this](const QString &key) {
+        QStringList values;
+        for (const QStringList &each : m_index->propertyValues(key)) {
+            for (const QString &value : each) {
+                if (!values.contains(value, Qt::CaseInsensitive))
+                    values << value;
+            }
+        }
+        values.sort(Qt::CaseInsensitive);
+        return values;
+    };
+    QVariantList found;
+    for (const SearchSuggestion &each : jot::searchSuggestions(text, cursor, words))
+        found.append(QVariantMap{{u"text"_s, each.text},
+                                 {u"detail"_s, each.detail},
+                                 {u"start"_s, each.start},
+                                 {u"length"_s, each.length}});
+    return found;
+}
+
 QVariantMap VaultController::typeLooks() const
 {
     QVariantMap looks;

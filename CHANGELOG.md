@@ -23,6 +23,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   that starts with `-` leaves out what it names rather than being taken for an option.
 - A search in the note list finds to-dos too, under the notes, ticked or opened where they are;
   what it cannot read is said under the search box as it is typed.
+- The search box suggests its filters and their values as they are typed: front matter keys,
+  tags, notebooks and types, and states such as `is:overdue`. Tab takes one.
 
 ### Changed
 

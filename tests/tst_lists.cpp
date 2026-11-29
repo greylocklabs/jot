@@ -66,6 +66,7 @@ private Q_SLOTS:
     void searchHandsTheKeysBackToTheList();
     void sortTurnsRoundBesideItsMenu();
     void searchFindsToDosToTick();
+    void searchSuggestsKeysAndValues();
     void taskViewsLineUpWithTheAddButton();
     void taskViewsFitANarrowColumn();
     void untickingInDoneOpensItAgain();
@@ -1231,6 +1232,41 @@ void TestLists::searchFindsToDosToTick()
     m_vault->notes()->setProperty("query", QString());
     QTRY_VERIFY(!problems->isVisible());
     QVERIFY(!named(u"searchToDos"_s));
+}
+
+void TestLists::searchSuggestsKeysAndValues()
+{
+    QMetaObject::invokeMethod(m_noteList.get(), "focusSearch");
+    type(u"ty"_s);
+    QObject *popup = m_noteList->findChild<QObject *>(u"searchCompletions"_s);
+    QVERIFY(popup);
+    QTRY_VERIFY(popup->property("visible").toBool());
+    QCOMPARE(popup->property("items").toList().first().toMap().value(u"text"_s).toString(),
+             u"type:"_s);
+    // Tab takes it, and goes on to its values.
+    QTest::keyClick(m_window.get(), Qt::Key_Tab);
+    QCOMPARE(m_vault->notes()->property("query").toString(), u"type:"_s);
+    QTRY_VERIFY(popup->property("visible").toBool());
+    type(u"char"_s);
+    QTest::keyClick(m_window.get(), Qt::Key_Tab);
+    QCOMPARE(m_vault->notes()->property("query").toString(), u"type:Character"_s);
+    // Return with none chosen goes to the notes, as it does without suggestions; chosen, it
+    // takes one.
+    type(u" i"_s);
+    QTRY_VERIFY(popup->property("visible").toBool());
+    QTest::keyClick(m_window.get(), Qt::Key_Down);
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    QCOMPARE(m_vault->notes()->property("query").toString(), u"type:Character in:"_s);
+    QTest::keyClick(m_window.get(), Qt::Key_Escape);
+    m_vault->notes()->setQuery(u"type:Character"_s);
+    QMetaObject::invokeMethod(m_noteList.get(), "focusSearch");
+    QTest::keyClick(m_window.get(), Qt::Key_End);
+    // Escape lets the suggestions go, then the search.
+    type(u" s"_s);
+    QTRY_VERIFY(popup->property("visible").toBool());
+    QTest::keyClick(m_window.get(), Qt::Key_Escape);
+    QVERIFY(!popup->property("visible").toBool());
+    QCOMPARE(m_vault->notes()->property("query").toString(), u"type:Character s"_s);
 }
 
 QTEST_MAIN(TestLists)

@@ -108,18 +108,77 @@ Rectangle {
                                                                                                 "Search %1").arg(
                                                                                                 Vault.notes.notebook) :
                                                                                             qsTr("Search notes")
+            /// Puts the suggestion at `index` in place of the word it finishes.
+            function suggest(index) {
+                const item = completions.items[index]
+                const replacement = String(item.text)
+                const start = Number(item.start)
+                // Through the query, so the box keeps following it.
+                Vault.notes.query = text.slice(0, start) + replacement + text.slice(start + Number(
+                                                                                        item.length))
+                cursorPosition = start + replacement.length
+                // A key goes on to its values.
+                completions.items = Vault.searchSuggestions(text, cursorPosition)
+                completions.highlighted = -1
+            }
+
             text: Vault.notes.query
-            onTextEdited: Vault.notes.query = text
-            Keys.onDownPressed: list.forceActiveFocus()
-            // Return keeps what was found and goes to it, as Enter after a search in vi.
-            Keys.onReturnPressed: list.forceActiveFocus()
-            Keys.onEnterPressed: list.forceActiveFocus()
+            onTextEdited: {
+                Vault.notes.query = text
+                completions.items = Vault.searchSuggestions(text, cursorPosition)
+                completions.highlighted = -1
+            }
+            onActiveFocusChanged: {
+                if (!activeFocus)
+                    completions.items = []
+            }
+            /// Moves through the suggestions by `step`.
+            function choose(step) {
+                completions.highlighted = Math.max(0, Math.min(completions.items.length - 1,
+                                                               completions.highlighted + step))
+            }
+
+            // While it offers something, the arrows move through it, Tab takes the one chosen or
+            // the first, and Return the one chosen. Otherwise Down and Return go to the notes,
+            // keeping what was found, as Enter after a search in vi.
+            Keys.onUpPressed: event => {
+                event.accepted = completions.visible
+                if (completions.visible)
+                    choose(-1)
+            }
+            Keys.onDownPressed: completions.visible ? choose(1) : list.forceActiveFocus()
+            Keys.onTabPressed: event => {
+                event.accepted = completions.visible
+                if (completions.visible)
+                    suggest(Math.max(0, completions.highlighted))
+            }
+            Keys.onReturnPressed: completions.highlighted >= 0 && completions.visible ? suggest(
+                                                                                            completions.highlighted) :
+                                                                                        list.forceActiveFocus(
+                                                                                            )
+            Keys.onEnterPressed: completions.highlighted >= 0 && completions.visible ? suggest(
+                                                                                           completions.highlighted) :
+                                                                                       list.forceActiveFocus(
+                                                                                           )
             Keys.onEscapePressed: {
+                // The suggestions go first, then the search.
+                if (completions.visible) {
+                    completions.items = []
+                    return
+                }
                 text = ""
                 Vault.notes.query = ""
                 // In vi mode, Escape also gives the keys back to the list.
                 if (Settings.viMode)
                     list.forceActiveFocus()
+            }
+
+            SuggestionPopup {
+                id: completions
+
+                objectName: "searchCompletions"
+                wanted: search.activeFocus
+                onPicked: index => search.suggest(index)
             }
         }
         // What the search cannot read, and why, as it is typed.
