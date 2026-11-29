@@ -85,6 +85,8 @@ private:
         qsizetype offset = 0;
     };
     [[nodiscard]] std::optional<Place> placeOf(const QJsonObject &params) const;
+    /// Moves the history and layout of each note renamed, once its file has moved.
+    void followRenames();
     /// The note a rename at a place renames: the one a link there leads to, else its own.
     [[nodiscard]] QString renamed(const Place &place) const;
     /// The line, from 0, where the heading `anchor` names starts in the note at `path`.
@@ -99,6 +101,8 @@ private:
     std::unique_ptr<VaultWatcher> m_watcher;
     /// The text of each note the client has open, by vault path.
     QHash<QString, QString> m_open;
+    /// Notes the editor was asked to rename, from their path to the new one.
+    QHash<QString, QString> m_renaming;
 };
 
 } // namespace jot::cli
