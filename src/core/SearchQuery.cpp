@@ -245,6 +245,9 @@ SearchQuery parseSearch(const QString &text, const QDate &today, const QStringLi
             negateNext = true;
             continue;
         }
+        // A quote with nothing in it yet, as while one is typed, is no term.
+        if (token.text.isEmpty())
+            continue;
         SearchTerm term;
         term.start = token.start;
         term.length = token.length;
