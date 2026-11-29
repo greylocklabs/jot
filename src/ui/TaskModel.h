@@ -17,7 +17,7 @@ class TaskModel : public QAbstractListModel
     QML_ELEMENT
     QML_UNCREATABLE("Given by Vault")
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
-    /// "today", "upcoming", "anytime", "all" or "done".
+    /// "today", "upcoming", "anytime", "all", "done" or "inbox".
     Q_PROPERTY(QString view READ view WRITE setView NOTIFY filterChanged)
     /// Only to-dos with this #tag or one nested in it, when set.
     Q_PROPERTY(QString tag READ tag WRITE setTag NOTIFY filterChanged)
@@ -100,6 +100,8 @@ private:
     QList<ToDo> m_open;
     int m_todayCount = 0;
     int m_inboxCount = 0;
+    /// The inbox note's path, read from the vault's settings as the to-dos are gathered.
+    QString m_inbox;
     /// Fills the list again just after midnight, when Today becomes another day.
     QTimer m_midnight;
 };
