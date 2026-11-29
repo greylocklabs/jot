@@ -66,6 +66,12 @@ void SyncController::setVault(const QString &root, std::function<void()> save)
     m_lastReport = {};
     m_waiting.clear();
     m_syncedFrom = {};
+    // Syncing only when asked, the first may be a while; till then, what waits is read from
+    // what the last sync left.
+    m_openedAt = QDateTime::currentDateTime();
+    m_changedBefore = m_remote.isEmpty()
+                          ? std::nullopt
+                          : pendingChanges(root, m_remote, syncStateDir(root, m_remote));
     m_soon.stop();
     applyInterval();
     if (configured()) {

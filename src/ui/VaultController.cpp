@@ -222,6 +222,11 @@ bool VaultController::openPath(const QString &path)
             m_keptTypes = NoteTypes::fileIds(m_vault->root());
         }
     });
+    // The notes as the vault opens, for what changes before its first sync here.
+    m_syncedPaths.clear();
+    for (const NoteInfo &note : m_index->notesIn({}))
+        m_syncedPaths.insert(note.path);
+    updateSyncPending();
     // A vault that syncs is given starter types only after a sync shows it has none of its own.
     if (!m_sync.configured())
         seedTypes();
@@ -2941,8 +2946,11 @@ bool VaultController::forgetTodoistToken()
 
 void VaultController::updateSyncPending()
 {
-    const QDateTime since = m_sync.syncedFrom();
-    if (!m_index || !since.isValid()) {
+    // Before a sync here, what changed since the vault opened adds to what had before it.
+    const std::optional<LocalChanges> &before = m_sync.changedBefore();
+    const bool syncedHere = m_sync.syncedFrom().isValid();
+    const QDateTime since = syncedHere ? m_sync.syncedFrom() : m_sync.openedAt();
+    if (!m_index || (!syncedHere && !before)) {
         m_sync.setWaiting({});
         return;
     }
@@ -2970,8 +2978,19 @@ void VaultController::updateSyncPending()
             note.modified > (written.contains(note.path) ? ended : after))
             waiting.append(note.path);
     }
-    for (const QString &gone : expected - now)
-        waiting.append(tr("%1 (deleted)").arg(gone));
+    QSet<QString> gone = expected - now;
+    if (!syncedHere) {
+        for (const QString &path : before->changed) {
+            if (now.contains(path) && !waiting.contains(path))
+                waiting.append(path);
+        }
+        for (const QString &path : before->deleted) {
+            if (Vault::isListed(path) && !now.contains(path))
+                gone.insert(path);
+        }
+    }
+    for (const QString &path : std::as_const(gone))
+        waiting.append(tr("%1 (deleted)").arg(path));
     waiting.sort(Qt::CaseInsensitive);
     m_sync.setWaiting(waiting);
 }

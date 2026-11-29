@@ -9,6 +9,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -113,6 +114,19 @@ QStringList uncommittedChanges(const QString &root, const QString &remote, const
         return {};
     const auto [url, branch] = gitRemote(remote);
     return GitSync(root, url, branch, stateDir + u"/git"_s, {}).changes();
+}
+
+std::optional<LocalChanges> pendingChanges(const QString &root, const QString &remote,
+                                           const QString &stateDir)
+{
+    if (!remote.startsWith(u"git:"_s))
+        return SyncEngine::localChanges(root, stateDir);
+    if (!lastSyncedAt(stateDir).isValid())
+        return std::nullopt;
+    LocalChanges changes;
+    for (const QString &path : uncommittedChanges(root, remote, stateDir))
+        (QFileInfo(QDir(root).filePath(path)).isFile() ? changes.changed : changes.deleted) << path;
+    return changes;
 }
 
 bool remoteNeedsSecret(const QString &remote)

@@ -2962,6 +2962,27 @@ void TestVaultController::syncsWithAFolder()
     QVERIFY2(!sync->details().contains(u"Notes sent"_s), qPrintable(sync->details()));
     QTRY_VERIFY(!sync->syncing());
 
+    // Syncing only when asked, what changed while Jot was closed waits from the start, and what
+    // changes after joins it.
+    QVERIFY(m_vault->setVaultSetting(u"syncEvery"_s, 0));
+    QFile groceries(m_root + u"/Inbox/Groceries.md"_s);
+    QVERIFY(groceries.open(QIODevice::Append));
+    groceries.write("Eggs.\n");
+    groceries.close();
+    QVERIFY(QFile::remove(m_root + u"/From the NAS.md"_s));
+    QVERIFY(m_vault->openPath(m_root));
+    QVERIFY(!sync->syncing());
+    QCOMPARE(sync->waiting(),
+             (QStringList{u"From the NAS.md (deleted)"_s, u"Inbox/Groceries.md"_s}));
+    QCOMPARE(sync->label(), u"2 change(s) to send"_s);
+    QTest::qWait(20);
+    m_vault->setCurrent(u"Welcome.md"_s);
+    m_vault->edit(m_vault->currentText() + u"Again.\n"_s);
+    m_vault->saveNow();
+    QTRY_COMPARE(sync->waiting().size(), 3);
+    QVERIFY(sync->waiting().contains(u"Welcome.md"_s));
+    QVERIFY(m_vault->setVaultSetting(u"syncEvery"_s, 5));
+
     // Stopped, it forgets where and what it knew, and leaves both as they are.
     const QString state = jot::syncStateDir(m_root, u"folder:"_s + nas);
     QVERIFY(QFileInfo::exists(state));

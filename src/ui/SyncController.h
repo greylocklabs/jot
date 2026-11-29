@@ -167,6 +167,13 @@ public:
     /// When the last sync that worked began; notes changed since, apart from those it wrote,
     /// wait for the next.
     [[nodiscard]] QDateTime syncedFrom() const { return m_syncedFrom; }
+    /// What changed since the last sync as the vault was opened, and when that was; nothing
+    /// before the first sync, or once one has run here, as syncedFrom() then says.
+    [[nodiscard]] const std::optional<LocalChanges> &changedBefore() const
+    {
+        return m_changedBefore;
+    }
+    [[nodiscard]] QDateTime openedAt() const { return m_openedAt; }
     /// The notes the last sync that worked wrote here.
     [[nodiscard]] QStringList written() const;
     [[nodiscard]] QString summary() const;
@@ -217,6 +224,8 @@ private:
     QDateTime m_failedAt;
     QDateTime m_startedAt;
     QDateTime m_syncedFrom;
+    std::optional<LocalChanges> m_changedBefore;
+    QDateTime m_openedAt;
     SyncReport m_lastReport;
     QStringList m_waiting;
     /// A commit or push asked for, to go with the next sync.
