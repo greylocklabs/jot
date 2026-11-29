@@ -2621,6 +2621,10 @@ Press %1 to make one.</source>
         <source>%1 is a %2, not a nested value</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 was made as %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickAdd</name>
@@ -6162,6 +6166,26 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>There is already a note called %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A view is one of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot lsp has no command %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>That is not a note in the vault</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a note Jot can make</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -949,18 +949,7 @@ QString VaultController::openDailyNote()
     if (!QFileInfo::exists(m_vault->absolute(path))) {
         saveNow();
         QString error;
-        const QDateTime now(today, QTime::currentTime());
-        const std::optional<QString> made = m_vault->createNote(
-            dailyFolder(*m_vault), today.toString(Qt::ISODate), now.toUTC(), &error);
-        std::optional<QString> text =
-            made ? notefile::read(m_vault->absolute(*made), &error) : std::nullopt;
-        QString ignored;
-        if (const std::optional<QString> pattern =
-                notefile::read(m_vault->absolute(dailyTemplatePath(*m_vault)), &ignored);
-            text && pattern)
-            text = noteFromTemplate(*text, fillTemplate(*pattern, Vault::titleFromPath(path), now));
-        if (!made || *made != path || !text ||
-            !notefile::write(m_vault->absolute(path), *text, &error)) {
+        if (!makeDailyNote(*m_vault, today, QDateTime(today, QTime::currentTime()), &error)) {
             qCWarning(lcVault) << "could not make the daily note" << path << error;
             setProblem(tr("Could not make today's note: %1").arg(error));
             return {};
@@ -2563,26 +2552,13 @@ bool VaultController::follow(const QString &target)
     }
     if (!path.isEmpty())
         return QDesktopServices::openUrl(QUrl::fromLocalFile(m_vault->absolute(path)));
-    // A link to a note that is not there yet makes it, where the link says, inside the vault.
-    const QString written =
-        QUrl::fromPercentEncoding(target.section(u'#', 0, 0).toUtf8()).trimmed();
-    if (!written.endsWith(u".md"_s, Qt::CaseInsensitive))
+    // A link to a note that is not there yet makes it, where the link says, inside the vault; one
+    // that is there but not a note Jot lists makes nothing.
+    const std::optional<QString> wanted = Vault::notePathForLink(target, m_current);
+    if (!wanted || QFileInfo::exists(m_vault->absolute(*wanted)))
         return false;
-    const QString here = m_current.contains(u'/') ? m_current.section(u'/', 0, -2) : QString();
-    const QString wanted = QDir::cleanPath(written.startsWith(u'/') ? written.mid(1)
-                                           : here.isEmpty()         ? written
-                                                                    : here + u'/' + written);
-    if (wanted.isEmpty() || wanted == u".." || wanted.startsWith(u"../"_s) ||
-        QDir::isAbsolutePath(wanted))
-        return false;
-    const QString name = Vault::titleFromPath(wanted);
-    const QString folder = wanted.contains(u'/') ? wanted.section(u'/', 0, -2) : QString();
-    // Only the note the link names, so the link finds it after; a name a file cannot hold, or
-    // one that is there but not a note Jot lists, makes nothing.
-    const QString made =
-        (folder.isEmpty() ? QString() : folder + u'/') + Vault::fileNameFor(name) + u".md"_s;
-    if (name.isEmpty() || made != wanted || QFileInfo::exists(m_vault->absolute(wanted)))
-        return false;
+    const QString name = Vault::titleFromPath(*wanted);
+    const QString folder = wanted->contains(u'/') ? wanted->section(u'/', 0, -2) : QString();
     if (!readyToLeave([this, target] { follow(target); }))
         return true;
     saveNow();

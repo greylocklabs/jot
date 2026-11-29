@@ -32,6 +32,9 @@ private Q_SLOTS:
     void warnsOfBrokenLinks();
     void renamesANote();
     void refusesARenameThatCannotBe();
+    void followsAndMakesNotes();
+    void ticksToDosAndTheirParents();
+    void listsForThePlugin();
 
 private:
     /// Sends a request and gives its response, or a notification and gives nothing.
@@ -666,6 +669,154 @@ void TestLsp::refusesARenameThatCannotBe()
     QVERIFY(send(u"textDocument/prepareRename"_s, at(u"Web.md"_s, text, u"[si"_s))
                 .value(u"result"_s)
                 .isNull());
+}
+
+/// Runs one of the server's commands with `arguments`, and gives its reply.
+static QJsonObject
+command(const std::function<QJsonObject(const QString &, const QJsonObject &)> &send,
+        const QString &name, const QJsonObject &arguments)
+{
+    return send(u"workspace/executeCommand"_s,
+                {{u"command"_s, name}, {u"arguments"_s, QJsonArray{arguments}}});
+}
+
+void TestLsp::followsAndMakesNotes()
+{
+    start();
+    const auto run = [this](const QString &method, const QJsonObject &params) {
+        return send(method, params);
+    };
+    const QString draft = u"Ashfall/Draft.md"_s;
+    const QString text =
+        u"Her [voice](Characters/Mara%20Vey.md#Voice), a [plan](Plans/Brand%20New.md), "
+        u"a [site](https://example.com), a [picture](Places/The%20Ferry.assets/ferry.png) "
+        u"and words.\n"_s;
+    open(draft, text);
+
+    // A note, at the heading the link names.
+    QJsonObject result =
+        command(run, u"jot.follow"_s, at(draft, text, u"[voi"_s)).value(u"result"_s).toObject();
+    QCOMPARE(result.value(u"uri"_s).toString(), uri(u"Ashfall/Characters/Mara Vey.md"_s));
+    QCOMPARE(result.value(u"line"_s).toInt(), 9);
+    QVERIFY(!result.value(u"made"_s).toBool());
+
+    // One not there yet is made where the link says, so the link finds it.
+    result = command(run, u"jot.follow"_s, at(draft, text, u"[pl"_s)).value(u"result"_s).toObject();
+    QVERIFY(result.value(u"made"_s).toBool());
+    QCOMPARE(result.value(u"uri"_s).toString(), uri(u"Ashfall/Plans/Brand New.md"_s));
+    QVERIFY(QFileInfo::exists(m_root + u"/Ashfall/Plans/Brand New.md"_s));
+
+    // A web page or an attachment opens in its own program; words that are no link, nowhere.
+    QCOMPARE(command(run, u"jot.follow"_s, at(draft, text, u"[si"_s))
+                 .value(u"result"_s)
+                 .toObject()
+                 .value(u"url"_s)
+                 .toString(),
+             u"https://example.com"_s);
+    QVERIFY(command(run, u"jot.follow"_s, at(draft, text, u"[pic"_s))
+                .value(u"result"_s)
+                .toObject()
+                .value(u"url"_s)
+                .toString()
+                .endsWith(u"ferry.png"_s));
+    QVERIFY(command(run, u"jot.follow"_s, at(draft, text, u"wor"_s)).value(u"result"_s).isNull());
+
+    // Today's note, made once, and a new note in a notebook.
+    const QJsonObject today = command(run, u"jot.daily"_s, {}).value(u"result"_s).toObject();
+    const QString day = QDate::currentDate().toString(Qt::ISODate);
+    QCOMPARE(today.value(u"uri"_s).toString(), uri(u"Daily/"_s + day + u".md"_s));
+    QCOMPARE(command(run, u"jot.daily"_s, {{u"date"_s, day}}).value(u"result"_s).toObject(), today);
+    QVERIFY(command(run, u"jot.daily"_s, {{u"date"_s, u"someday"_s}}).contains(u"error"_s));
+    const QJsonObject made =
+        command(run, u"jot.new"_s, {{u"title"_s, u"Fresh idea"_s}, {u"folder"_s, u"Inbox"_s}})
+            .value(u"result"_s)
+            .toObject();
+    QCOMPARE(made.value(u"uri"_s).toString(), uri(u"Inbox/Fresh idea.md"_s));
+    QVERIFY(command(run, u"jot.nope"_s, {}).contains(u"error"_s));
+}
+
+void TestLsp::ticksToDosAndTheirParents()
+{
+    start();
+    const auto run = [this](const QString &method, const QJsonObject &params) {
+        return send(method, params);
+    };
+    const QString list = u"Inbox/List.md"_s;
+    const QString text =
+        u"- [ ] Pack\n    - [ ] Tent\n    - [x] Stove @done 2026-11-01\n- [ ] Go\n"_s;
+    open(list, text);
+    const auto tick = [&](const QString &before, int line) {
+        const QJsonObject edit = command(run, u"jot.toggle"_s,
+                                         {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(list)}}},
+                                          {u"position"_s, position(line, 0)}})
+                                     .value(u"result"_s)
+                                     .toObject()
+                                     .value(u"edit"_s)
+                                     .toObject();
+        return applied(before, edit.value(u"changes"_s).toObject().value(uri(list)).toArray());
+    };
+    // The last of a parent's to-dos done, the parent is too, with its day as the app writes it.
+    const QString ticked = tick(text, 1);
+    QStringList lines = ticked.split(u'\n');
+    QVERIFY2(lines.at(0).startsWith(u"- [x] Pack @done "_s), qPrintable(ticked));
+    QVERIFY(lines.at(1).startsWith(u"    - [x] Tent @done "_s));
+    QVERIFY(lines.at(3).startsWith(u"- [ ] Go"_s));
+    // One of them undone, the parent is not done either.
+    open(list, ticked);
+    lines = tick(ticked, 1).split(u'\n');
+    QVERIFY(lines.at(0).startsWith(u"- [ ] Pack"_s) && !lines.at(0).contains(u"@done"_s));
+    QVERIFY(lines.at(2).startsWith(u"    - [x] Stove"_s));
+    // A line that is no to-do changes nothing.
+    open(list, u"Just words.\n"_s);
+    QVERIFY(command(run, u"jot.toggle"_s,
+                    {{u"textDocument"_s, QJsonObject{{u"uri"_s, uri(list)}}},
+                     {u"position"_s, position(0, 0)}})
+                .value(u"result"_s)
+                .isNull());
+}
+
+void TestLsp::listsForThePlugin()
+{
+    start();
+    const auto run = [this](const QString &method, const QJsonObject &params) {
+        return send(method, params);
+    };
+    const auto titles = [&](const QString &name, const QJsonObject &arguments) {
+        QStringList found;
+        for (const QJsonValue &each : command(run, name, arguments).value(u"result"_s).toArray())
+            found.append(each.toObject().value(u"title"_s).toString());
+        return found;
+    };
+    // A to-do's title keeps its tags, as the CLI's JSON does.
+    QVERIFY(
+        !titles(u"jot.tasks"_s, {{u"view"_s, u"all"_s}}).filter(u"Fares for act two"_s).isEmpty());
+    const QStringList tagged = titles(u"jot.tasks"_s, {{u"tag"_s, u"#ashfall"_s}});
+    QVERIFY(!tagged.filter(u"Fares for act two"_s).isEmpty() &&
+            tagged.filter(u"oat milk"_s).isEmpty());
+    QVERIFY(command(run, u"jot.tasks"_s, {{u"view"_s, u"someday"_s}}).contains(u"error"_s));
+    QVERIFY(titles(u"jot.search"_s, {{u"query"_s, u"ferry"_s}}).contains(u"The Ferry"_s));
+    QVERIFY(titles(u"jot.tags"_s, {{u"tag"_s, u"ashfall"_s}}).contains(u"Pitch"_s));
+    QStringList tags;
+    for (const QJsonValue &each : command(run, u"jot.tags"_s, {}).value(u"result"_s).toArray())
+        tags.append(each.toObject().value(u"tag"_s).toString());
+    QVERIFY(tags.contains(u"ashfall"_s));
+    // Every note, with how a link to it is written from the one asked from.
+    QJsonObject mara;
+    for (const QJsonValue &each :
+         command(run, u"jot.notes"_s, {{u"from"_s, uri(u"Inbox/Idea.md"_s)}})
+             .value(u"result"_s)
+             .toArray()) {
+        if (each.toObject().value(u"title"_s) == u"Mara Vey"_s)
+            mara = each.toObject();
+    }
+    QCOMPARE(mara.value(u"link"_s).toString(), u"../Ashfall/Characters/Mara%20Vey.md"_s);
+    QCOMPARE(
+        command(run, u"jot.vault"_s, {}).value(u"result"_s).toObject().value(u"root"_s).toString(),
+        QDir(m_root).absolutePath());
+    // The diary, newest day first.
+    command(run, u"jot.daily"_s, {{u"date"_s, u"2026-01-02"_s}});
+    command(run, u"jot.daily"_s, {{u"date"_s, u"2026-03-04"_s}});
+    QCOMPARE(titles(u"jot.diary"_s, {}).mid(0, 2), (QStringList{u"2026-03-04"_s, u"2026-01-02"_s}));
 }
 
 QTEST_GUILESS_MAIN(TestLsp)
