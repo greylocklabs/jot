@@ -97,6 +97,8 @@ class VaultController : public QObject
     /// The shown tag's notes, and its open to-dos.
     Q_PROPERTY(jot::NoteListModel *tagNotes READ tagNotes CONSTANT)
     Q_PROPERTY(jot::TaskModel *tagTasks READ tagTasks CONSTANT)
+    /// The to-dos the note list's search finds, within its notebook or tag.
+    Q_PROPERTY(jot::TaskModel *searchTasks READ searchTasks CONSTANT)
     /// What links to, or names, the note shown.
     Q_PROPERTY(jot::BacklinksModel *backlinks READ backlinks CONSTANT)
     /// The note shown, by vault path, and what it says.
@@ -538,6 +540,7 @@ public:
     void setShownTag(const QString &tag);
     [[nodiscard]] NoteListModel *tagNotes() { return &m_tagNotes; }
     [[nodiscard]] TaskModel *tagTasks() { return &m_tagTasks; }
+    [[nodiscard]] TaskModel *searchTasks() { return &m_searchTasks; }
     /// Leaves the tag's view for another, without going back to what was shown before it.
     Q_INVOKABLE void dropTag();
     [[nodiscard]] TrashModel *trash() { return &m_trash; }
@@ -800,6 +803,7 @@ private:
     TaskModel m_tasks;
     NoteListModel m_tagNotes;
     TaskModel m_tagTasks;
+    TaskModel m_searchTasks;
     QString m_shownTag;
     /// Whether Tasks or the trash was shown before the tag, to go back to.
     bool m_tasksBeforeTag = false;

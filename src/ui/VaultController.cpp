@@ -105,6 +105,11 @@ VaultController::VaultController(Settings &settings, QObject *parent)
     // A tag's view lists all its open to-dos, whatever Tasks is set to show.
     m_tagTasks.setView(u"all"_s);
     m_tagTasks.setTagOnly(true);
+    // The note list's search finds to-dos as well as notes.
+    m_searchTasks.setSearchOnly(true);
+    const auto searchToDos = [this] { m_searchTasks.setQuery(m_notes.scopedSearch()); };
+    connect(&m_notes, &NoteListModel::queryChanged, this, searchToDos);
+    connect(&m_notes, &NoteListModel::scopeChanged, this, searchToDos);
     m_tagNotes.setOrder(settings.noteSort());
     connect(&m_tasks, &TaskModel::filterChanged, this,
             [this] { m_settings.setTasksView(m_tasks.view()); });
@@ -865,6 +870,7 @@ void VaultController::reloadSavedNotes()
     for (const QString &path : saved) {
         m_tasks.reloadNote(m_index.get(), path);
         m_tagTasks.reloadNote(m_index.get(), path);
+        m_searchTasks.reloadNote(m_index.get(), path);
     }
     refreshTarget();
     Q_EMIT notesChanged();
@@ -3599,6 +3605,7 @@ void VaultController::reloadModels()
         if (!m_shownTag.isEmpty())
             m_tagNotes.reload(m_index.get());
         m_tagTasks.reload(m_index.get());
+        m_searchTasks.reload(m_index.get());
     } else {
         m_notebooks.reload(nullptr, {}, 0);
         m_tagTree.reload({});
@@ -3609,6 +3616,7 @@ void VaultController::reloadModels()
         m_tasks.reload(nullptr);
         m_tagNotes.reload(nullptr);
         m_tagTasks.reload(nullptr);
+        m_searchTasks.reload(nullptr);
     }
     refreshTarget();
     Q_EMIT notesChanged();

@@ -21,6 +21,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   which `--view`, `--tag` and `--priority` narrow further, and `--json` says whether each to-do
   is ticked. `jot search` and `jot tasks` point out what they cannot read, and a word after them
   that starts with `-` leaves out what it names rather than being taken for an option.
+- A search in the note list finds to-dos too, under the notes, ticked or opened where they are;
+  what it cannot read is said under the search box as it is typed.
 
 ### Changed
 

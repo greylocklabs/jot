@@ -1,5 +1,6 @@
 #include "NoteListModel.h"
 
+#include "jot/SearchQuery.h"
 #include "jot/Settings.h"
 #include "jot/Vault.h"
 
@@ -148,9 +149,21 @@ void NoteListModel::refill()
     const int before = int(m_rows.size());
     beginResetModel();
     m_rows.clear();
+    QVariantList problems;
     if (m_index) {
         if (!m_query.trimmed().isEmpty()) {
-            for (const SearchHit &hit : m_index->search(scopedQuery(m_query, m_notebook, m_tag))) {
+            const QString scoped = scopedQuery(m_query, m_notebook, m_tag);
+            const SearchQuery query =
+                parseSearch(scoped, QDate::currentDate(), m_index->propertyKeys());
+            // Where they are in what was typed, past the scope put before it.
+            const qsizetype typed = scoped.size() - m_query.size();
+            for (const SearchProblem &problem : query.problems) {
+                if (problem.start >= typed)
+                    problems.append(QVariantMap{{u"start"_s, problem.start - typed},
+                                                {u"length"_s, problem.length},
+                                                {u"message"_s, problem.message}});
+            }
+            for (const SearchHit &hit : m_index->search(query)) {
                 if (!m_showFavorites || m_favorites.contains(hit.path))
                     m_rows.append({hit.path, hit.title, hit.modified, hit.snippet,
                                    m_index->note(hit.path).value_or(NoteInfo()).type});
@@ -181,6 +194,16 @@ void NoteListModel::refill()
     endResetModel();
     if (before != m_rows.size())
         Q_EMIT countChanged();
+    if (problems != m_problems) {
+        m_problems = problems;
+        Q_EMIT problemsChanged();
+    }
+}
+
+QString NoteListModel::scopedSearch() const
+{
+    return m_query.trimmed().isEmpty() || m_showFavorites ? QString()
+                                                          : scopedQuery(m_query, m_notebook, m_tag);
 }
 
 int NoteListModel::rowOf(const QString &path) const
