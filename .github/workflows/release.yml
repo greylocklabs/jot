@@ -24,6 +24,7 @@ jobs:
       pull-requests: read
     outputs:
       packaging: ${{ steps.files.outputs.packaging }}
+      arch: ${{ steps.files.outputs.arch }}
     steps:
       - name: Look at what the pull request changes
         id: files
@@ -32,12 +33,17 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           packaging=true
+          arch=true
           if [ -n "$PR" ]; then
             files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename')"
             grep -qE '^(packaging/|core$|\.gitmodules$|tests/package_smoke\.sh$|CHANGELOG\.md$|\.github/workflows/release\.yml$)' <<<"$files" ||
               packaging=false
+            # The slowest build, so only for what can change it, not the release notes.
+            grep -qE '^(packaging/arch/|core$|\.gitmodules$|\.github/workflows/release\.yml$)' <<<"$files" ||
+              arch=false
           fi
           echo "packaging=$packaging" >> "$GITHUB_OUTPUT"
+          echo "arch=$arch" >> "$GITHUB_OUTPUT"
 
   source:
     needs: changes
@@ -155,7 +161,8 @@ jobs:
   # once installed, and the PKGBUILDs the AUR gets. Arch moves quickly, so a
   # failure here does not hold back the release; it goes out without one.
   arch:
-    needs: source
+    needs: [changes, source]
+    if: needs.changes.outputs.arch == 'true'
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
