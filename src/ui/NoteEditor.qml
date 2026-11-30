@@ -2167,7 +2167,11 @@ Rectangle {
                                                                        && !each.web)
 
                     Image {
+                        id: picture
+
                         required property var modelData
+                        /// The width while its corner is dragged, else 0.
+                        property real dragWidth: 0
 
                         readonly property rect line: {
                             body.layoutTick
@@ -2181,8 +2185,9 @@ Rectangle {
                         x: styler.onPixel(modelData.inline ? line.x : body.leftPadding)
                         y: styler.onPixel(modelData.inline ? line.y + (line.height - height) / 2 :
                                                              line.y)
-                        width: modelData.width
-                        height: modelData.height
+                        width: dragWidth > 0 ? dragWidth : modelData.width
+                        height: dragWidth > 0 ? modelData.height * dragWidth / modelData.width :
+                                                modelData.height
                         source: modelData.source
                         // Math is drawn at the screen's ratio, one of its pixels to each there;
                         // a picture is read at twice its size, and mipmapped to scale down well.
@@ -2192,6 +2197,53 @@ Rectangle {
                         asynchronous: true
                         smooth: true
                         mipmap: !modelData.math
+
+                        HoverHandler {
+                            id: pictureHover
+                        }
+
+                        // Dragging the corner gives the picture a width in its alt text, as |300.
+                        Rectangle {
+                            objectName: "pictureResize"
+                            visible: !picture.modelData.math && Vault.writable && (
+                                         pictureHover.hovered || picture.dragWidth > 0)
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: Theme.space1
+                            width: 14
+                            height: 14
+                            radius: 4
+                            color: Theme.surface
+                            border.color: Theme.border
+
+                            MouseArea {
+                                property real startX
+                                property real startWidth
+
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                cursorShape: Qt.SizeFDiagCursor
+                                preventStealing: true
+                                onPressed: mouse => {
+                                    startX = mapToItem(body, mouse.x, 0).x
+                                    startWidth = picture.width
+                                }
+                                onPositionChanged: mouse => {
+                                    const room = body.width - body.leftPadding - body.rightPadding
+                                    picture.dragWidth = Math.max(32, Math.min(room, startWidth
+                                                                              + mapToItem(body,
+                                                                                          mouse.x, 0).x
+                                                                              - startX))
+                                }
+                                onReleased: {
+                                    if (picture.dragWidth > 0)
+                                        styler.resizeImage(picture.modelData.position, Math.round(
+                                                               picture.dragWidth))
+                                    picture.dragWidth = 0
+                                }
+                                onCanceled: picture.dragWidth = 0
+                            }
+                        }
                     }
                 }
 

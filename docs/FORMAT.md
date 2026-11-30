@@ -201,6 +201,10 @@ Mara.assets/
 - A name already in the folder gets a number: `sketch 2.png`. Jot never overwrites an attachment.
 - Any file can be an attachment. Embedded, images are drawn, and sounds and videos get a player
   in the note; other files are links.
+- An image's alt text can end in a size after a `|`, as Obsidian writes it: `![ferry|300](...)`
+  for a width in pixels, `|300x200` for a width and height, or `|30%` for a share of the note's
+  width. Jot shows it at that size, no wider than the note, and dragging the image's corner
+  writes a width.
 - Jot follows a link to an attachment wherever it is, so attachments kept in other folders, as
   other apps keep them, work too.
 

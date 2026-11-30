@@ -7,6 +7,7 @@
 
 #include "jot/Diagram.h"
 #include "jot/FrontMatter.h"
+#include "jot/ImageSize.h"
 #include "jot/NoteScan.h"
 #include "jot/TextFind.h"
 #include "jot/WebVideo.h"
@@ -705,15 +706,14 @@ void NoteReader::placeImages()
                                      ? resolved.toLocalFile()
                                  : vault ? vault->attachmentPath(format.name())
                                          : QString();
+            const ImageSize size =
+                readImageSize(format.property(QTextFormat::ImageAltText).toString());
             QImageReader reader(path);
             QImage image;
             QSize shown;
             if (reader.format() == "svg" && reader.size().isValid() && !reader.size().isEmpty()) {
                 // A drawing is read at twice the size it is shown, to stay sharp on a dense screen.
-                const QSize natural = reader.size();
-                shown = natural.width() > m_width
-                            ? QSize(m_width, natural.height() * m_width / natural.width())
-                            : natural;
+                shown = shownImageSize(reader.size(), size, m_width, 0);
                 reader.setScaledSize(shown * 2);
                 image = reader.read();
             } else if (path.startsWith(MathRenderer::folder() + u'/')) {
@@ -728,9 +728,9 @@ void NoteReader::placeImages()
                 format.setVerticalAlignment(QTextCharFormat::AlignMiddle);
             } else {
                 image = QImage(path);
-                if (image.width() > m_width)
-                    image = image.scaledToWidth(m_width, Qt::SmoothTransformation);
-                shown = image.size();
+                shown = shownImageSize(image.size(), size, m_width, 0);
+                if (!image.isNull() && image.width() > shown.width())
+                    image = image.scaled(shown, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
             }
             if (image.isNull())
                 continue;

@@ -83,6 +83,7 @@ private Q_SLOTS:
     void typingKeepsWindowsLineEndings();
     void anOutsideEditKeepsTheCursorWhereItWas();
     void showsImagesInPlaceOfTheirLinks();
+    void sizesPicturesFromTheirAltText();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -975,6 +976,49 @@ void TestNoteEditor::showsImagesInPlaceOfTheirLinks()
 {
     m_vault->setCurrent(u"Ashfall/Places/The Ferry.md"_s);
     QTRY_VERIFY_WITH_TIMEOUT(blueInk() > 1000, 3000);
+}
+
+void TestNoteEditor::sizesPicturesFromTheirAltText()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    QVERIFY(styler);
+    const auto width = [styler] {
+        const QVariantList images = styler->property("images").toList();
+        return images.isEmpty() ? 0 : images.first().toMap().value(u"width"_s).toInt();
+    };
+    const QString link = u"Ashfall/Places/The%20Ferry.assets/ferry.png"_s;
+    body->setProperty("text", u"A picture:\n\n![ferry|120](%1)\n\nend\n"_s.arg(link));
+    body->setProperty("cursorPosition", 0);
+    QTRY_COMPARE(width(), 120);
+
+    // Its corner sets the width in the alt text, as one step to undo.
+    const int at = int(body->property("text").toString().indexOf(u"!["_s));
+    bool resized = false;
+    QVERIFY(QMetaObject::invokeMethod(styler, "resizeImage", Q_RETURN_ARG(bool, resized),
+                                      Q_ARG(int, at), Q_ARG(int, 200)));
+    QVERIFY(resized);
+    QVERIFY(body->property("text").toString().contains(u"![ferry|200]("_s));
+    QTRY_COMPARE(width(), 200);
+    QVERIFY(QMetaObject::invokeMethod(body, "undo"));
+    QVERIFY(body->property("text").toString().contains(u"![ferry|120]("_s));
+
+    // Read mode takes the size too.
+    m_settings->setReadMode(true);
+    QQuickItem *reader = find(u"reader"_s);
+    QTRY_VERIFY(reader->isVisible());
+    const auto readWidth = [reader] {
+        QTextDocument *doc =
+            reader->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+        for (QTextBlock block = doc->begin(); block.isValid(); block = block.next())
+            for (auto it = block.begin(); !it.atEnd(); ++it)
+                if (it.fragment().charFormat().isImageFormat())
+                    return qRound(it.fragment().charFormat().toImageFormat().width());
+        return 0;
+    };
+    QTRY_COMPARE(readWidth(), 120);
+    m_settings->setReadMode(false);
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

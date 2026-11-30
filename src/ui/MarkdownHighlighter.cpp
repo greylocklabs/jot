@@ -5,6 +5,7 @@
 
 #include "jot/Diagram.h"
 #include "jot/FrontMatter.h"
+#include "jot/ImageSize.h"
 #include "jot/TaskLine.h"
 #include "jot/Vault.h"
 
@@ -182,11 +183,11 @@ QSize MarkdownHighlighter::imageSize(const QString &path)
 bool MarkdownHighlighter::imageLine(const QString &text)
 {
     static const QRegularExpression line(
-        uR"(^(\s*)!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+"[^"]*")?\s*\)\s*$)"_s);
+        uR"(^(\s*)!\[([^\]]*)\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+"[^"]*")?\s*\)\s*$)"_s);
     const QRegularExpressionMatch m = line.match(text);
     if (!m.hasMatch() || !m_resolver)
         return false;
-    QString target = m.captured(2);
+    QString target = m.captured(3);
     if (target.startsWith(u'<'))
         target = target.mid(1, target.size() - 2);
     // A YouTube or Vimeo video gets its player's room, a 16:9 picture as wide as an image can
@@ -232,11 +233,8 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     if (!natural.isValid() || natural.isEmpty())
         return false;
 
-    QSize shown = natural;
-    if (shown.width() > m_look.imageWidth)
-        shown = QSize(m_look.imageWidth, natural.height() * m_look.imageWidth / natural.width());
-    if (shown.height() > m_look.imageHeight)
-        shown = QSize(shown.width() * m_look.imageHeight / shown.height(), m_look.imageHeight);
+    const QSize shown = shownImageSize(natural, readImageSize(m.captured(2)), m_look.imageWidth,
+                                       m_look.imageHeight);
     // On the cursor's line the link shows instead, to be edited.
     if (m_cursorHere)
         return false;
