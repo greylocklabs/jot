@@ -2262,22 +2262,25 @@ Rectangle {
                     }
                     if (!event.matches(StandardKey.Paste))
                         return
-                    // An image on the clipboard becomes an attachment; a web page's text comes in
-                    // as Markdown, and a web address over words links them; anything else
-                    // pastes as text.
+                    event.accepted = pasteFormatted()
+                }
+
+                /// Pastes as Ctrl+V does: an image on the clipboard becomes an attachment, a web
+                /// page's text comes in as Markdown, and a web address over words links them.
+                /// False for anything else, which pastes as plain text.
+                function pasteFormatted() {
                     const markdown = Vault.pasteImage()
                     if (markdown === "") {
                         const pasted = Vault.pasteText(selectedText)
                         if (pasted.text === undefined || readOnly)
-                            return
+                            return false
                         const start = selectionStart
                         styler.replace(start, selectionEnd, pasted.text)
                         cursorPosition = start + pasted.text.length
-                        event.accepted = true
-                        return
+                        return true
                     }
                     insertBlock(cursorPosition, markdown)
-                    event.accepted = true
+                    return true
                 }
 
                 FontMetrics {
@@ -3055,18 +3058,29 @@ Rectangle {
                     MenuEntry {
                         objectName: "editCut"
                         text: qsTr("Cut")
+                        keys: qsTr("Ctrl+X")
                         enabled: editMenu.picked && !body.readOnly
                         onTriggered: body.cut()
                     }
                     MenuEntry {
                         objectName: "editCopy"
                         text: qsTr("Copy")
+                        keys: qsTr("Ctrl+C")
                         enabled: editMenu.picked
                         onTriggered: body.copy()
                     }
                     MenuEntry {
                         objectName: "editPaste"
                         text: qsTr("Paste")
+                        keys: qsTr("Ctrl+V")
+                        enabled: body.canPaste && !body.readOnly
+                        onTriggered: if (!body.pasteFormatted())
+                                         body.paste()
+                    }
+                    MenuEntry {
+                        objectName: "editPastePlain"
+                        text: qsTr("Paste as plain text")
+                        keys: shortcuts.keyText("pastePlain")
                         enabled: body.canPaste && !body.readOnly
                         onTriggered: body.paste()
                     }

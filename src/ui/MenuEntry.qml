@@ -18,13 +18,16 @@ MenuItem {
     /// An icon before the text, as a Glyph names it, or none.
     property string glyph
     property color glyphColor: Theme.textMuted
+    /// The keys that do the same, shown faint at the right, or none.
+    property string keys
 
     implicitHeight: 30
     leftPadding: Theme.space4
     rightPadding: Theme.space4 + (root.marks ? 14 + Theme.space2 : 0)
 
     contentItem: Item {
-        implicitWidth: (root.glyph !== "" ? icon.width + Theme.space2 : 0) + label.implicitWidth
+        implicitWidth: (root.glyph !== "" ? icon.width + Theme.space2 : 0) + label.implicitWidth + (
+                           root.keys !== "" ? shortcut.implicitWidth + Theme.space5 : 0)
         implicitHeight: label.implicitHeight
 
         Glyph {
@@ -45,7 +48,8 @@ MenuItem {
             anchors {
                 left: parent.left
                 leftMargin: root.glyph !== "" ? icon.width + Theme.space2 : 0
-                right: parent.right
+                right: root.keys !== "" ? shortcut.left : parent.right
+                rightMargin: root.keys !== "" ? Theme.space5 : 0
                 top: parent.top
                 bottom: parent.bottom
             }
@@ -57,6 +61,19 @@ MenuItem {
             font.weight: root.current ? Theme.weightBold : Font.Normal
             elide: Text.ElideRight
             verticalAlignment: Text.AlignVCenter
+        }
+        Text {
+            id: shortcut
+
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
+            visible: root.keys !== ""
+            text: root.keys
+            color: Theme.textFaint
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.textSm
         }
     }
 
