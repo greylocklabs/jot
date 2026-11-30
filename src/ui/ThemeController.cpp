@@ -2,6 +2,7 @@
 
 #include "greylock/Color.h"
 #include "greylock/ThemeLoader.h"
+#include "jot/Callout.h"
 #include "jot/CodeColors.h"
 #include "jot/Logging.h"
 
@@ -250,6 +251,12 @@ int ThemeController::fittingPixelSize(const QString &text, const QFont &font, qr
     if (widest <= width || widest <= 0)
         return full;
     return std::clamp(int(std::floor(full * width / widest)), std::min(smallest, full), full);
+}
+
+QColor ThemeController::calloutColor(const QString &kind) const
+{
+    const std::optional<Callout> read = readCallout(u"> [!"_s + kind + u"]"_s);
+    return jot::calloutColor(m_spec, read ? read->kind : CalloutKind::Note);
 }
 
 QColor ThemeController::priorityColor(int priority) const

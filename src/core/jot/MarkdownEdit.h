@@ -42,9 +42,10 @@ enum class LineStyle { Bullet, Numbered, Task, Quote, Heading1, Heading2, Headin
 
 /// Fences the lines the selection touches as a code block, or unfences them.
 [[nodiscard]] Edit codeBlock(const QString &text, qsizetype from, qsizetype to);
-/// Makes the lines from `from` to `to` a callout, `> [!NOTE]` above them and each quoted, with the
-/// cursor after them. An empty line becomes an empty callout to write in.
-[[nodiscard]] Edit callout(const QString &text, qsizetype from, qsizetype to);
+/// Makes the lines from `from` to `to` a callout of `kind`, as `> [!NOTE]` above them and each
+/// quoted, with the cursor after them. An empty line becomes an empty callout to write in.
+[[nodiscard]] Edit callout(const QString &text, qsizetype from, qsizetype to,
+                           const QString &kind = QStringLiteral("NOTE"));
 /// Moves the block at the cursor a place up or down, past the one beside it: a list item with
 /// the lines under it, past another at its depth; a heading with its section, past another at its
 /// level; a table's row, among its rows; or a paragraph. With a selection, its lines move past the
