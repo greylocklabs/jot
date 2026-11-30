@@ -834,6 +834,16 @@ void TestLsp::listsForThePlugin()
     QCOMPARE(titles(u"jot.todos"_s, {{u"query"_s, u"act sort:title"_s}}),
              (QStringList{u"decide what he wants by act two"_s,
                           u"Fares for act two #ashfall/act-two"_s}));
+    // A notebook renamed, with its notes' links, as the app does.
+    QCOMPARE(command(run, u"jot.renameNotebook"_s,
+                     {{u"path"_s, u"Recipes"_s}, {u"name"_s, u"Cooking"_s}})
+                 .value(u"result"_s)
+                 .toObject()
+                 .value(u"path"_s)
+                 .toString(),
+             u"Cooking"_s);
+    QVERIFY(command(run, u"jot.renameNotebook"_s, {{u"path"_s, u"Nowhere"_s}, {u"name"_s, u"X"_s}})
+                .contains(u"error"_s));
     QVERIFY(titles(u"jot.tags"_s, {{u"tag"_s, u"ashfall"_s}}).contains(u"Pitch"_s));
     QStringList tags;
     for (const QJsonValue &each : command(run, u"jot.tags"_s, {}).value(u"result"_s).toArray())

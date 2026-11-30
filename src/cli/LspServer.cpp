@@ -380,7 +380,8 @@ QJsonObject LspServer::initialize(const QJsonObject &params)
                                                   u"jot.toggle"_s, u"jot.todos"_s, u"jot.tasks"_s,
                                                   u"jot.search"_s, u"jot.tags"_s, u"jot.diary"_s,
                                                   u"jot.notes"_s, u"jot.todos.apply"_s,
-                                                  u"jot.tasks.apply"_s, u"jot.vault"_s}}}},
+                                                  u"jot.tasks.apply"_s, u"jot.vault"_s,
+                                                  u"jot.renameNotebook"_s}}}},
                          {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
             {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
                                           {u"version"_s, QCoreApplication::applicationVersion()}}}};
@@ -1069,6 +1070,31 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
     }
     if (command == u"jot.vault")
         return QJsonObject{{u"root"_s, m_vault->root()}, {u"daily"_s, dailyFolder(*m_vault)}};
+    if (command == u"jot.renameNotebook") {
+        // A notebook by its path from the vault's top, renamed with every link into it, as the
+        // app does; textDocument/rename does notes.
+        const QString from = QDir::cleanPath(args.value(u"path"_s).toString());
+        const QString name = args.value(u"name"_s).toString().trimmed();
+        if (from.isEmpty() || from == u"." || from.startsWith(u'.') ||
+            !QFileInfo(m_vault->absolute(from)).isDir()) {
+            *error = tr("%1 is not a notebook").arg(from);
+            return std::nullopt;
+        }
+        if (name.isEmpty() || name.contains(u'/')) {
+            *error = tr("A notebook needs a name without /");
+            return std::nullopt;
+        }
+        const QString parent = from.contains(u'/') ? from.section(u'/', 0, -2) : QString();
+        const QString to = parent.isEmpty() ? name : parent + u'/' + name;
+        const std::optional<QStringList> written =
+            moveNotebook(*m_vault, *m_index, from, to, error);
+        if (!written)
+            return std::nullopt;
+        QJsonArray rewritten;
+        for (const QString &path : *written)
+            rewritten.append(uriOf(path));
+        return QJsonObject{{u"path"_s, to}, {u"rewritten"_s, rewritten}};
+    }
     if (command == u"jot.diary") {
         // The daily notes, newest first, as their names are their days.
         QList<NoteInfo> days = m_index->notesIn(dailyFolder(*m_vault));
