@@ -908,6 +908,9 @@ void TestDialogs::changesAShortcutByPressingIt()
     QTRY_COMPARE(help->property("recording").toString(), u"newNote"_s);
     QTest::keyClick(&window, Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier);
     QTRY_VERIFY2(message().contains(u"already Go to a note"_s), qPrintable(message()));
+    // Go to a note's keys can change, so it is offered to give that one up.
+    QTRY_VERIFY(find(content, u"moveKey"_s));
+    QCOMPARE(help->property("moving").toMap().value(u"from"_s).toString(), u"goTo"_s);
     QTest::keyClick(&window, Qt::Key_Q);
     QTRY_VERIFY2(message().contains(u"Ctrl or Alt"_s), qPrintable(message()));
     QVERIFY(!m_settings->keys().contains(u"newNote"_s));
@@ -919,6 +922,19 @@ void TestDialogs::changesAShortcutByPressingIt()
     QTest::keyClick(&window, Qt::Key_Backspace);
     QTRY_VERIFY(m_settings->keys().contains(u"newNote"_s));
     QVERIFY(m_settings->keys().value(u"newNote"_s).toString().isEmpty());
+
+    // Moved, the key leaves Go to a note for the one being set.
+    click(u"keys_newNote"_s);
+    QTest::keyClick(&window, Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier);
+    click(u"moveKey"_s);
+    QTRY_COMPARE(m_settings->keys().value(u"newNote"_s).toString(), u"Ctrl+Shift+G"_s);
+    QVERIFY(!m_settings->keys().value(u"goTo"_s).toString().contains(u"Ctrl+Shift+G"_s));
+
+    // Searching lists only the actions whose names or keys hold what was typed.
+    help->setProperty("filter", u"go to a"_s);
+    QTRY_VERIFY(find(content, u"keys_goTo"_s));
+    QTRY_VERIFY(!find(content, u"keys_newNote"_s));
+    help->setProperty("filter", QString());
 
     // Reset puts the built-in one back.
     click(u"reset_goTo"_s);

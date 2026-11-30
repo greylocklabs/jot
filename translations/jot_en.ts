@@ -851,11 +851,19 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Search shortcuts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Press the new shortcut: Backspace for none, Esc to keep it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Click a shortcut to change it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move it here</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

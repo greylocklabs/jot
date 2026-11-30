@@ -64,6 +64,10 @@ public:
     /// The label of another action whose shortcuts include `sequence`, or empty. Those that
     /// cannot change count too, so their keys are never given away.
     Q_INVOKABLE static QString conflict(const QString &id, const QString &sequence);
+    /// The id of the action conflict() names, or empty.
+    Q_INVOKABLE static QString conflictId(const QString &id, const QString &sequence);
+    /// The keys of the action `id`, as Settings keeps them, without `sequence`.
+    Q_INVOKABLE static QString keysWithout(const QString &id, const QString &sequence);
     /// `key` with `modifiers` as Settings keeps a shortcut, or empty for a modifier alone.
     Q_INVOKABLE static QString sequenceFrom(int key, int modifiers);
     /// The first shortcut of `id` as the platform writes it, or empty when it has none.
