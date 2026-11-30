@@ -64,8 +64,8 @@ Repeater {
             width: Theme.smallGlyphSize + Theme.space3
             height: Theme.smallGlyphSize + Theme.space3
             opacity: lineHover.hovered || hovered || line.fold.folded ? 1 : 0
-            // Unseen, it takes no clicks, which inside the text belong to the heading's words.
-            enabled: opacity > 0
+            // Unseen inside the text, it takes no clicks, which belong to the heading's words.
+            enabled: outside || opacity > 0
             focusPolicy: Qt.NoFocus
             Accessible.name: line.fold.folded ? qsTr("Show what is under %1").arg(line.fold.key) :
                                                 qsTr("Fold away what is under %1").arg(
