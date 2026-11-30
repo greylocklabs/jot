@@ -151,7 +151,7 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     const bool done = searching ? row.checked : m_view == u"done" || m_view == u"cancelled";
     switch (role) {
     case PathRole: return row.path;
-    case TitleRole: return row.title;
+    case TitleRole: return readableWords(row.title);
     case NoteRole: return row.note;
     case LineRole: return row.line;
     case DueRole: {

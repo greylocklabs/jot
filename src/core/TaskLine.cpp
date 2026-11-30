@@ -366,6 +366,28 @@ QDate nextOccurrence(const QString &rule, const QDate &from)
     return nextOn(from, int(weekdays.indexOf(step)) + 1);
 }
 
+QString readableWords(const QString &words)
+{
+    static const QRegularExpression link(uR"(!?\[([^\]]*)\]\([^)]*\))"_s);
+    static const QRegularExpression autolink(uR"(<((?:https?|mailto):[^>\s]+)>)"_s);
+    static const QRegularExpression code(uR"(`([^`]+)`)"_s);
+    static const QRegularExpression strong(uR"((\*\*|__)(?=\S)(.+?)(?<=\S)\1)"_s);
+    static const QRegularExpression stars(uR"((?<![\w*\\])\*(?=\S)(.+?)(?<=\S)\*(?![\w*]))"_s);
+    static const QRegularExpression unders(uR"((?<![\w\\])_(?=\S)(.+?)(?<=\S)_(?!\w))"_s);
+    static const QRegularExpression struck(uR"(~~(?=\S)(.+?)(?<=\S)~~)"_s);
+    static const QRegularExpression marked(uR"(==(?=\S)(.+?)(?<=\S)==)"_s);
+    static const QRegularExpression escaped(uR"(\\([\\`*_{}\[\]()#+\-.!~=|<>]))"_s);
+    QString read = words;
+    read.replace(link, u"\\1"_s);
+    read.replace(autolink, u"\\1"_s);
+    read.replace(code, u"\\1"_s);
+    read.replace(strong, u"\\2"_s);
+    for (const QRegularExpression *mark : {&stars, &unders, &struck, &marked})
+        read.replace(*mark, u"\\1"_s);
+    read.replace(escaped, u"\\1"_s);
+    return read;
+}
+
 std::optional<QString> openedTaskLine(const QString &line)
 {
     static const QRegularExpression box(

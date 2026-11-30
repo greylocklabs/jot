@@ -10,6 +10,7 @@ class TestTaskLine : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void readsWordsWithoutMarks();
     void cancels();
     void reads_data();
     void reads();
@@ -255,6 +256,19 @@ void TestTaskLine::cancels()
     // Ticked, it is done and no longer cancelled.
     QCOMPARE(completedTaskLine(u"- [-] Fair @cancelled 2026-11-28"_s, today),
              u"- [x] Fair @done 2026-11-29"_s);
+}
+
+void TestTaskLine::readsWordsWithoutMarks()
+{
+    QCOMPARE(readableWords(u"Move [website](https://website.com) to **AWS**"_s),
+             u"Move website to AWS"_s);
+    QCOMPARE(readableWords(u"*Call* _Soren_ about ~~fares~~ ==today== with `jot`"_s),
+             u"Call Soren about fares today with jot"_s);
+    QCOMPARE(readableWords(u"See ![map](map.png) and <https://example.org>"_s),
+             u"See map and https://example.org"_s);
+    // Marks inside words, as in names, and escapes, are words.
+    QCOMPARE(readableWords(u"Rename snake_case_name to 2*3 \\*stars\\*"_s),
+             u"Rename snake_case_name to 2*3 *stars*"_s);
 }
 
 QTEST_GUILESS_MAIN(TestTaskLine)
