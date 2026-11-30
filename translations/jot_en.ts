@@ -3656,6 +3656,22 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Give quick add, or any command, a key that works in every app, even with Jot&apos;s window closed. Your desktop asks to allow each one, and its shortcut settings can change the key.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your desktop has no keys to give apps for use from anywhere. Bind one to jot-gui --quick-add in its shortcut settings to add a to-do from anywhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick add with %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Oldest first</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3777,22 +3793,6 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>The font notes are written in. Serif suits long writing; mono lines up columns of text.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a to-do from anywhere with %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Add a to-do from anywhere with a key of its own</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Your desktop asks to allow it the first time, and lets you choose another key in its own shortcut settings. Or bind any key to jot-gui --quick-add there.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Bind a key to jot-gui --quick-add in your desktop&apos;s shortcut settings to add a to-do from anywhere.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
