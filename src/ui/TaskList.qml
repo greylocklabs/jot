@@ -204,6 +204,8 @@ Rectangle {
                         return qsTr("Nothing here.")
                     if (Vault.tasks.view === "done")
                         return count === 1 ? qsTr("1 done") : qsTr("%1 done").arg(count)
+                    if (Vault.tasks.view === "cancelled")
+                        return count === 1 ? qsTr("1 cancelled") : qsTr("%1 cancelled").arg(count)
                     return count === 1 ? qsTr("1 thing to do") : qsTr("%1 things to do").arg(count)
                 }
                 color: Theme.textMuted

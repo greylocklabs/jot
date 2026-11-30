@@ -99,8 +99,8 @@ private:
 };
 
 /// The words after `jot todos`, as `:Jot todos` reads them: a view (today, upcoming, anytime,
-/// all, done or inbox) first, put in `view` when that is empty, a priority (p1 to p4 or none) put
-/// in `priority` likewise, and the rest, `#tags` among them, given back as a search.
+/// all, done, cancelled or inbox) first, put in `view` when that is empty, a priority (p1 to p4
+/// or none) put in `priority` likewise, and the rest, `#tags` among them, given back as a search.
 [[nodiscard]] QString readToDoWords(const QStringList &words, QString *view, QString *priority);
 
 /// `arguments` with each word after `search` or `todos` that starts with a single "-", and is
