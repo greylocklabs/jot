@@ -361,6 +361,19 @@ public:
     Q_INVOKABLE bool moveNotebook(const QString &path, const QString &parent);
     /// Moves the note at `path`, and its attachments, into `notebook`, rewriting links.
     Q_INVOKABLE bool moveNoteTo(const QString &path, const QString &notebook);
+    /// Moves the notes and notebooks at `paths` into `notebook` (the vault's top when empty), as
+    /// one step to undo; a note inside a notebook moved with it goes with it. Gives how many moved.
+    Q_INVOKABLE int moveAll(const QStringList &paths, const QString &notebook);
+    /// Moves the notes and notebooks at `paths` to the trash, as one step to undo, keeping
+    /// attachments other notes link into. Gives how many went.
+    Q_INVOKABLE int trashAll(const QStringList &paths);
+    /// Hides the notes and notebooks at `paths`, or shows them, as one step to undo.
+    Q_INVOKABLE int setHiddenAll(const QStringList &paths, bool hidden);
+    /// Makes the notes at `paths` favorites, or not, as one step to undo; notebooks are skipped.
+    Q_INVOKABLE int setFavoriteAll(const QStringList &paths, bool favorite);
+    /// Adds `tag` to the front matter `tags:` of the notes at `paths`, or takes it away, as one
+    /// step to undo; notebooks are skipped. Gives how many changed.
+    Q_INVOKABLE int tagAll(const QStringList &paths, const QString &tag, bool add);
     /// Follows a link written in the note shown: opens a note, makes the note a link to a
     /// `.md` file names when there is none yet, or opens anything else with the desktop.
     Q_INVOKABLE bool follow(const QString &target);
@@ -910,7 +923,17 @@ private:
     /// brought back from it.
     struct Change
     {
-        enum class Kind { Text, Trash, Notebook, Favorite, Hide, Rename };
+        enum class Kind {
+            Text,
+            Trash,
+            Notebook,
+            Favorite,
+            Hide,
+            Rename,
+            Move,
+            MoveNotebook,
+            Group
+        };
         Kind kind = Kind::Text;
         QString path;
         /// Text and Rename: what the note said before and after.
@@ -928,6 +951,9 @@ private:
         bool trashed = true;
         /// Favorite: where it is, or was, in Favorites' order.
         int place = -1;
+        /// Group: the changes done together, as one step, in the order they were done. Move
+        /// and MoveNotebook: `path` is where it went, `location` where it was.
+        QList<Change> parts;
     };
     /// Does `change`, or takes it back, keeping where the note went. `stale` says whether it
     /// cannot be done any more, as when the note has changed or gone since.
@@ -936,6 +962,11 @@ private:
     /// text back to what it was, the title key included.
     bool moveRenamed(Change &change, bool back, bool *stale);
     void remember(const Change &change);
+    /// Changes remembered from here to endBatch() are undone and redone as one.
+    void beginBatch();
+    void endBatch();
+    /// Moves the note at `from` to `to`, links and all, without remembering it.
+    bool relocateNote(const QString &from, const QString &to);
     /// Moves the note at `path` to the trash, and gives where it went there.
     std::optional<QString> moveNoteToTrash(const QString &path, bool keepAttachments);
     /// Moves the notebook at `path` to the trash, and gives where it went there.
@@ -947,6 +978,10 @@ private:
     std::optional<QString> bringBack(const QString &location, bool *gone);
     QList<Change> m_undo;
     QList<Change> m_redo;
+    /// The changes of a batch under way, to remember as one.
+    std::optional<QList<Change>> m_batch;
+    /// An undo or redo is under way, which remembers nothing of its own.
+    bool m_applying = false;
     NoteTrail m_trail;
     /// Going back or forward, which is no new visit.
     bool m_travelling = false;

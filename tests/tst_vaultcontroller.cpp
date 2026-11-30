@@ -115,6 +115,7 @@ private Q_SLOTS:
     void listsOpenToDosThatLinkHere();
     void stepsThroughDailyNotes();
     void findsANoteByPathOrTitle();
+    void changesSeveralAtOnceAsOneStep();
     void previewsWhatALinkLeadsTo();
     void suggestsFrontMatterKeysAndValues();
     void listsAndTicksWhatIsLeftToDo();
@@ -1265,12 +1266,16 @@ void TestVaultController::hidesNotesAndNotebooksFromView()
     QVERIFY(column(*m_vault->notes(), "path").contains(u"Inbox/Groceries.md"_s));
     QVERIFY(m_vault->setHidden(u"Recipes"_s, false));
     QCOMPARE(m_vault->noteCount(), before);
-    // Moved since it was hidden, undoing that leaves it be, and says so.
+    // A move after hiding is undone first, as a step of its own.
     QVERIFY(m_vault->setHidden(u"Recipes/Pancakes.md"_s, true));
     QVERIFY(m_vault->moveNoteTo(u"Recipes/Pancakes.md"_s, u"Inbox"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(QFileInfo::exists(m_root + u"/Recipes/Pancakes.md"_s));
+    // Moved outside Jot since it was hidden, undoing that leaves it be, and says so.
+    QVERIFY(QFile::rename(m_root + u"/Recipes/Pancakes.md"_s, m_root + u"/Inbox/Pancakes.md"_s));
     QVERIFY(!m_vault->undo());
     QVERIFY(m_vault->problem().contains(u"moved or gone"_s));
-    QVERIFY(m_vault->moveNoteTo(u"Inbox/Pancakes.md"_s, u"Recipes"_s));
+    QVERIFY(QFile::rename(m_root + u"/Inbox/Pancakes.md"_s, m_root + u"/Recipes/Pancakes.md"_s));
     QVERIFY(m_vault->setHidden(u"Recipes/Pancakes.md"_s, false));
 
     // Hiding the notebook shown shows every note instead, so new ones are not made out of
@@ -2835,6 +2840,52 @@ void TestVaultController::findsANoteByPathOrTitle()
     QVERIFY(!QFileInfo::exists(plain.filePath(u".jot"_s)));
     QCOMPARE(m_vault->root(), m_root);
     QVERIFY(!m_vault->problem().isEmpty());
+}
+
+void TestVaultController::changesSeveralAtOnceAsOneStep()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    const auto exists = [this](const QString &path) {
+        return QFileInfo::exists(m_root + u'/' + path);
+    };
+    // Moved together, and back together with one undo, then again with one redo.
+    QCOMPARE(m_vault->moveAll({u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}, u"Inbox"_s),
+             2);
+    QVERIFY(exists(u"Inbox/Pancakes.md"_s) && exists(u"Inbox/Sourdough.md"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(exists(u"Recipes/Pancakes.md"_s) && exists(u"Recipes/Sourdough.md"_s));
+    QVERIFY(m_vault->redo());
+    QVERIFY(exists(u"Inbox/Pancakes.md"_s) && exists(u"Inbox/Sourdough.md"_s));
+    QVERIFY(m_vault->undo());
+
+    // A notebook and a note in it: the notebook goes, the note with it.
+    QCOMPARE(m_vault->moveAll({u"Recipes"_s, u"Recipes/Pancakes.md"_s}, u"Inbox"_s), 1);
+    QVERIFY(exists(u"Inbox/Recipes/Pancakes.md"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(exists(u"Recipes/Pancakes.md"_s));
+
+    // Tagged together, and untagged with one undo.
+    QCOMPARE(m_vault->tagAll({u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s, u"Recipes"_s},
+                             u"#breakfast"_s, true),
+             2);
+    QString error;
+    QVERIFY(notefile::read(m_root + u"/Recipes/Sourdough.md"_s, &error)->contains(u"breakfast"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(!notefile::read(m_root + u"/Recipes/Sourdough.md"_s, &error)->contains(u"breakfast"_s));
+
+    // Trashed together, and back with one undo.
+    QCOMPARE(m_vault->trashAll({u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}), 2);
+    QVERIFY(!exists(u"Recipes/Pancakes.md"_s) && !exists(u"Recipes/Sourdough.md"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(exists(u"Recipes/Pancakes.md"_s) && exists(u"Recipes/Sourdough.md"_s));
+
+    // Favorites and hiding, likewise.
+    QCOMPARE(m_vault->setFavoriteAll({u"Recipes/Pancakes.md"_s, u"Welcome.md"_s}, true), 2);
+    QVERIFY(m_vault->undo());
+    QVERIFY(!m_vault->favorites().contains(u"Welcome.md"_s));
+    QCOMPARE(m_vault->setHiddenAll({u"Recipes"_s, u"Welcome.md"_s}, true), 2);
+    QVERIFY(m_vault->undo());
+    QVERIFY(!m_vault->hiddenPaths().contains(u"Recipes"_s));
 }
 
 void TestVaultController::suggestsFrontMatterKeysAndValues()

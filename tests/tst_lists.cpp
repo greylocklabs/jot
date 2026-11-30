@@ -51,6 +51,7 @@ private Q_SLOTS:
     void favoritesFromTheNoteMenuShowInTheSidebar();
     void inboxShowsInTheSidebarWhileItHasToDos();
     void foldsTheSidebarsSections();
+    void choosesSeveralNotes();
     void opensNotesInTabsFromTheList();
     void notebookMenuMakesANotebookInside();
     void notebookMenuMakesADataFile();
@@ -710,6 +711,61 @@ void TestLists::foldsTheSidebarsSections()
     QVERIFY(m_settings->foldedSidebar(m_root).isEmpty());
 }
 
+void TestLists::choosesSeveralNotes()
+{
+    const auto rowOf = [this](const QString &path) {
+        return findItem(
+            [&path](QQuickItem *item) {
+                return item->isVisible() && item->property("path").toString() == path;
+            },
+            qobject_cast<QQuickItem *>(m_noteList.get()));
+    };
+    const auto clickWith = [this](QQuickItem *item, Qt::KeyboardModifiers modifiers) {
+        QTest::mouseClick(m_window.get(), Qt::LeftButton, modifiers,
+                          item->mapToScene({item->width() / 2, item->height() / 2}).toPoint());
+        QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
+    };
+    const auto chosen = [this] { return m_noteList->property("chosen").toStringList(); };
+    QTRY_VERIFY(rowOf(u"Recipes/Pancakes.md"_s));
+    clickWith(rowOf(u"Recipes/Pancakes.md"_s), {});
+    QTRY_COMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
+
+    // Ctrl+click chooses another, with the one shown, and opens nothing.
+    clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::ControlModifier);
+    QCOMPARE(chosen(), (QStringList{u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}));
+    QCOMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
+    QCOMPARE(m_vault->tabs().size(), 1);
+    auto *bar = m_noteList->findChild<QQuickItem *>(u"choiceBar"_s);
+    QTRY_VERIFY(bar->isVisible());
+    QVERIFY(rowOf(u"Recipes/Sourdough.md"_s)->property("chosen").toBool());
+    // Ctrl+click again lets it go.
+    clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::ControlModifier);
+    QCOMPARE(chosen(), QStringList{u"Recipes/Pancakes.md"_s});
+    QTRY_VERIFY(!bar->isVisible());
+
+    // Ctrl+A chooses them all, and Escape lets them go.
+    auto *list = findItem([](QQuickItem *item) { return item->inherits("QQuickListView"); },
+                          qobject_cast<QQuickItem *>(m_noteList.get()));
+    list->forceActiveFocus();
+    QTest::keyClick(m_window.get(), Qt::Key_A, Qt::ControlModifier);
+    QCOMPARE(chosen().size(), m_vault->notes()->rowCount());
+    QTest::keyClick(m_window.get(), Qt::Key_Escape);
+    QVERIFY(chosen().isEmpty());
+
+    // The menu on one of them offers what can be done to them all.
+    clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::ControlModifier);
+    QVERIFY(QMetaObject::invokeMethod(
+        m_noteList.get(), "showMenu", Q_ARG(QVariant, u"Recipes/Sourdough.md"_s),
+        Q_ARG(QVariant, QVariant::fromValue(list)), Q_ARG(QVariant, 10), Q_ARG(QVariant, 10)));
+    auto *menu = m_noteList->findChild<QObject *>(u"bulkMenu"_s);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QMetaObject::invokeMethod(menu, "close");
+    // A plain click lets them go and opens the note.
+    clickWith(rowOf(u"Welcome.md"_s), {});
+    QVERIFY(chosen().isEmpty());
+    QTRY_COMPARE(m_vault->current(), u"Welcome.md"_s);
+}
+
 void TestLists::opensNotesInTabsFromTheList()
 {
     const auto rowOf = [this](const QString &path) {
@@ -729,7 +785,7 @@ void TestLists::opensNotesInTabsFromTheList()
     QTRY_COMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
 
     QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
-    clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::LeftButton, Qt::ControlModifier);
+    clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::LeftButton, Qt::AltModifier);
     QTRY_COMPARE(m_vault->tabs(),
                  (QStringList{u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}));
     QCOMPARE(m_vault->current(), u"Recipes/Sourdough.md"_s);
