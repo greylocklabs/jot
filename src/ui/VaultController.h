@@ -422,11 +422,11 @@ public:
     /// What a link in the note shown leads to, for a preview: `{path, title, text}`, where
     /// `text` is the start of the note without its front matter. Empty when it leads to no note.
     Q_INVOKABLE QVariantMap preview(const QString &target) const;
-    /// Ticks or unticks the task on `line` of the note at `path`, in its file or, for the
-    /// note shown, in the editor's text.
     /// Cancels the to-do on `line` of the note at `path`, or opens it again when it is
     /// cancelled, found as setTaskDone() finds it.
     Q_INVOKABLE bool setTaskCancelled(const QString &path, int line, const QString &task = {});
+    /// Ticks or unticks the task on `line` of the note at `path`, in its file or, for the
+    /// note shown, in the editor's text.
     Q_INVOKABLE bool setTaskDone(const QString &path, int line, bool done,
                                  const QString &text = {});
     /// Puts `now` in place of the words of the checkbox on `line` of the note at `path`, which

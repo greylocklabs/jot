@@ -133,6 +133,7 @@ QList<MarkerSuggestion> markerSuggestions(const QString &typed, const QDate &tod
         {u"@every "_s, u"@every …"_s, QObject::tr("Repeats as written: every 2 weeks on monday")},
         {doneMarker(today), u"@done today"_s, QObject::tr("Done today")},
         {doneMarker(today.addDays(-1)), u"@done yesterday"_s, QObject::tr("Done yesterday")},
+        {cancelledMarker(today), u"@cancelled today"_s, QObject::tr("Will not be done")},
         {u"@p1"_s, u"@p1"_s, QObject::tr("Urgent priority")},
         {u"@p2"_s, u"@p2"_s, QObject::tr("High priority")},
         {u"@p3"_s, u"@p3"_s, QObject::tr("Medium priority")},

@@ -453,6 +453,9 @@ void TestNoteScan::readsCancelledToDos()
     // A marker in a code span counts for both, as the scan reads the line as written.
     const QString coded = u"- [ ] Explain `@cancelled 2026-11-29` here\n"_s;
     QCOMPARE(scanNote(coded).tasks.first().cancelled, readingMarkdown(coded).startsWith(u"- ~~"_s));
+    const QString ending = u"- [ ] Document `mark @cancelled 2026-11-29`\n"_s;
+    QCOMPARE(scanNote(ending).tasks.first().cancelled,
+             readingMarkdown(ending).startsWith(u"- ~~"_s));
 }
 
 QTEST_GUILESS_MAIN(TestNoteScan)
