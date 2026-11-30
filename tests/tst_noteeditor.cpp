@@ -5171,6 +5171,15 @@ void TestNoteEditor::runsViCommands()
     // Vi's own help, whatever the case, not the palette's of the same name.
     run(u"Help"_s);
     QCOMPARE(triggered.takeFirst().first().toString(), u"viHelp"_s);
+    // gt and gT go to the next and previous tab, as in vim.
+    QTRY_VERIFY(body->hasActiveFocus());
+    type(u"gt"_s);
+    QTRY_COMPARE(triggered.size(), 1);
+    QCOMPARE(triggered.takeFirst().first().toString(), u"nextTab"_s);
+    type(u"gT"_s);
+    QTRY_COMPARE(triggered.size(), 1);
+    QCOMPARE(triggered.takeFirst().first().toString(), u"previousTab"_s);
+    QCOMPARE(vi->property("mode").toString(), u"normal"_s);
 }
 
 void TestNoteEditor::completesFrontMatter()

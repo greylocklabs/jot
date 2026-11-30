@@ -614,6 +614,9 @@ bool ViEditor::run(const QString &id)
         Q_EMIT foldRequested(id);
     } else if (id == u"noteFind" || id == u"noteNext" || id == u"notePrevious") {
         Q_EMIT findRequested(id);
+    } else if (id == u"noteNextTab" || id == u"notePreviousTab") {
+        if (m_router)
+            Q_EMIT m_router->triggered(id == u"noteNextTab" ? u"nextTab"_s : u"previousTab"_s);
     } else if (id == u"shiftRight" || id == u"shiftLeft" || id == u"shiftSelectionRight" ||
                id == u"shiftSelectionLeft") {
         int start = cursor();

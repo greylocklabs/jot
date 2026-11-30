@@ -12,4 +12,5 @@
 Settings, Keyboard, turns on vi keys in the editor, with a status line under the note. The
 leader key, `,` unless set to `:` or a space, starts Jot's own commands, as the leader then `h`
 for the note's history, and `:` runs any palette command by name, as `:copy-link` or
-`:MoveTicked`. Keyboard shortcuts has a tab for vi's keys too.
+`:MoveTicked`. `gt` and `gT` go to the next and previous tab. Keyboard shortcuts has a tab for
+vi's keys too.
