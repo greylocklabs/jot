@@ -1001,8 +1001,8 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
                 *view == ToDoView::Done ? u"is:done "_s + text : text, now.date(), error);
             if (!query)
                 return std::nullopt;
-            list = searchToDos(*m_index, *query, now.date());
-            list = pickToDos(list, *view, now.date(), tag, priority, inboxPath(*m_vault));
+            list = searchToDosIn(*m_index, *query, *view, now.date(), tag, priority,
+                                 inboxPath(*m_vault));
         } else {
             list = toDos(*m_index, *view, now.date(), tag, priority);
         }

@@ -325,12 +325,10 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
         const std::optional<SearchQuery> parsed = readSearch(text, today);
         if (!parsed)
             return 2;
-        list = searchToDos(m_index, *parsed, today);
-        if (!view.isEmpty() || !tag.isEmpty() || !priority.isEmpty()) {
-            list = pickToDos(list, *shown, today, tagName, wanted, inboxPath(m_vault));
-            if (*shown != ToDoView::Done)
-                sortToDos(list, toDoSort(parsed->sort).value_or(ToDoSort::Due), false);
-        }
+        list = !view.isEmpty() || !tag.isEmpty() || !priority.isEmpty()
+                   ? searchToDosIn(m_index, *parsed, *shown, today, tagName, wanted,
+                                   inboxPath(m_vault))
+                   : searchToDos(m_index, *parsed, today);
     }
     if (json) {
         QJsonArray array;
