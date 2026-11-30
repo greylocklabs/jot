@@ -2377,11 +2377,6 @@ Popup {
                             text: qsTr("Logs")
                             onClicked: Support.openLogs()
                         }
-                        StickerButton {
-                            objectName: "settingsFormat"
-                            text: qsTr("Settings file format")
-                            onClicked: Qt.openUrlExternally(Release.settingsFormat)
-                        }
                     }
                     Text {
                         width: parent.width
@@ -2391,6 +2386,23 @@ Popup {
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.textSm
+                    }
+                }
+
+                // The settings files' format, for those who edit them by hand.
+                Text {
+                    objectName: "settingsFormat"
+                    visible: root.tab === "developer"
+                    text: "<a href=\"%1\">%2</a>".arg(Release.settingsFormat).arg(qsTr(
+                                                                                      "Settings file format"))
+                    textFormat: Text.StyledText
+                    linkColor: Theme.accent
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textSm
+                    onLinkActivated: link => Qt.openUrlExternally(link)
+
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
                     }
                 }
 
