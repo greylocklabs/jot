@@ -373,9 +373,12 @@ std::optional<QString> openedTaskLine(const QString &line)
     const QRegularExpressionMatch m = box.match(line);
     if (!m.hasMatch())
         return std::nullopt;
+    // Only what a marker leaves behind goes; the spaces written stay.
     QString words = withoutMarkers(m.captured(3), {TaskMarker::Done, TaskMarker::Cancelled});
-    while (words.endsWith(u' '))
-        words.chop(1);
+    if (words != m.captured(3)) {
+        while (words.endsWith(u' '))
+            words.chop(1);
+    }
     return m.captured(1) + u' ' + m.captured(2) + words + m.captured(4);
 }
 
