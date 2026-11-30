@@ -812,9 +812,16 @@ void TestLists::showsANoteOpenedFromElsewhere()
     QVERIFY(!m_settings->collapsedNotebooks().contains(u"Ashfall"_s));
     QTRY_VERIFY(entry(u"Places"_s));
     QVERIFY(m_vault->notes()->rowOf(u"Ashfall/Places/The Ferry.md"_s) >= 0);
-    // Looking around afterwards leaves the note open.
+    // Looking around afterwards leaves the note open, even as it is edited.
     m_vault->notes()->setNotebook(u"Recipes"_s);
     QCOMPARE(m_vault->current(), u"Ashfall/Places/The Ferry.md"_s);
+    QCOMPARE(m_vault->notes()->notebook(), u"Recipes"_s);
+    QString error;
+    const QString ferry = m_root + u"/Ashfall/Places/The Ferry.md"_s;
+    const QString was = *notefile::read(ferry, &error);
+    QVERIFY(notefile::write(ferry, was + u"\nOne more line.\n"_s, &error));
+    QTRY_VERIFY(m_vault->currentText().contains(u"One more line."_s));
+    QTest::qWait(200);
     QCOMPARE(m_vault->notes()->notebook(), u"Recipes"_s);
 }
 
