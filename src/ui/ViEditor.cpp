@@ -415,6 +415,7 @@ bool ViEditor::move(const QString &id)
     return true;
 }
 
+// f, F, t and T match either case of their character, so fb also reaches a B.
 bool ViEditor::find(QChar op, QChar kind, QChar target, bool repeat)
 {
     QTextDocument *doc = document();
@@ -425,9 +426,10 @@ bool ViEditor::find(QChar op, QChar kind, QChar target, bool repeat)
     const bool forward = kind == u'f' || kind == u't';
     const bool till = kind == u't' || kind == u'T';
     const int skip = repeat && till ? 2 : 1;
-    const qsizetype found = forward           ? text.indexOf(target, from + skip)
-                            : from - skip < 0 ? -1
-                                              : text.lastIndexOf(target, from - skip);
+    const qsizetype found = forward ? text.indexOf(target, from + skip, Qt::CaseInsensitive)
+                            : from - skip < 0
+                                ? -1
+                                : text.lastIndexOf(target, from - skip, Qt::CaseInsensitive);
     // Not back into what is hidden above the floor, which no key should change unseen.
     if (found < 0 || found < m_floor)
         return true;
@@ -472,12 +474,14 @@ void ViEditor::setMatches(QChar kind, QChar target)
         // Enough to fill any screen; a note full of the character need not light every one.
         constexpr int kMost = 500;
         if (forward) {
-            for (qsizetype at = text.indexOf(target, start); at >= 0 && found.size() < kMost;
-                 at = text.indexOf(target, at + 1))
+            for (qsizetype at = text.indexOf(target, start, Qt::CaseInsensitive);
+                 at >= 0 && found.size() < kMost;
+                 at = text.indexOf(target, at + 1, Qt::CaseInsensitive))
                 found.append(int(at));
         } else if (start >= 0) {
-            for (qsizetype at = text.lastIndexOf(target, start); at >= 0 && found.size() < kMost;
-                 at = at > 0 ? text.lastIndexOf(target, at - 1) : -1)
+            for (qsizetype at = text.lastIndexOf(target, start, Qt::CaseInsensitive);
+                 at >= 0 && found.size() < kMost;
+                 at = at > 0 ? text.lastIndexOf(target, at - 1, Qt::CaseInsensitive) : -1)
                 found.append(int(at));
         }
     }
