@@ -126,6 +126,7 @@ private Q_SLOTS:
     void syncsWithAFolder();
     void syncsWithAGitRepository();
     void resolvesAConflictCopy();
+    void showsToDoWordsAsTheyRead();
     void listsAndReopensDoneToDos();
     void keepsAnUndoStepThatCouldNotBeWritten();
     void addsToDosToTheInbox();
@@ -3054,6 +3055,26 @@ void TestVaultController::listsAndTicksWhatIsLeftToDo()
     m_vault->openAt(u"Ashfall/Characters/Soren.md"_s, 7);
     QCOMPARE(m_vault->current(), u"Ashfall/Characters/Soren.md"_s);
     QCOMPARE(m_vault->currentText().mid(reveal.first().first().toInt(), 9), u"- [x] dec"_s);
+}
+
+void TestVaultController::showsToDoWordsAsTheyRead()
+{
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Inbox/Move.md"_s,
+                            u"- [ ] Move [website](https://website.com) to **AWS**\n"_s, &error));
+    QVERIFY(m_vault->openPath(m_root));
+    TaskModel *tasks = m_vault->tasks();
+    tasks->setView(u"all"_s);
+    int row = -1;
+    for (int i = 0; i < tasks->rowCount(); ++i) {
+        if (tasks->index(i).data(TaskModel::WordingRole).toString().startsWith(u"Move"_s))
+            row = i;
+    }
+    QVERIFY(row >= 0);
+    // Shown as it reads, copied as it is written.
+    QCOMPARE(tasks->index(row).data(TaskModel::TitleRole).toString(), u"Move website to AWS"_s);
+    QCOMPARE(tasks->index(row).data(TaskModel::WordsRole).toString(),
+             u"Move [website](https://website.com) to **AWS**"_s);
 }
 
 void TestVaultController::listsAndReopensDoneToDos()

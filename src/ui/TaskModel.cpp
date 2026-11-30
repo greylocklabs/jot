@@ -170,6 +170,7 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     case CancelledRole: return row.cancelled;
     case PriorityRole: return row.priority;
     case WordingRole: return row.text;
+    case WordsRole: return row.title;
     case GroupRole:
         // A search's are one list, in the order it gives.
         if (searching)
@@ -207,7 +208,8 @@ QHash<int, QByteArray> TaskModel::roleNames() const
     return {{PathRole, "path"},           {TitleRole, "title"},       {NoteRole, "note"},
             {LineRole, "line"},           {DueRole, "due"},           {OverdueRole, "overdue"},
             {RepeatsRole, "repeats"},     {GroupRole, "group"},       {DoneRole, "done"},
-            {CancelledRole, "cancelled"}, {PriorityRole, "priority"}, {WordingRole, "wording"}};
+            {CancelledRole, "cancelled"}, {PriorityRole, "priority"}, {WordingRole, "wording"},
+            {WordsRole, "words"}};
 }
 
 } // namespace jot

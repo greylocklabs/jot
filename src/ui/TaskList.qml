@@ -48,7 +48,7 @@ Rectangle {
         taskMenu.path = row.path
         taskMenu.line = row.line
         taskMenu.wording = row.wording
-        taskMenu.words = row.title
+        taskMenu.words = row.words
         taskMenu.done = row.done
         taskMenu.cancelled = row.cancelled
         taskMenu.priority = row.priority
@@ -304,6 +304,7 @@ Rectangle {
             required property bool cancelled
             required property int priority
             required property string wording
+            required property string words
 
             width: ListView.view.width
             height: Math.max(Theme.listRowHeight, words.implicitHeight + 2 * Theme.space2)
