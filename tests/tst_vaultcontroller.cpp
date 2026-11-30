@@ -2911,6 +2911,12 @@ void TestVaultController::changesSeveralAtOnceAsOneStep()
              qPrintable(tagged));
     QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"baking"_s, false), 1);
     QVERIFY(!notefile::read(m_root + u"/Recipes/Tagged.md"_s, &error)->contains(u"baking"_s));
+    // A tag written with its `#`, quoted, is the same tag.
+    QVERIFY(notefile::write(m_root + u"/Recipes/Tagged.md"_s,
+                            u"---\ntags: [\"#rope\"]\n---\nKnots.\n"_s, &error));
+    QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"rope"_s, true), 0);
+    QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"#rope"_s, false), 1);
+    QVERIFY(!notefile::read(m_root + u"/Recipes/Tagged.md"_s, &error)->contains(u"rope"_s));
 
     // Trashed together, and back with one undo.
     QCOMPARE(m_vault->trashAll({u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}), 2);

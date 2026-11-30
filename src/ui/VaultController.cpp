@@ -2785,8 +2785,12 @@ int VaultController::tagAll(const QStringList &paths, const QString &tag, bool a
                                            written.typeId() == QMetaType::QVariantList
                                        ? written.toStringList()
                                        : written.toString().split(u',', Qt::SkipEmptyParts);
-                for (QString &each : tags)
+                // As the index reads them: `#rope` in front matter is the tag rope.
+                for (QString &each : tags) {
                     each = each.trimmed();
+                    if (each.startsWith(u'#'))
+                        each.remove(0, 1);
+                }
                 const bool has = tags.contains(name, Qt::CaseInsensitive);
                 if (has == add)
                     return std::nullopt;
