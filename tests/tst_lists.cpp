@@ -739,13 +739,14 @@ void TestLists::choosesSeveralNotes()
     QCOMPARE(chosen(), (QStringList{u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}));
     QCOMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
     QCOMPARE(m_vault->tabs().size(), 1);
-    auto *bar = m_noteList->findChild<QQuickItem *>(u"choiceBar"_s);
-    QTRY_VERIFY(bar->isVisible());
+    auto *bar = m_noteList->findChild<QObject *>(u"choiceToast"_s);
+    QTRY_VERIFY(bar->property("visible").toBool());
+    QCOMPARE(bar->property("what").toString(), u"2 notes chosen"_s);
     QVERIFY(rowOf(u"Recipes/Sourdough.md"_s)->property("chosen").toBool());
     // Ctrl+click again lets it go.
     clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::ControlModifier);
     QCOMPARE(chosen(), QStringList{u"Recipes/Pancakes.md"_s});
-    QTRY_VERIFY(!bar->isVisible());
+    QTRY_VERIFY(!bar->property("visible").toBool());
 
     // Ctrl+A chooses them all, and Escape lets them go.
     auto *list = findItem([](QQuickItem *item) { return item->inherits("QQuickListView"); },

@@ -99,6 +99,17 @@
     </message>
 </context>
 <context>
+    <name>ChoiceToast</name>
+    <message>
+        <source>Change...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Let them go</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>CloseButton</name>
     <message>
         <source>Close</source>
@@ -1509,10 +1520,6 @@ Press %1 to make one.</source>
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Title of %1</source>

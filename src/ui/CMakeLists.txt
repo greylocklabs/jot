@@ -84,6 +84,7 @@ qt_add_qml_module(jotui
         AboutDialog.qml
         Backlinks.qml
         CheckBox.qml
+        ChoiceToast.qml
         CloseButton.qml
         AudioPlayer.qml
         ConfirmDialog.qml
