@@ -74,6 +74,10 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"add"_s, u"Add a to-do to the inbox: jot add \"call Soren tomorrow 3pm @minutes\""_s},
     {u"todo"_s, u"Tick, untick, cancel, retitle or remove a to-do, by path:line or its words: "
                 u"jot todo tick \"call Soren\""_s},
+    {u"rm"_s, u"Move a note or a notebook to the vault's trash: jot rm \"Old idea\""_s},
+    {u"trash"_s, u"What the trash holds, or what in it says some words; jot trash restore "
+                 u"<path or words> brings one back"_s},
+    {u"history"_s, u"A note's past versions; with a number, print that one, or --restore it"_s},
     {u"tags"_s, u"Every tag, with how many notes have it"_s},
     {u"sync"_s, u"Sync the vault once with where the app syncs it to"_s},
     {u"check"_s,
@@ -363,6 +367,9 @@ int main(int argc, char *argv[])
         u"dry-run"_s,
         u"With upgrade, downgrade and import: say what would happen, and change nothing."_s);
     addOption(dryRunOption);
+    const QCommandLineOption restoreOption(u"restore"_s,
+                                           u"With history and a version: put that version back."_s);
+    addOption(restoreOption);
 
     // Run by the shell completion scripts with the words typed so far, which
     // are not parsed as options since they are still being typed.
@@ -510,10 +517,10 @@ int main(int argc, char *argv[])
         return runCheck(args.mid(1), parser.isSet(jsonOption));
     }
 
-    static const QStringList kVaultCommands = {u"status"_s, u"ls"_s,    u"search"_s, u"new"_s,
-                                               u"show"_s,   u"open"_s,  u"tasks"_s,  u"todos"_s,
-                                               u"tags"_s,   u"daily"_s, u"rename"_s, u"import"_s,
-                                               u"add"_s,    u"sync"_s,  u"todo"_s};
+    static const QStringList kVaultCommands = {
+        u"status"_s, u"ls"_s,    u"search"_s, u"new"_s,   u"show"_s,   u"open"_s,
+        u"tasks"_s,  u"todos"_s, u"tags"_s,   u"daily"_s, u"rename"_s, u"import"_s,
+        u"add"_s,    u"sync"_s,  u"todo"_s,   u"rm"_s,    u"trash"_s,  u"history"_s};
     if (kVaultCommands.contains(command)) {
         std::optional<OpenVault> open = openVault(parser.value(vaultOption));
         if (!open)
@@ -532,6 +539,21 @@ int main(int argc, char *argv[])
             return commands.show(rest);
         if (command == u"daily")
             return commands.daily(rest, json);
+        if (command == u"rm")
+            return commands.remove(rest, json);
+        if (command == u"trash") {
+            if (args.value(1) == u"restore")
+                return commands.restoreFromTrash(args.mid(2).join(u' '), json);
+            return commands.listTrash(rest, json);
+        }
+        if (command == u"history") {
+            // A version's number comes last: jot history "Mara Vey" 2.
+            bool numbered = false;
+            const int version = args.size() > 2 ? args.last().toInt(&numbered) : 0;
+            const QString name = (numbered ? args.mid(1, args.size() - 2) : args.mid(1)).join(u' ');
+            return commands.history(name, numbered ? version : 0, parser.isSet(restoreOption),
+                                    json);
+        }
         if (command == u"todo")
             return commands.changeTask(args.value(1), args.value(2), args.mid(3).join(u' '), json);
         if (command == u"rename") {

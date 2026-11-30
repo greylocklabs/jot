@@ -3,6 +3,7 @@
 #include "JexBuilder.h"
 #include "JoplinDatabaseBuilder.h"
 #include "jot/Layout.h"
+#include "jot/NoteHistory.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -20,6 +21,8 @@ class TestVaultCommands : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void trashesAndBringsBack();
+    void showsAndRestoresPastVersions();
     void changesToDos();
     void makesDailyNotesAndRenames();
     void init();
@@ -302,6 +305,40 @@ void TestVaultCommands::changesToDos()
         file.close();
         QVERIFY(file.remove());
     }
+}
+
+void TestVaultCommands::trashesAndBringsBack()
+{
+    // Removed, a note goes to the trash, which lists it and brings it back.
+    QCOMPARE(run([](auto &c) { return c.remove(u"Pancakes"_s, false); }), 0);
+    QVERIFY(!QFileInfo::exists(m_vault->absolute(u"Recipes/Pancakes.md"_s)));
+    QCOMPARE(run([](auto &c) { return c.listTrash({}, true); }), 0);
+    QCOMPARE(json().array().first()[u"path"_s].toString(), u"Recipes/Pancakes.md"_s);
+    QCOMPARE(run([](auto &c) { return c.restoreFromTrash(u"Recipes/Pancakes.md"_s, false); }), 0);
+    QVERIFY(QFileInfo::exists(m_vault->absolute(u"Recipes/Pancakes.md"_s)));
+    QCOMPARE(run([](auto &c) { return c.restoreFromTrash(u"nothing like it"_s, false); }), 1);
+    // A notebook too.
+    QCOMPARE(run([](auto &c) { return c.remove(u"Recipes"_s, false); }), 0);
+    QVERIFY(!QFileInfo::exists(m_vault->absolute(u"Recipes"_s)));
+    QCOMPARE(run([](auto &c) { return c.remove(u"Nobody"_s, false); }), 1);
+}
+
+void TestVaultCommands::showsAndRestoresPastVersions()
+{
+    QString error;
+    const NoteHistory history(*m_vault);
+    QVERIFY(history.add(u"Welcome.md"_s, u"Long ago.\n"_s,
+                        QDateTime(QDate(2026, 1, 1), QTime(9, 0)), &error));
+    QCOMPARE(run([](auto &c) { return c.history(u"Welcome"_s, 0, false, true); }), 0);
+    QCOMPARE(json().array().size(), 1);
+    QCOMPARE(run([](auto &c) { return c.history(u"Welcome"_s, 1, false, false); }), 0);
+    QCOMPARE(m_out, u"Long ago.\n"_s);
+    // Put back, what it said is kept as a version first.
+    QCOMPARE(run([](auto &c) { return c.history(u"Welcome"_s, 1, true, false); }), 0);
+    QCOMPARE(notefile::read(m_vault->absolute(u"Welcome.md"_s), &error).value_or(error),
+             u"Long ago.\n"_s);
+    QCOMPARE(history.versions(u"Welcome.md"_s).size(), 2);
+    QCOMPARE(run([](auto &c) { return c.history(u"Welcome"_s, 9, false, false); }), 1);
 }
 
 void TestVaultCommands::showsANoteByTitleAliasOrPath()

@@ -852,6 +852,15 @@ void TestLsp::listsForThePlugin()
              u"Cooking"_s);
     QVERIFY(command(run, u"jot.renameNotebook"_s, {{u"path"_s, u"Nowhere"_s}, {u"name"_s, u"X"_s}})
                 .contains(u"error"_s));
+    // A note deleted from an editor goes to the vault's trash, to come back.
+    QFile gone(m_root + u"/Inbox/Gone.md"_s);
+    QVERIFY(gone.open(QIODevice::WriteOnly));
+    gone.write("Soon gone.\n");
+    gone.close();
+    const QJsonObject trashed = command(run, u"jot.trash"_s, {{u"uri"_s, uri(u"Inbox/Gone.md"_s)}});
+    QVERIFY2(!trashed.value(u"result"_s).toObject().value(u"trash"_s).toString().isEmpty(),
+             QJsonDocument(trashed).toJson().constData());
+    QVERIFY(!gone.exists());
     QVERIFY(titles(u"jot.tags"_s, {{u"tag"_s, u"ashfall"_s}}).contains(u"Pitch"_s));
     QStringList tags;
     for (const QJsonValue &each : command(run, u"jot.tags"_s, {}).value(u"result"_s).toArray())

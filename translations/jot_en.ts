@@ -4801,19 +4801,11 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>jot: a notebook&apos;s name cannot start with .</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>jot: %1 is a data file; rename it in the app</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>jot: could not set the title of %1: %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>jot: no note called %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: no one note or notebook is called exactly %1; give its path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4890,7 +4882,70 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>jot: no one note or notebook is called exactly %1; give its path</source>
+        <source>jot: no note or notebook called %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not move %1 to the trash: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is in the trash; jot trash restore brings it back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The trash is empty.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot trash restore &lt;path or words&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: nothing in the trash says %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: %1 notes in the trash say %2; give its path, as jot trash lists them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not bring %1 back: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 has no past versions yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>jot: %1 has %n past versions</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>jot: could not read that version: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not put that version back: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is back as it was in version %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: a notebook&apos;s name cannot start with .</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: %1 is a data file; rename it in the app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not set the title of %1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6701,14 +6756,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A notebook needs a name without / that does not start with .</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Save %1 first, as renaming the notebook rewrites it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>jot lsp has no command %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6718,6 +6765,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>That is not a note in the vault</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A notebook needs a name without / that does not start with .</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save %1 first, as renaming the notebook rewrites it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
