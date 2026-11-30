@@ -20,6 +20,7 @@ class TestVaultIndex : public QObject
 private Q_SLOTS:
     void init();
     void cleanup();
+    void findsLinksThatFitTwoNotes();
 
     void readsTitlesTagsAndTasks();
     void refreshReadsOnlyWhatChanged();
@@ -264,6 +265,29 @@ void TestVaultIndex::searchReadsTheQueryLanguage()
              (QStringList{u"Errands.md"_s, u"Ashfall/Mara.md"_s, u"Ashfall/Soren.md"_s}));
     QCOMPARE(paths(u"in:Ashfall sort:created"_s),
              (QStringList{u"Ashfall/Soren.md"_s, u"Ashfall/Mara.md"_s}));
+}
+
+void TestVaultIndex::findsLinksThatFitTwoNotes()
+{
+    write(u"Top.md"_s, u"top"_s);
+    write(u"Ashfall/Ideas.md"_s, u"a"_s);
+    write(u"Recipes/Ideas.md"_s, u"b"_s);
+    write(u"Archive/Old/Ideas.md"_s, u"c"_s);
+    write(u"Ashfall/Plan.md"_s, u"plan"_s);
+    open();
+    // Two at the same depth, neither beside the linking note, fit equally well.
+    QCOMPARE(m_index->ambiguousTargets(u"Ideas"_s, u"Top.md"_s),
+             (QStringList{u"Ashfall/Ideas.md"_s, u"Recipes/Ideas.md"_s}));
+    QCOMPARE(m_index->ambiguousTargets(u"Ideas.md#plan"_s, u"Top.md"_s).size(), 2);
+    // One beside it, a path, a name only one note has, or a web address, fit one.
+    QVERIFY(m_index->ambiguousTargets(u"Ideas"_s, u"Ashfall/Plan.md"_s).isEmpty());
+    QVERIFY(m_index->ambiguousTargets(u"Recipes/Ideas.md"_s, u"Top.md"_s).isEmpty());
+    QVERIFY(m_index->ambiguousTargets(u"Plan"_s, u"Top.md"_s).isEmpty());
+    QVERIFY(m_index->ambiguousTargets(u"https://example.org/Ideas"_s, u"Top.md"_s).isEmpty());
+    // A note added since is counted.
+    write(u"Ideas.md"_s, u"root"_s);
+    m_index->update({u"Ideas.md"_s});
+    QVERIFY(m_index->ambiguousTargets(u"Ideas"_s, u"Top.md"_s).isEmpty());
 }
 
 void TestVaultIndex::resolvesLinksTheWayObsidianDoes()

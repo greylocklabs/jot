@@ -30,6 +30,50 @@ Rectangle {
     /// The selection or a section is to be moved to another note, picked by the window.
     signal moveToNoteRequested
 
+    // A link that fits more than one note equally well asks which is meant, and the one chosen
+    // is written into it, so it is plain from then on.
+    Connections {
+        target: Vault
+        function onLinkAmbiguous(target, choices) {
+            whichNote.target = target
+            whichNote.choices = choices
+            whichNote.popup()
+        }
+    }
+
+    /// Writes `path` into every link written as `target` in the note, then opens it.
+    function chooseLinkTarget(target, path) {
+        const to = Vault.linkTargetFor(target, path)
+        if (!body.readOnly && !root.dataFile)
+            styler.retargetLinks(target, to)
+        Vault.follow(to)
+    }
+
+    MenuCard {
+        id: whichNote
+
+        objectName: "whichNote"
+        property string target
+        property var choices: []
+
+        title: qsTr("Which note?")
+        minimumWidth: 240
+
+        MenuEntry {
+            enabled: false
+            text: qsTr("More than one note is called %1").arg(decodeURIComponent(whichNote.target))
+        }
+        Repeater {
+            model: whichNote.choices
+
+            MenuEntry {
+                required property string modelData
+                text: modelData
+                onTriggered: root.chooseLinkTarget(whichNote.target, modelData)
+            }
+        }
+    }
+
     /// What startMove() is moving, `{start, end, text}`, until finishMove() takes it.
     property var pendingMove: null
 

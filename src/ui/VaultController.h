@@ -341,6 +341,12 @@ public:
     /// Follows a link written in the note shown: opens a note, makes the note a link to a
     /// `.md` file names when there is none yet, or opens anything else with the desktop.
     Q_INVOKABLE bool follow(const QString &target);
+    /// The notes a link in the note shown could mean when its name fits more than one equally
+    /// well, as VaultIndex::ambiguousTargets() finds them.
+    Q_INVOKABLE QStringList ambiguousTargets(const QString &target) const;
+    /// What to write in place of `target`, a link in the note shown, so it names `path`, in the
+    /// style it was written in.
+    Q_INVOKABLE QString linkTargetFor(const QString &target, const QString &path) const;
     /// Keeps the clipboard's image as an attachment of the note shown and gives the Markdown
     /// that shows it, or nothing when the clipboard holds no image.
     Q_INVOKABLE QString pasteImage();
@@ -640,6 +646,9 @@ public:
     [[nodiscard]] std::optional<QString> typeOfLink(const QString &target) const;
 
 Q_SIGNALS:
+    /// follow() was asked for a link that fits more than one note equally well, which are
+    /// `choices`, to ask which is meant.
+    void linkAmbiguous(const QString &target, const QStringList &choices);
     void openChanged();
     /// The vault's note types were read again.
     void typesChanged();

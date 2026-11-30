@@ -135,6 +135,10 @@ void MarkdownStyler::setDocument(QQuickTextDocument *document)
             VaultController *vault = VaultController::instance();
             return vault ? vault->attachmentPath(target) : QString();
         });
+        m_highlighter->setAmbiguity([](const QString &target) {
+            VaultController *vault = VaultController::instance();
+            return vault && !vault->ambiguousTargets(target).isEmpty();
+        });
         applyLook();
         m_highlighter->setSourceMode(m_sourceMode);
         m_highlighter->setCursorPosition(m_cursorPosition);
@@ -367,6 +371,40 @@ bool MarkdownStyler::resizeImage(int position, int width)
     const int start = block.position() + int(m.capturedStart(1));
     replace(start, start + int(m.capturedLength(1)), withImageWidth(m.captured(1), width));
     return true;
+}
+
+int MarkdownStyler::retargetLinks(const QString &target, const QString &to)
+{
+    if (!m_document || !m_document->textDocument())
+        return 0;
+    QTextDocument *document = m_document->textDocument();
+    QList<std::pair<int, int>> spans;
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        for (const QRegularExpressionMatch &m :
+             MarkdownHighlighter::inlineLinkPattern().globalMatch(block.text())) {
+            QString written = m.captured(3);
+            int start = int(m.capturedStart(3));
+            int length = int(m.capturedLength(3));
+            if (written.startsWith(u'<')) {
+                written = written.mid(1, written.size() - 2);
+                ++start;
+                length -= 2;
+            }
+            if (written == target)
+                spans.append({block.position() + start, length});
+        }
+    }
+    if (spans.isEmpty())
+        return 0;
+    QTextCursor cursor(document);
+    cursor.beginEditBlock();
+    for (auto it = spans.crbegin(); it != spans.crend(); ++it) {
+        cursor.setPosition(it->first);
+        cursor.setPosition(it->first + it->second, QTextCursor::KeepAnchor);
+        cursor.insertText(to);
+    }
+    cursor.endEditBlock();
+    return int(spans.size());
 }
 
 void MarkdownStyler::findClosingFence()

@@ -165,6 +165,12 @@ const QSet<QString> &MarkdownHighlighter::definedLabels()
     return m_labels;
 }
 
+void MarkdownHighlighter::setAmbiguity(std::function<bool(const QString &target)> ambiguous)
+{
+    m_ambiguous = std::move(ambiguous);
+    rehighlight();
+}
+
 void MarkdownHighlighter::setResolver(Resolver resolver)
 {
     m_resolver = std::move(resolver);
@@ -337,6 +343,11 @@ bool MarkdownHighlighter::calloutLine(const QString &text)
         merge(int(callout->titleStart), int(text.size() - callout->titleStart), title);
     }
     return true;
+}
+
+const QRegularExpression &MarkdownHighlighter::inlineLinkPattern()
+{
+    return linkPattern();
 }
 
 qreal MarkdownHighlighter::calloutIconRoom(int pixelSize)
@@ -1294,11 +1305,21 @@ void MarkdownHighlighter::inlineStyles(const QString &text, int from)
     QTextCharFormat link;
     link.setForeground(m_look.accent);
     link.setFontUnderline(true);
+    // A link whose name fits two notes equally well is underlined in dots, to be made plain.
+    QTextCharFormat ambiguous;
+    ambiguous.setUnderlineStyle(QTextCharFormat::DotLine);
+    ambiguous.setUnderlineColor(m_look.danger);
     for (const QRegularExpressionMatch &m : linkPattern().globalMatch(text, from)) {
         if (!free(m))
             continue;
         mark(int(m.capturedStart()), int(m.capturedStart(2) - m.capturedStart()));
         merge(int(m.capturedStart(2)), int(m.capturedLength(2)), link);
+        if (QString target = m.captured(3); m_ambiguous && !target.isEmpty()) {
+            if (target.startsWith(u'<'))
+                target = target.mid(1, target.size() - 2);
+            if (m_ambiguous(target))
+                merge(int(m.capturedStart(2)), int(m.capturedLength(2)), ambiguous);
+        }
         mark(int(m.capturedEnd(2)), int(m.capturedEnd() - m.capturedEnd(2)));
         take(m);
     }
