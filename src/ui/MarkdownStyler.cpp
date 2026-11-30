@@ -967,7 +967,8 @@ QVariantList MarkdownStyler::images() const
                             {u"width"_s, image->size.width()},
                             {u"height"_s, image->size.height()},
                             {u"audio"_s, image->audio},
-                            {u"video"_s, image->video}});
+                            {u"video"_s, image->video},
+                            {u"resizable"_s, image->resizable}});
         if (const auto *line =
                 dynamic_cast<const MarkdownHighlighter::Inlines *>(block.userData())) {
             for (const MarkdownHighlighter::Math &math : line->math)

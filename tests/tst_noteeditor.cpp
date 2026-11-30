@@ -992,6 +992,7 @@ void TestNoteEditor::sizesPicturesFromTheirAltText()
     body->setProperty("text", u"A picture:\n\n![ferry|120](%1)\n\nend\n"_s.arg(link));
     body->setProperty("cursorPosition", 0);
     QTRY_COMPARE(width(), 120);
+    QVERIFY(styler->property("images").toList().first().toMap().value(u"resizable"_s).toBool());
 
     // Its corner sets the width in the alt text, as one step to undo.
     const int at = int(body->property("text").toString().indexOf(u"!["_s));

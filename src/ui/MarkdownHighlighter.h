@@ -78,6 +78,8 @@ public:
         bool video = false;
         /// A video on the web, drawn as a card until played; `path` is then empty.
         std::optional<WebVideo> web;
+        /// A picture its link embeds, which a size in its alt text can resize, as a diagram is not.
+        bool resizable = false;
     };
 
     /// Front matter's closing line, with whether the line after it was blank when it kept its gap.

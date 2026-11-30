@@ -239,6 +239,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     if (m_cursorHere)
         return false;
     showImage(text, int(m.capturedLength(1)), path, shown);
+    static_cast<Image *>(currentBlockUserData())->resizable = true;
     return true;
 }
 

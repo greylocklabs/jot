@@ -140,6 +140,11 @@ class ThemeController : public QObject
     Q_PROPERTY(int editorWidth READ editorWidth CONSTANT)
     /// The tallest an image shows inline in a note.
     Q_PROPERTY(int imageHeight READ imageHeight CONSTANT)
+    /// The corner handle a picture is resized by, the room around it that takes a press, and
+    /// the narrowest a picture can be dragged to.
+    Q_PROPERTY(int resizeHandle READ resizeHandle CONSTANT)
+    Q_PROPERTY(int resizeHandleSlop READ resizeHandleSlop CONSTANT)
+    Q_PROPERTY(int imageMinWidth READ imageMinWidth CONSTANT)
     /// How far each notebook steps in from the one holding it.
     Q_PROPERTY(int treeIndent READ treeIndent CONSTANT)
     /// A row in a list such as the sidebar's notebooks.
@@ -286,6 +291,9 @@ public:
     int treeIndent() const { return 14; }
     int editorWidth() const { return 760; }
     int imageHeight() const { return 360; }
+    int resizeHandle() const { return 14; }
+    int resizeHandleSlop() const { return 4; }
+    int imageMinWidth() const { return 32; }
     /// The theme as diagrams in notes are drawn, in the note's own font and size.
     [[nodiscard]] DiagramStyle diagramStyle(const QString &family, int pixelSize) const
     {
