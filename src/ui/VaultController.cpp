@@ -1039,6 +1039,19 @@ void VaultController::setFoldedSidebar(const QStringList &sections)
     Q_EMIT foldedSidebarChanged();
 }
 
+QString VaultController::notePathFor(const QString &note) const
+{
+    if (!m_index || note.trimmed().isEmpty())
+        return {};
+    // Read as a link written at the vault's top: a path, then a name, then an alias.
+    const QString target = Vault::escapeLinkPath(note.trimmed());
+    for (const QString &raw : {u'/' + target, target}) {
+        if (const QString path = m_index->resolve(raw, {}); Vault::isListed(path))
+            return path;
+    }
+    return {};
+}
+
 bool VaultController::isDailyNote(const QString &path) const
 {
     if (!m_vault)

@@ -8,6 +8,7 @@
 #include "ToDoReminders.h"
 #include "VaultController.h"
 #include "jot/GitSync.h"
+#include "jot/JotUrl.h"
 
 #include "greylock/Autostart.h"
 #include "greylock/Desktop.h"
@@ -96,6 +97,12 @@ int main(int argc, char *argv[])
         u"Open quick add to add a to-do, in the Jot already running if there is one. Bind a key "
         u"to this in the desktop's settings to add to-dos from anywhere."_s);
     parser.addOption(quickAddOption);
+    parser.addPositionalArgument(
+        u"link"_s,
+        u"A jot:// link: jot://open?vault=<folder>&note=<path or title> opens a note, and "
+        u"jot://capture?title=&url=&text= opens quick add with them, in the Jot already running "
+        u"if there is one."_s,
+        u"[link]"_s);
 #ifdef JOT_LIVE_QML
     QCommandLineOption liveOption(
         u"live-qml"_s,
@@ -125,6 +132,11 @@ int main(int argc, char *argv[])
     QStringList handOver;
     if (parser.isSet(quickAddOption))
         handOver.append(kQuickAdd);
+    // A jot:// link, as the desktop passes one, goes to the Jot already running.
+    for (const QString &argument : parser.positionalArguments()) {
+        if (jot::readJotUrl(argument))
+            handOver.append(argument);
+    }
     if (const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN"); !token.isEmpty())
         handOver.append(kActivationToken + token);
     if (!standalone && !single.claim(handOver))
@@ -268,6 +280,29 @@ int main(int argc, char *argv[])
         if (!command.isEmpty())
             QMetaObject::invokeMethod(root, "run", Q_ARG(QVariant, command));
     };
+    // A jot:// link opens its note, or quick add with what it captures, which nothing is
+    // written from until it is added.
+    const auto followLink = [&](const QString &link, const QString &token) {
+        const std::optional<jot::JotUrl> url = jot::readJotUrl(link);
+        if (!url)
+            return;
+        if (url->kind == jot::JotUrl::Capture) {
+            showWindow({}, token);
+            if (!engine.rootObjects().isEmpty())
+                QMetaObject::invokeMethod(engine.rootObjects().first(), "capture",
+                                          Q_ARG(QVariant, url->captured()));
+            return;
+        }
+        if (!url->vault.isEmpty() &&
+            (!vault.isOpen() || QDir(vault.root()) != QDir(QDir::cleanPath(url->vault))))
+            vault.openPath(QDir::cleanPath(url->vault));
+        if (const QString path = vault.notePathFor(url->note); !path.isEmpty()) {
+            vault.setShowingTasks(false);
+            vault.setShowingTrash(false);
+            vault.setCurrent(path);
+        }
+        showWindow({}, token);
+    };
     QObject::connect(&single, &greylock::SingleInstance::activated, &engine, [&] { showWindow(); });
     // Quick add from anywhere: the desktop's key, or a key bound to jot-gui --quick-add.
     QObject::connect(&single, &greylock::SingleInstance::opened, &engine,
@@ -278,6 +313,11 @@ int main(int argc, char *argv[])
                                  token = uri.mid(kActivationToken.size());
                          }
                          showWindow(uris.contains(kQuickAdd) ? u"quickAdd"_s : QString(), token);
+                         for (const QString &uri : uris) {
+                             if (uri.startsWith(u"jot:"_s) && !uri.startsWith(u"jot:quick-add"_s) &&
+                                 !uri.startsWith(kActivationToken))
+                                 followLink(uri, token);
+                         }
                      });
     QObject::connect(&capture, &jot::QuickCapture::activated, &engine,
                      [&](const QString &token) { showWindow(u"quickAdd"_s, token); });
@@ -288,6 +328,8 @@ int main(int argc, char *argv[])
     }
     if (parser.isSet(quickAddOption))
         QTimer::singleShot(0, &engine, [&] { showWindow(u"quickAdd"_s); });
+    for (const QString &argument : parser.positionalArguments())
+        QTimer::singleShot(0, &engine, [&, argument] { followLink(argument, {}); });
     QObject::connect(&reminders, &jot::ToDoReminders::openRequested, &engine,
                      [&](const QString &path, int line) {
                          vault.setShowingTasks(false);

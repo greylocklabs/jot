@@ -268,6 +268,9 @@ public:
     Q_INVOKABLE QString openDailyNote();
     /// Whether the note at `path` is a daily note, `<daily folder>/YYYY-MM-DD.md`.
     Q_INVOKABLE bool isDailyNote(const QString &path) const;
+    /// The note `note` names, a path from the vault's root or a title, alias or name as a link
+    /// would, or empty when none fits.
+    Q_INVOKABLE QString notePathFor(const QString &note) const;
     /// Opens the daily note before the one shown, or after it with `step` 1, skipping days with
     /// none; false when the note shown is no daily note or there is none that way.
     Q_INVOKABLE bool openNextDailyNote(int step);
