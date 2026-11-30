@@ -245,6 +245,10 @@ Rectangle {
                 row.clicked()
                 root.entered()
                 event.accepted = true
+            } else if (event.key === Qt.Key_Escape && event.modifiers === Qt.NoModifier
+                       && root.chosenNotebooks.length > 0) {
+                root.chosenNotebooks = []
+                event.accepted = true
             }
         }
 
@@ -542,10 +546,13 @@ Rectangle {
                                     && Vault.notes.notebook !== path)
                                 root.chosenNotebooks = [Vault.notes.notebook]
                             root.chooseNotebook(path)
+                            // So Escape lets them go.
+                            notebook.forceActiveFocus()
                             return
                         }
                         if (path !== "" && (pressedWith & Qt.ShiftModifier)) {
                             root.chooseNotebooksTo(path)
+                            notebook.forceActiveFocus()
                             return
                         }
                         root.chosenNotebooks = []

@@ -52,6 +52,7 @@ private Q_SLOTS:
     void inboxShowsInTheSidebarWhileItHasToDos();
     void foldsTheSidebarsSections();
     void choosesSeveralNotes();
+    void escapeLetsChosenNotebooksGo();
     void opensNotesInTabsFromTheList();
     void showsANoteOpenedFromElsewhere();
     void notebookMenuMakesANotebookInside();
@@ -712,6 +713,20 @@ void TestLists::foldsTheSidebarsSections()
     click(notebooks);
     QTRY_VERIFY(row(u"Recipes"_s)->isVisible());
     QVERIFY(m_settings->foldedSidebar(m_root).isEmpty());
+}
+
+void TestLists::escapeLetsChosenNotebooksGo()
+{
+    QQuickItem *ashfall = nullptr;
+    QTRY_VERIFY((ashfall = entry(u"Ashfall"_s)));
+    // Not so soon after the last test's click that the two make a double click.
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
+    click(ashfall, Qt::LeftButton, {});
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
+    click(entry(u"Recipes"_s), Qt::LeftButton, Qt::ControlModifier);
+    QCOMPARE(m_sidebar->property("chosenNotebooks").toStringList().size(), 2);
+    QTest::keyClick(m_window.get(), Qt::Key_Escape);
+    QVERIFY(m_sidebar->property("chosenNotebooks").toStringList().isEmpty());
 }
 
 void TestLists::choosesSeveralNotes()

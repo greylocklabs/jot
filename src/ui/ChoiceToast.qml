@@ -59,9 +59,11 @@ Popup {
             label: qsTr("Change...")
             onClicked: root.actionsRequested(actions)
         }
-        CloseButton {
+        IconButton {
             objectName: "choiceClear"
             anchors.verticalCenter: parent.verticalCenter
+            glyph: "close"
+            danger: false
             Accessible.name: qsTr("Let them go")
             onClicked: root.cleared()
         }
