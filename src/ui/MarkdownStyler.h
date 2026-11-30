@@ -181,7 +181,9 @@ public:
     /// after as `{start, end}`. `action` is bold, italic, strike, code, link, codeblock,
     /// bullet, numbered, task, quote, callout, h1, h2 or h3. In tables and lists, newline, indent
     /// and outdent do what Return, Tab and Shift+Tab do there, and give nothing elsewhere so the
-    /// key does its usual. table inserts a table, or lines up the one at the cursor. linkTarget
+    /// key does its usual. moveUp and moveDown move the block at the cursor, or the selected
+    /// lines, past the one beside it; raiseHeading and lowerHeading change a heading's level.
+    /// table inserts a table, or lines up the one at the cursor. linkTarget
     /// puts the target in `argument`, "target\nwords", in the link being typed, closes it, and
     /// gives it the words when it has none.
     Q_INVOKABLE QVariantMap format(const QString &action, int from, int to,

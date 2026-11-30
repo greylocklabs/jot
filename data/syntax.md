@@ -37,7 +37,9 @@ lets it fold. The format row's flag button makes one.
 - [x] A done to-do
 ```
 
-Return carries a list on, and Return on an empty item ends it.
+Return carries a list on, and Return on an empty item ends it. Alt+Up and Alt+Down move the
+item at the cursor with the items under it, and the same keys move a heading's section, a table's
+row or a paragraph. Shift+Alt+Left and Right raise or lower a heading.
 
 ## Links and embeds
 

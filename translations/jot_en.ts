@@ -5385,6 +5385,22 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Move the list item, section, row or paragraph up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move the list item, section, row or paragraph down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Raise the heading a level</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lower the heading a level</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Next list item, or end the list</source>
         <translation type="unfinished"></translation>
     </message>

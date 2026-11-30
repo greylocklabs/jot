@@ -87,6 +87,7 @@ private Q_SLOTS:
     void drawsCallouts();
     void foldsCallouts();
     void drawsFootnotes();
+    void movesBlocksWithAltArrows();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1235,6 +1236,25 @@ void TestNoteEditor::drawsFootnotes()
     QCOMPARE(doc->findBlock(at).text(), u"Oil."_s);
     QVERIFY(!doc->toPlainText().contains(u"[^rope]:"_s));
     m_settings->setReadMode(false);
+}
+
+void TestNoteEditor::movesBlocksWithAltArrows()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    body->forceActiveFocus();
+    body->setProperty("text", u"## Plan\n\n- milk\n- eggs\n  - six\n"_s);
+    body->setProperty("cursorPosition", int(body->property("text").toString().indexOf(u"eggs")));
+    QTest::keyClick(m_window.get(), Qt::Key_Up, Qt::AltModifier);
+    QTRY_COMPARE(body->property("text").toString(), u"## Plan\n\n- eggs\n  - six\n- milk\n"_s);
+    QCOMPARE(body->property("cursorPosition").toInt(),
+             int(body->property("text").toString().indexOf(u"eggs")));
+    // One step to undo.
+    QVERIFY(QMetaObject::invokeMethod(body, "undo"));
+    QCOMPARE(body->property("text").toString(), u"## Plan\n\n- milk\n- eggs\n  - six\n"_s);
+    body->setProperty("cursorPosition", 3);
+    QTest::keyClick(m_window.get(), Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier);
+    QTRY_VERIFY(body->property("text").toString().startsWith(u"### Plan"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

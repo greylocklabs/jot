@@ -33,9 +33,10 @@ KeyAction act(const QString &id, const QString &label, const QString &scope,
 {
     // The window's actions are shortcuts throughout; in the note, only the formatting ones are,
     // the rest being what a key does there by its nature.
-    static const QStringList kNoteShortcuts{u"sourceMode"_s, u"bold"_s,    u"italic"_s,
-                                            u"strike"_s,     u"code"_s,    u"link"_s,
-                                            u"checkbox"_s,   u"schedule"_s};
+    static const QStringList kNoteShortcuts{u"sourceMode"_s, u"bold"_s,         u"italic"_s,
+                                            u"strike"_s,     u"code"_s,         u"link"_s,
+                                            u"checkbox"_s,   u"schedule"_s,     u"moveUp"_s,
+                                            u"moveDown"_s,   u"raiseHeading"_s, u"lowerHeading"_s};
     const bool editable = scope == u"window" || (scope == u"note" && kNoteShortcuts.contains(id));
     return {id, label, scope, standard, vi, leader, editable};
 }
@@ -187,6 +188,12 @@ QList<KeyAction> KeyRouter::actions()
         act(u"headings"_s, tr("Headings"), note, {u"Ctrl+1"_s, u"Ctrl+2"_s, u"Ctrl+3"_s}),
         act(u"checkbox"_s, tr("Checkbox"), note, {u"Ctrl+Return"_s}),
         act(u"schedule"_s, tr("The to-do's day and repeat"), note, {u"Ctrl+Shift+D"_s}),
+        act(u"moveUp"_s, tr("Move the list item, section, row or paragraph up"), note,
+            {u"Alt+Up"_s}),
+        act(u"moveDown"_s, tr("Move the list item, section, row or paragraph down"), note,
+            {u"Alt+Down"_s}),
+        act(u"raiseHeading"_s, tr("Raise the heading a level"), note, {u"Shift+Alt+Left"_s}),
+        act(u"lowerHeading"_s, tr("Lower the heading a level"), note, {u"Shift+Alt+Right"_s}),
         act(u"listItem"_s, tr("Next list item, or end the list"), note, {u"Return"_s}),
         act(u"lineInItem"_s, tr("New line in a list item"), note, {u"Shift+Return"_s}),
         act(u"nest"_s, tr("Nest list items or indent the selected lines, or the other way"), note,

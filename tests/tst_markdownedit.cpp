@@ -12,6 +12,10 @@ class TestMarkdownEdit : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void movesBlocks_data();
+    void movesBlocks();
+    void movesTableRows();
+    void shiftsHeadings();
     void makesCallouts_data();
     void makesCallouts();
     void wrapsAndUnwraps_data();
@@ -193,6 +197,74 @@ void TestMarkdownEdit::fencesCode()
     QFETCH(QString, after);
     const Marked in = unmark(before);
     QCOMPARE(applied(in.text, codeBlock(in.text, in.from, in.to)), after);
+}
+
+// An empty `after` means there is nowhere to go.
+void TestMarkdownEdit::movesBlocks_data()
+{
+    QTest::addColumn<QString>("before");
+    QTest::addColumn<bool>("up");
+    QTest::addColumn<QString>("after");
+    QTest::newRow("item up, with its children")
+        << u"- a\n- b|\n  - c\n- d"_s << true << u"- b|\n  - c\n- a\n- d"_s;
+    QTest::newRow("item down, past one with children")
+        << u"- a|\n- b\n  - c\n- d"_s << false << u"- b\n  - c\n- a|\n- d"_s;
+    QTest::newRow("item up, past one with children")
+        << u"- a\n  - x\n- b|"_s << true << u"- b|\n- a\n  - x"_s;
+    QTest::newRow("child stays among its siblings") << u"- a\n  - x|\n- b"_s << true << QString();
+    QTest::newRow("first item") << u"Intro\n- a|\n- b"_s << true << QString();
+    QTest::newRow("section down") << u"# A|\nabout a\n\n# B\nabout b\n"_s << false
+                                  << u"# B\nabout b\n\n# A|\nabout a\n"_s;
+    QTest::newRow("section up, with its subsections")
+        << u"## A\na\n## B|\nb\n### B1\nb1\n## C"_s << true
+        << u"## B|\nb\n### B1\nb1\n## A\na\n## C"_s;
+    QTest::newRow("section stays under its parent")
+        << u"# P\n## A|\n# Q\n## B"_s << false << QString();
+    QTest::newRow("paragraph") << u"One\nline.\n\nTwo|.\n"_s << true << u"Two|.\n\nOne\nline.\n"_s;
+    QTest::newRow("paragraph past code with a blank line")
+        << u"Text|\n\n```\na\n\nb\n```"_s << false << u"```\na\n\nb\n```\n\nText|"_s;
+    QTest::newRow("selection") << u"a\n[b\nc]\nd"_s << false << u"a\nd\n[b\nc]"_s;
+    QTest::newRow("not into front matter") << u"---\nk: v\n---\nText|"_s << true << QString();
+}
+
+void TestMarkdownEdit::movesBlocks()
+{
+    QFETCH(QString, before);
+    QFETCH(bool, up);
+    QFETCH(QString, after);
+    const Marked in = unmark(before);
+    const std::optional<Edit> edit = moveBlock(in.text, in.from, in.to, up);
+    if (after.isEmpty()) {
+        QVERIFY(!edit);
+        return;
+    }
+    QVERIFY(edit);
+    QCOMPARE(applied(in.text, *edit), after);
+}
+
+void TestMarkdownEdit::movesTableRows()
+{
+    // Written without the cursor's mark, which a table's pipes would be taken for.
+    const QString table = u"| h |\n|---|\n| 1 |\n| 2 |"_s;
+    const qsizetype two = table.indexOf(u"2");
+    const std::optional<Edit> up = moveBlock(table, two, two, true);
+    QVERIFY(up);
+    QString moved = table;
+    moved.replace(up->start, up->end - up->start, up->text);
+    QCOMPARE(moved, u"| h |\n|---|\n| 2 |\n| 1 |"_s);
+    QCOMPARE(moved.mid(up->selectionStart, 1), u"2"_s);
+    // The first row stays under the header, which stays put.
+    QVERIFY(!moveBlock(table, table.indexOf(u"1"), table.indexOf(u"1"), true));
+    QVERIFY(!moveBlock(table, 2, 2, false));
+}
+
+void TestMarkdownEdit::shiftsHeadings()
+{
+    const QString text = u"## Plan\ntext"_s;
+    QCOMPARE(applied(text, *shiftHeading(text, 5, true)), u"# Pl|an\ntext"_s);
+    QCOMPARE(applied(text, *shiftHeading(text, 5, false)), u"### Pl|an\ntext"_s);
+    QVERIFY(!shiftHeading(u"# Top"_s, 2, true));
+    QVERIFY(!shiftHeading(text, 9, true));
 }
 
 void TestMarkdownEdit::makesCallouts_data()

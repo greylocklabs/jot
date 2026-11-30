@@ -656,6 +656,16 @@ QVariantMap MarkdownStyler::format(const QString &action, int from, int to, cons
         step(codeBlock(working, from, to));
     } else if (action == u"callout") {
         step(callout(working, from, to));
+    } else if (action == u"moveUp" || action == u"moveDown") {
+        const std::optional<Edit> edit = moveBlock(working, from, to, action == u"moveUp");
+        if (!edit)
+            return {};
+        step(*edit);
+    } else if (action == u"raiseHeading" || action == u"lowerHeading") {
+        const std::optional<Edit> edit = shiftHeading(working, from, action == u"raiseHeading");
+        if (!edit)
+            return {};
+        step(*edit);
     } else {
         return {};
     }
