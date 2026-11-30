@@ -546,6 +546,37 @@ void VaultController::closeTab(int index)
     setCurrent(next);
 }
 
+void VaultController::closeOtherTabs(int index)
+{
+    if (index < 0 || index >= m_tabs.size() || m_tabs.size() < 2)
+        return;
+    // Leaving the note shown asks first, as closing its tab does.
+    if (index != m_tabIndex && !readyToLeave([this, index] { closeOtherTabs(index); }))
+        return;
+    const QString kept = m_tabs.at(index);
+    const bool moving = index != m_tabIndex;
+    m_tabs = {kept};
+    m_tabIndex = 0;
+    Q_EMIT tabsChanged();
+    if (moving)
+        setCurrent(kept);
+}
+
+void VaultController::closeTabsAfter(int index)
+{
+    if (index < 0 || index + 1 >= m_tabs.size())
+        return;
+    const bool moving = m_tabIndex > index;
+    if (moving && !readyToLeave([this, index] { closeTabsAfter(index); }))
+        return;
+    m_tabs.resize(index + 1);
+    if (moving)
+        m_tabIndex = index;
+    Q_EMIT tabsChanged();
+    if (moving)
+        setCurrent(m_tabs.at(index));
+}
+
 void VaultController::stepTab(int by)
 {
     if (m_tabs.size() < 2)

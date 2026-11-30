@@ -205,6 +205,10 @@ public:
     Q_INVOKABLE void selectTab(int index);
     /// Closes the tab at `index`. Closing the one shown shows the one after it, or before.
     Q_INVOKABLE void closeTab(int index);
+    /// Closes every tab but the one at `index`, showing it.
+    Q_INVOKABLE void closeOtherTabs(int index);
+    /// Closes the tabs after the one at `index`; it shows when the one shown was among them.
+    Q_INVOKABLE void closeTabsAfter(int index);
     /// Shows the tab `by` places along, round from the last to the first.
     Q_INVOKABLE void stepTab(int by);
     /// Whether leaving the note shown asks first.
