@@ -1294,6 +1294,20 @@ void TestNoteEditor::pastesWebPagesAsMarkdown()
     QTest::keyClick(m_window.get(), Qt::Key_V, Qt::ControlModifier);
     QTRY_COMPARE(body->property("text").toString(),
                  u"See [the site](https://example.org/ferry)."_s);
+    // The right-click menu has both: Paste as Ctrl+V does, and Paste as plain text.
+    const auto trigger = [this](const QString &name) {
+        QObject *item = m_editor->findChild<QObject *>(name);
+        QVERIFY(item);
+        QCOMPARE(item->property("keys").toString().isEmpty(), false);
+        QMetaObject::invokeMethod(item, "triggered");
+    };
+    copy(u"<p>Bring <b>rope</b>.</p>"_s, u"Bring rope."_s);
+    body->setProperty("text", QString());
+    trigger(u"editPaste"_s);
+    QTRY_COMPARE(body->property("text").toString(), u"Bring **rope**."_s);
+    body->setProperty("text", QString());
+    trigger(u"editPastePlain"_s);
+    QTRY_COMPARE(body->property("text").toString(), u"Bring rope."_s);
 }
 
 void TestNoteEditor::movesASectionToAnotherNote()
