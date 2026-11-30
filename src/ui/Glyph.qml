@@ -141,10 +141,56 @@ Item {
                               "flag": flagShape,
                               "person": figureShape,
                               "undo": undoShape,
+                              "broom": broomShape,
                               "people": figureShape,
                               "maximize": frameShape,
                               "restore": frameShape
                           })[root.name] ?? null
+    }
+
+    // A broom: a handle down from the top right to its head, and bristles fanning below.
+    Component {
+        id: broomShape
+
+        Canvas {
+            id: broom
+            antialiasing: true
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                const w = width, h = height, s = root.stroke
+                ctx.strokeStyle = root.color
+                ctx.lineWidth = s
+                ctx.lineCap = "round"
+                ctx.lineJoin = "round"
+                ctx.beginPath()
+                ctx.moveTo(w * 0.82, h * 0.14)
+                ctx.lineTo(w * 0.52, h * 0.46)
+                ctx.stroke()
+                // The head, across the handle's end.
+                ctx.beginPath()
+                ctx.moveTo(w * 0.38, h * 0.4)
+                ctx.lineTo(w * 0.6, h * 0.62)
+                ctx.stroke()
+                // The bristles, fanning down to the left.
+                ctx.beginPath()
+                ctx.moveTo(w * 0.42, h * 0.44)
+                ctx.lineTo(w * 0.16, h * 0.86)
+                ctx.moveTo(w * 0.5, h * 0.52)
+                ctx.lineTo(w * 0.3, h * 0.88)
+                ctx.moveTo(w * 0.56, h * 0.58)
+                ctx.lineTo(w * 0.46, h * 0.88)
+                ctx.stroke()
+            }
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            Connections {
+                target: root
+                function onColorChanged() {
+                    broom.requestPaint()
+                }
+            }
+        }
     }
 
     // Undo: an arrow curling back to the left, as in most apps.

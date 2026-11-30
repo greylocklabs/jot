@@ -62,7 +62,7 @@ jot todos due:..friday NOT tag:home  # those a search finds, as jot search reads
 jot add "call Soren tomorrow 3pm p1 #calls"  # a to-do in the inbox, as you would say it
 jot todo tick "call soren"       # tick, untick, cancel, retitle or rm a to-do, by its words or path:line
 jot tags                         # every tag, and how many notes have it
-jot check                        # links that reach no note or file
+jot check                        # links that reach nothing, and attachments nothing links to
 jot import joplin --dry-run      # what importing the Joplin app on this computer would do
 jot import joplin notes.jex      # or a Joplin export
 jot import todoist --dry-run     # what importing your Todoist tasks would do

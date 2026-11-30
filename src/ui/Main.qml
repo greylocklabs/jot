@@ -256,6 +256,68 @@ ApplicationWindow {
                 }
                 spacing: Theme.space4
 
+                // Attachments no note links to anymore, to clean up. First in the row, so the
+                // buttons after it stay put as it comes and goes.
+                StickerButton {
+                    id: broomButton
+
+                    readonly property var unlinked: Vault.unlinkedAttachments
+                    /// What the list says: each file and the note whose folder holds it, and
+                    /// their size together.
+                    readonly property string summary: {
+                        let total = 0
+                        const lines = []
+                        for (const each of unlinked) {
+                            total += each.size
+                            lines.push(qsTr("%1, in %2").arg(each.path.split("/").pop()).arg(Vault.titleOf(
+                                                                                                 each.note)))
+                        }
+                        return qsTr("%n attachments no note links to", "", unlinked.length) + "\n"
+                                + lines.slice(0, 8).join("\n") + (lines.length > 8 ? "\n" + qsTr(
+                                                                                         "and %n more",
+                                                                                         "", lines.length
+                                                                                         - 8) : "")
+                                + "\n" + qsTr(
+                                    "%1 together. Click to choose what goes to the trash.").arg(
+                                    Vault.sizeText(total))
+                    }
+
+                    objectName: "broomButton"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Vault.isOpen && Vault.writable && unlinked.length > 0
+                    glyph: "broom"
+                    Accessible.name: qsTr("Clean up %n attachments no note links to", "",
+                                          unlinked.length)
+                    tip: summary
+                    onClicked: attachmentCleanup.openList()
+
+                    // How many, in a badge at its corner.
+                    Rectangle {
+                        objectName: "broomCount"
+                        anchors {
+                            top: parent.top
+                            right: parent.right
+                            topMargin: -Theme.space1
+                            rightMargin: -Theme.space1
+                        }
+                        width: Math.max(height, count.implicitWidth + Theme.space2)
+                        height: count.implicitHeight + 2
+                        radius: height / 2
+                        color: Theme.accent
+
+                        Text {
+                            id: count
+
+                            anchors.centerIn: parent
+                            text: broomButton.unlinked.length
+                            color: Theme.accentText
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textXs
+                            font.weight: Theme.weightBold
+                        }
+                    }
+                }
+
                 // Where the notes sync to, as Callie shows it: a round button that syncs now, and
                 // beside it a pill saying how sync stands, which says more when hovered. On a
                 // narrow window the pill keeps only its mark, then goes, and the button's tip
@@ -1485,5 +1547,15 @@ ApplicationWindow {
     ResizeFrame {
         anchors.fill: parent
         z: 1000
+    }
+
+    AttachmentCleanup {
+        id: attachmentCleanup
+        onCleaned: count => cleanedNotice.show(qsTr("Moved %n attachments to the trash", "", count))
+    }
+
+    NoticeToast {
+        id: cleanedNotice
+        objectName: "cleanedNotice"
     }
 }

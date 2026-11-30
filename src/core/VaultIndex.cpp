@@ -8,6 +8,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
@@ -898,6 +899,33 @@ QStringList VaultIndex::sourcesLinkingInto(const QString &folder) const
             sources.append(query.value(0).toString());
     }
     return sources;
+}
+
+QStringList VaultIndex::unlinkedAttachments() const
+{
+    QSet<QString> linked;
+    QSqlQuery query(u"SELECT DISTINCT target FROM links WHERE target IS NOT NULL"_s,
+                    QSqlDatabase::database(m_connection));
+    while (query.next())
+        linked.insert(query.value(0).toString());
+    const VaultIgnore ignore(m_vault);
+    QStringList found;
+    QDirIterator folders(m_vault.root(), QDir::Dirs | QDir::NoDotAndDotDot,
+                         QDirIterator::Subdirectories);
+    while (folders.hasNext()) {
+        const QString folder = m_vault.relative(folders.next());
+        if (!folder.endsWith(u".assets"_s) || folder.startsWith(u'.') || folder.contains(u"/."_s) ||
+            ignore.ignored(folder, true))
+            continue;
+        QDirIterator files(m_vault.absolute(folder), QDir::Files, QDirIterator::Subdirectories);
+        while (files.hasNext()) {
+            const QString file = m_vault.relative(files.next());
+            if (!linked.contains(file) && !file.contains(u"/."_s))
+                found.append(file);
+        }
+    }
+    found.sort();
+    return found;
 }
 
 QList<NoteLink> VaultIndex::unresolved() const

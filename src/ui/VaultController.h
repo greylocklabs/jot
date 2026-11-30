@@ -72,6 +72,10 @@ class VaultController : public QObject
     Q_PROPERTY(QStringList tags READ tags NOTIFY notesChanged)
     /// Each notebook's emoji, by its path, for those that have one.
     Q_PROPERTY(QVariantMap notebookEmoji READ notebookEmoji NOTIFY notesChanged)
+    /// The attachments no note links to, as `{path, note, size}`: the file, the note whose
+    /// folder holds it, and its size in bytes. Looked for a moment after the notes change.
+    Q_PROPERTY(
+        QVariantList unlinkedAttachments READ unlinkedAttachments NOTIFY unlinkedAttachmentsChanged)
     /// The emoji before Tasks and Trash in the sidebar, by view, each empty for none.
     Q_PROPERTY(QVariantMap viewEmoji READ viewEmoji NOTIFY notesChanged)
     /// The favorite notes, in their order.
@@ -630,6 +634,14 @@ public:
     [[nodiscard]] TaskModel *searchTasks() { return &m_searchTasks; }
     /// Leaves the tag's view for another, without going back to what was shown before it.
     Q_INVOKABLE void dropTag();
+    [[nodiscard]] QVariantList unlinkedAttachments() const { return m_unlinked; }
+    /// Moves the attachments at `paths` to the vault's trash, as one step to undo. Gives how
+    /// many went.
+    Q_INVOKABLE int trashAttachments(const QStringList &paths);
+    /// Looks for unlinked attachments again now.
+    Q_INVOKABLE void findUnlinkedAttachments();
+    /// `bytes` as people read a file's size, as "3.1 MB".
+    Q_INVOKABLE static QString sizeText(qint64 bytes);
     /// Shows the open note where it lives: its notebook, unfolded, in the sidebar and its row in
     /// the note list, when the list does not hold it already. Tasks and the trash stay as they are.
     Q_INVOKABLE void revealCurrent();
@@ -746,6 +758,7 @@ Q_SIGNALS:
     void leavingUnsaved();
     void problemChanged();
     void showingTasksChanged();
+    void unlinkedAttachmentsChanged();
     void shownTagChanged();
     void showingTrashChanged();
     void chosenTrashedChanged();
@@ -873,6 +886,8 @@ private:
     /// `.jot/types` and its files, which the vault's watcher leaves out.
     QFileSystemWatcher m_typesWatcher;
     QTimer m_typesTimer;
+    QTimer m_attachmentsTimer;
+    QVariantList m_unlinked;
     QPointer<QThread> m_joplinThread;
     QPointer<QThread> m_todoistThread;
     /// The front matter keys the vault's notes use, most used first; read when first wanted,
@@ -954,6 +969,8 @@ private:
             Rename,
             Move,
             MoveNotebook,
+            /// An attachment to the trash: `path` where it was, `location` where it went.
+            Attachment,
             Group
         };
         Kind kind = Kind::Text;

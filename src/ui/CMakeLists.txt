@@ -83,6 +83,7 @@ qt_add_qml_module(jotui
         Main.qml
         AboutDialog.qml
         Backlinks.qml
+        AttachmentCleanup.qml
         CheckBox.qml
         ChoiceToast.qml
         CloseButton.qml
@@ -90,6 +91,7 @@ qt_add_qml_module(jotui
         ConfirmDialog.qml
         ExportDialog.qml
         NoteTabs.qml
+        NoticeToast.qml
         Outline.qml
         WhyDisabled.qml
         RemoveButton.qml

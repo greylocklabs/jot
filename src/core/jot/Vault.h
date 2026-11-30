@@ -86,6 +86,9 @@ public:
     /// Moves a notebook, with every note and attachment in it, to the trash as trashNote() does
     /// a note. Not the vault itself, nor a hidden folder such as `.jot`.
     bool trashFolder(const QString &path, QString *error, QString *trashedTo = nullptr) const;
+    /// Moves the file or folder at vault path `relative` to `.jot/trash/<stamp>/<relative>`, and
+    /// gives where it went.
+    std::optional<QString> moveToTrash(const QString &relative, const QString &stamp) const;
     /// Renames or moves a note, its `.assets` folder and its history. History that cannot follow
     /// is logged rather than failing the move. Links to it are the index's job.
     bool moveNote(const QString &from, const QString &to, QString *error) const;
@@ -154,10 +157,6 @@ private:
     void collect(const QString &folder, const VaultIgnore &ignore, QList<VaultEntry> &into) const;
 
     QString m_root;
-
-    /// Moves the file or folder at vault path `relative` to `.jot/trash/<stamp>/<relative>`, and
-    /// gives where it went.
-    std::optional<QString> moveToTrash(const QString &relative, const QString &stamp) const;
 };
 
 /// Orders names as people read them: case aside, and "Ch 2" before "Ch 10".
