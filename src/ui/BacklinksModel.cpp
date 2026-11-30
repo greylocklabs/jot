@@ -15,7 +15,7 @@ namespace {
 QString readable(QString line)
 {
     static const QRegularExpression link(uR"(!?\[([^\]]*)\]\([^)]*\))"_s);
-    static const QRegularExpression list(uR"(^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)"_s);
+    static const QRegularExpression list(uR"(^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX-]\]\s+)?)"_s);
     line.replace(list, QString());
     line.replace(link, u"\\1"_s);
     return line.trimmed();

@@ -21,7 +21,7 @@ namespace {
 /// A checkbox line: its mark, then its words.
 const QRegularExpression &checkboxLine()
 {
-    static const QRegularExpression line(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s*(.*?)\s*$)"_s);
+    static const QRegularExpression line(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX-])\]\s*(.*?)\s*$)"_s);
     return line;
 }
 
@@ -123,18 +123,21 @@ const QRegularExpression &tagPattern()
 NoteScan scanNote(QStringView body, int firstLine)
 {
     const QRegularExpression &tag = tagPattern();
-    static const QRegularExpression task(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.*)$)"_s);
+    static const QRegularExpression task(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX-])\]\s+(.*)$)"_s);
 
     NoteScan scan;
     forEachProseLine(body, firstLine, [&](int number, qsizetype, const QString &line) {
         if (const QRegularExpressionMatch m = task.match(line); m.hasMatch()) {
-            // Ticked, or said done in words.
-            const bool done =
-                m.captured(1) != u" " ||
-                std::ranges::any_of(taskMarkers(m.captured(2)), [](const TaskMarker &marker) {
-                    return marker.kind == TaskMarker::Done;
-                });
-            scan.tasks.append({number, done, m.captured(2).trimmed()});
+            // Cancelled, by its box or in words, it is closed but not done; else ticked, or
+            // said done in words.
+            const QList<TaskMarker> markers = taskMarkers(m.captured(2));
+            const auto said = [&markers](TaskMarker::Kind kind) {
+                return std::ranges::any_of(
+                    markers, [kind](const TaskMarker &marker) { return marker.kind == kind; });
+            };
+            const bool cancelled = m.captured(1) == u"-" || said(TaskMarker::Cancelled);
+            const bool done = !cancelled && (m.captured(1) != u" " || said(TaskMarker::Done));
+            scan.tasks.append({number, done, m.captured(2).trimmed(), cancelled});
         }
 
         const QString text = withoutCodeSpans(line);
@@ -266,7 +269,7 @@ namespace {
 const QRegularExpression &listItemPattern()
 {
     static const QRegularExpression item(
-        uR"(^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?(.*)$)"_s);
+        uR"(^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX-]\][ \t]+)?(.*)$)"_s);
     return item;
 }
 
@@ -614,9 +617,15 @@ QString readingMarkdown(QStringView original,
             }
             rest.replace(m.capturedStart(), m.capturedLength(), QString(m.capturedLength(), u' '));
         }
-        // A to-do's markers, said as a reader would: 🔁 weekly, 📅 Nov 2, ✅ Nov 1, 🚩 Urgent.
+        // A to-do's markers, said as a reader would: 🔁 weekly, 📅 Nov 2, ✅ Nov 1, 🚩 Urgent,
+        // 🚫 Nov 29. A cancelled one, which Markdown has no box for, is its words struck through.
         if (const QRegularExpressionMatch box = checkboxLine().match(prose); box.hasMatch()) {
             const qsizetype from = box.capturedStart(2);
+            if (box.captured(1) == u"-" && box.capturedLength(2) > 0) {
+                changes.append(
+                    {box.capturedStart(1) - 1, from - box.capturedStart(1) + 1, u"~~"_s});
+                changes.append({box.capturedEnd(2), 0, u"~~"_s});
+            }
             for (const TaskMarker &marker : taskMarkers(QStringView(rest).sliced(from))) {
                 const qsizetype at = from + marker.start;
                 const qsizetype length = marker.end - marker.start;
@@ -625,6 +634,8 @@ QString readingMarkdown(QStringView original,
                     shown = u"🔁 "_s + line.mid(at + 1, length - 1);
                 else if (marker.kind == TaskMarker::Priority)
                     shown = u"🚩 "_s + priorityName(marker.value.toInt());
+                else if (marker.kind == TaskMarker::Cancelled)
+                    shown = marker.value.isEmpty() ? u"🚫"_s : u"🚫 "_s + readableDay(marker.value);
                 else if (marker.value.isEmpty())
                     shown = u"✅"_s;
                 else
@@ -818,15 +829,42 @@ std::optional<QString> setTaskDone(const QString &note, int line, bool done, con
     QString changed = note;
     if (!done) {
         changed[mark] = u' ';
-        // Open again, it was not done on the day @done says.
+        // Open again, it was not done, or cancelled, on the day its marker says.
         qsizetype end = changed.indexOf(u'\n', mark);
         if (end < 0)
             end = changed.size();
         const QString line = changed.sliced(mark, end - mark);
-        return changed.replace(mark, end - mark, withoutMarkers(line, {TaskMarker::Done}));
+        return changed.replace(mark, end - mark,
+                               withoutMarkers(line, {TaskMarker::Done, TaskMarker::Cancelled}));
     }
     const TickEdit edit = tickedLineAt(note, mark, today);
     return changed.replace(edit.start, edit.end - edit.start, edit.text);
+}
+
+std::optional<TickEdit> cancelledLineAt(QStringView note, qsizetype position, const QDate &today)
+{
+    position = std::clamp<qsizetype>(position, 0, note.size());
+    const qsizetype start = position > 0 ? note.lastIndexOf(u'\n', position - 1) + 1 : 0;
+    qsizetype end = note.indexOf(u'\n', position);
+    if (end < 0)
+        end = note.size();
+    const std::optional<QString> line =
+        cancelledTaskLine(note.sliced(start, end - start).toString(), today);
+    if (!line)
+        return std::nullopt;
+    return TickEdit{start, end, *line};
+}
+
+std::optional<QString> setTaskCancelled(const QString &note, int line, const QString &text,
+                                        const QDate &today)
+{
+    const std::optional<TaskPlace> place = findTask(note, line, text);
+    if (!place)
+        return std::nullopt;
+    const std::optional<TickEdit> edit = cancelledLineAt(note, place->mark, today);
+    if (!edit)
+        return std::nullopt;
+    return QString(note).replace(edit->start, edit->end - edit->start, edit->text);
 }
 
 std::optional<TaskWords> taskWordsAt(QStringView note, qsizetype position)

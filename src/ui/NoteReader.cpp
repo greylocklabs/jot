@@ -306,8 +306,9 @@ void NoteReader::render()
     listBlocks.resize(listBlocks.size() - m_footnoteBlocks.size());
 
     m_tasks.clear();
+    // A cancelled one is drawn as struck words, with no box to tick.
     for (const NoteScan::Task &task : scanNote(parts.body, firstLine).tasks) {
-        if (std::ranges::none_of(cutLines, [&](const auto &lines) {
+        if (!task.cancelled && std::ranges::none_of(cutLines, [&](const auto &lines) {
                 return task.line >= lines.first && task.line < lines.second;
             }))
             m_tasks.append({task.line, task.text});
@@ -401,7 +402,7 @@ void NoteReader::findLines(QStringView body, int firstLine,
     // A line's words as drawn: without its quote, callout, heading, list and checkbox marks,
     // emphasis, brackets and links' addresses.
     static const QRegularExpression lead(
-        uR"(^\s*(?:>\s*)*(?:\[![\w-]+\][-+]?\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?)"_s);
+        uR"(^\s*(?:>\s*)*(?:\[![\w-]+\][-+]?\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX-]\]\s+)?)?)"_s);
     static const QRegularExpression address(uR"(\]\([^)]*\))"_s);
     static const QRegularExpression marks(uR"([*_~`\[\]<>|#]|\$+)"_s);
     const auto plain = [](QString text) { return text.remove(marks).simplified().toLower(); };

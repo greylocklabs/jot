@@ -94,6 +94,7 @@ private Q_SLOTS:
     void focusesOnASection();
     void asksWhichNoteAnAmbiguousLinkMeans();
     void runsSlashCommands();
+    void cancelsToDos();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1556,6 +1557,34 @@ void TestNoteEditor::runsSlashCommands()
     QTRY_COMPARE(offered(), QStringList{u"scene"_s});
     QTest::keyClick(m_window.get(), Qt::Key_Return);
     QTRY_COMPARE(body->property("text").toString(), u"## Beats\nFor Welcome.\n"_s);
+}
+
+void TestNoteEditor::cancelsToDos()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    body->forceActiveFocus();
+    body->setProperty("text", u"- [ ] Go to the fair\n- [ ] Buy rope\n"_s);
+    body->setProperty("cursorPosition", 8);
+    QVariant done;
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "cancelTask", Q_RETURN_ARG(QVariant, done)));
+    QVERIFY(done.toBool());
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    QCOMPARE(body->property("text").toString(),
+             u"- [-] Go to the fair @cancelled %1\n- [ ] Buy rope\n"_s.arg(today));
+    // One step to undo.
+    QVERIFY(QMetaObject::invokeMethod(body, "undo"));
+    QCOMPARE(body->property("text").toString(), u"- [ ] Go to the fair\n- [ ] Buy rope\n"_s);
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "cancelTask", Q_RETURN_ARG(QVariant, done)));
+
+    // Clicking its box opens it again.
+    body->setProperty("cursorPosition", int(body->property("text").toString().indexOf(u"Buy")));
+    QTest::qWait(50);
+    QRectF box;
+    QVERIFY(QMetaObject::invokeMethod(body, "positionToRectangle", Q_RETURN_ARG(QRectF, box),
+                                      Q_ARG(int, 3)));
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, body->mapToScene(box.center()).toPoint());
+    QTRY_COMPARE(body->property("text").toString(), u"- [ ] Go to the fair\n- [ ] Buy rope\n"_s);
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

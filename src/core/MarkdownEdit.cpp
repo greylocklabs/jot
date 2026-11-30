@@ -161,7 +161,7 @@ struct Line
 Line parse(const QString &text)
 {
     static const QRegularExpression parts(
-        uR"(^([ \t]*)(> ?)?((#{1,6})(?: |$)|[-*+] \[[ xX]\] |[-*+] |\d+[.)] )?(.*)$)"_s);
+        uR"(^([ \t]*)(> ?)?((#{1,6})(?: |$)|[-*+] \[[ xX-]\] |[-*+] |\d+[.)] )?(.*)$)"_s);
     const QRegularExpressionMatch match = parts.match(text);
     Line line{match.captured(1), match.captured(2), match.captured(3), match.captured(5)};
     if (!match.captured(4).isEmpty()) {
@@ -1194,7 +1194,7 @@ std::optional<EmojiQuery> markerAt(const QString &text, qsizetype cursor)
     if (at == line || text.at(at - 1) != u'@')
         return std::nullopt;
     --at;
-    static const QRegularExpression box(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[[ xX]\]\s)"_s);
+    static const QRegularExpression box(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[[ xX-]\]\s)"_s);
     const QRegularExpressionMatch m = box.match(text.mid(line, at - line + 1));
     if (!m.hasMatch() || at < line + m.capturedLength() ||
         (at > line && !text.at(at - 1).isSpace()))

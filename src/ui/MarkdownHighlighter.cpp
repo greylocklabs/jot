@@ -77,7 +77,7 @@ const QRegularExpression &urlPattern()
 const QRegularExpression &listPattern()
 {
     static const QRegularExpression list(
-        uR"(^(\s*)([-*+]|\d+[.)])(\s+)(?:(\[)([ xX])(\])(\s|$))?)"_s);
+        uR"(^(\s*)([-*+]|\d+[.)])(\s+)(?:(\[)([ xX-])(\])(\s|$))?)"_s);
     return list;
 }
 

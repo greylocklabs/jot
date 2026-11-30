@@ -17,7 +17,7 @@ namespace {
 const QRegularExpression &itemPattern()
 {
     static const QRegularExpression item(
-        uR"(^([ \t]*)([-*+]|(\d+)([.)]))([ \t]+)(\[([ xX])\][ \t]+)?(.*)$)"_s);
+        uR"(^([ \t]*)([-*+]|(\d+)([.)]))([ \t]+)(\[([ xX-])\][ \t]+)?(.*)$)"_s);
     return item;
 }
 

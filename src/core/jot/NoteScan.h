@@ -29,8 +29,11 @@ struct NoteScan
     struct Task
     {
         int line = 0;
+        /// Ticked, or said done; a cancelled one is not.
         bool done = false;
         QString text;
+        /// Cancelled, with `[-]` or `@cancelled`: closed, but not done.
+        bool cancelled = false;
 
         bool operator==(const Task &) const = default;
     };
@@ -174,6 +177,18 @@ struct TickEdit
 /// The edit that ticks done the checkbox on the line holding `position` in `note`, on `today`,
 /// as completedTaskLine() says: the next one above it when it repeats.
 [[nodiscard]] TickEdit tickedLineAt(QStringView note, qsizetype position, const QDate &today);
+
+/// The edit that cancels the checkbox on the line holding `position` in `note`, on `today`, or
+/// opens it again when it is cancelled, as cancelledTaskLine() says. Nothing when that line is
+/// no checkbox.
+[[nodiscard]] std::optional<TickEdit> cancelledLineAt(QStringView note, qsizetype position,
+                                                      const QDate &today);
+
+/// `note` with the task on `line`, found as setTaskDone() finds it, cancelled on `today`, or
+/// opened again when it is cancelled.
+[[nodiscard]] std::optional<QString> setTaskCancelled(const QString &note, int line,
+                                                      const QString &text,
+                                                      const QDate &today = QDate::currentDate());
 
 /// Where `line` (counted from 1) starts in `text`, or its end for a line past the last.
 [[nodiscard]] qsizetype lineStart(QStringView text, int line);

@@ -24,6 +24,7 @@ private Q_SLOTS:
     void remindsAtTheTimeOrInTheMorning();
     void leavesOutNotesWithTasksOff();
     void searchesToDos();
+    void listsCancelledOnesWithTheDoneOnes();
 
 private:
     QStringList titles(ToDoView view, const QString &tag = {}) const;
@@ -207,6 +208,30 @@ void TestToDos::remindsAtTheTimeOrInTheMorning()
     // Ticking finds a checkbox by its text as written.
     const ToDo call = toDos(*m_index, ToDoView::Today, m_today).last();
     QCOMPARE(call.text, u"Call Soren #calls @due 2026-10-28 14:00 @p1"_s);
+}
+
+void TestToDos::listsCancelledOnesWithTheDoneOnes()
+{
+    QString error;
+    QVERIFY(notefile::write(m_vault->absolute(u"Fair.md"_s),
+                            u"- [-] Skip the fair @cancelled 2026-10-27\n"
+                            u"- [ ] Said so @cancelled 2026-10-25\n- [ ] Still open\n"_s,
+                            &error));
+    m_index->update({u"Fair.md"_s});
+    QStringList open;
+    for (const ToDo &each : gatherToDos(*m_index, false))
+        if (each.path == u"Fair.md"_s)
+            open.append(each.title);
+    QCOMPARE(open, QStringList{u"Still open"_s});
+    QList<ToDo> closed;
+    for (const ToDo &each : gatherToDos(*m_index, true))
+        if (each.path == u"Fair.md"_s)
+            closed.append(each);
+    QCOMPARE(closed.size(), 2);
+    QVERIFY(closed.at(0).cancelled && closed.at(1).cancelled);
+    QVERIFY(!closed.at(0).checked);
+    QCOMPARE(closed.at(0).title, u"Skip the fair"_s);
+    QCOMPARE(closed.at(0).done, u"2026-10-27"_s);
 }
 
 QTEST_GUILESS_MAIN(TestToDos)

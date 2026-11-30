@@ -367,7 +367,8 @@ void VaultIndex::read(const QString &path)
         query.prepare(u"INSERT INTO tasks VALUES (?, ?, ?, ?)"_s);
         query.addBindValue(path);
         query.addBindValue(task.line);
-        query.addBindValue(task.done ? 1 : 0);
+        // 0 open, 1 done, 2 cancelled.
+        query.addBindValue(task.cancelled ? 2 : task.done ? 1 : 0);
         query.addBindValue(task.text);
         exec(query, "task");
     }
@@ -983,8 +984,9 @@ QList<NoteTask> VaultIndex::openTasks() const
         if (isHidden(query.value(0).toString()))
             continue;
         const QString text = query.value(3).toString();
-        tasks.append({query.value(0).toString(), query.value(1).toInt(), query.value(2).toBool(),
-                      text, readTaskLine(text)});
+        tasks.append({query.value(0).toString(), query.value(1).toInt(),
+                      query.value(2).toInt() == 1, text, readTaskLine(text),
+                      query.value(2).toInt() == 2});
     }
     return tasks;
 }
@@ -1002,8 +1004,9 @@ QList<NoteTask> VaultIndex::openTasksIn(const QString &path) const
         return tasks;
     while (query.next()) {
         const QString text = query.value(3).toString();
-        tasks.append({query.value(0).toString(), query.value(1).toInt(), query.value(2).toBool(),
-                      text, readTaskLine(text)});
+        tasks.append({query.value(0).toString(), query.value(1).toInt(),
+                      query.value(2).toInt() == 1, text, readTaskLine(text),
+                      query.value(2).toInt() == 2});
     }
     return tasks;
 }
@@ -1011,15 +1014,16 @@ QList<NoteTask> VaultIndex::openTasksIn(const QString &path) const
 QList<NoteTask> VaultIndex::doneTasks() const
 {
     QSqlQuery query(
-        u"SELECT path, line, done, text FROM tasks WHERE done = 1 ORDER BY path, line"_s,
+        u"SELECT path, line, done, text FROM tasks WHERE done != 0 ORDER BY path, line"_s,
         QSqlDatabase::database(m_connection));
     QList<NoteTask> tasks;
     while (query.next()) {
         if (isHidden(query.value(0).toString()))
             continue;
         const QString text = query.value(3).toString();
-        tasks.append({query.value(0).toString(), query.value(1).toInt(), query.value(2).toBool(),
-                      text, readTaskLine(text)});
+        tasks.append({query.value(0).toString(), query.value(1).toInt(),
+                      query.value(2).toInt() == 1, text, readTaskLine(text),
+                      query.value(2).toInt() == 2});
     }
     return tasks;
 }

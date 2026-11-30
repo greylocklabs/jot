@@ -323,6 +323,8 @@ Rectangle {
     function format(action, argument) {
         if (action === "schedule")
             return schedule()
+        if (action === "cancelTask")
+            return cancelTask()
         if (action === "record")
             return record()
         if (action === "source") {
@@ -339,6 +341,20 @@ Rectangle {
         if (after.start === undefined)
             return false
         body.select(after.start, after.end)
+        return true
+    }
+
+    /// Cancels the to-do at the cursor, or opens it again when it is cancelled, as one step to
+    /// undo.
+    function cancelTask() {
+        if (body.readOnly || root.readShown)
+            return false
+        const edit = Vault.cancelledLineAt(body.text, body.cursorPosition)
+        if (edit.start === undefined)
+            return false
+        const offset = body.cursorPosition - edit.start
+        styler.replace(edit.start, edit.end, edit.text)
+        body.cursorPosition = edit.start + Math.min(offset, edit.text.length)
         return true
     }
 
@@ -3061,6 +3077,20 @@ Rectangle {
                         onTriggered: body.selectAll()
                     }
                     MenuEntry {
+                        objectName: "editCancelTask"
+                        readonly property var edit: editMenu.opened ? Vault.cancelledLineAt(
+                                                                          body.text,
+                                                                          body.cursorPosition) : (
+                                                                          {})
+                        visible: edit.start !== undefined
+                        height: visible ? implicitHeight : 0
+                        text: edit.text !== undefined && edit.text.includes("[-]") ? qsTr(
+                                                                                         "Cancel to-do") :
+                                                                                     qsTr("Open to-do again")
+                        enabled: !body.readOnly
+                        onTriggered: root.cancelTask()
+                    }
+                    MenuEntry {
                         objectName: "editMoveToNote"
                         text: editMenu.picked ? qsTr("Move selection to note...") : qsTr(
                                                     "Move section to note...")
@@ -3126,6 +3156,13 @@ Rectangle {
 
                         if (hit.kind !== "task")
                             return
+                        // A cancelled one's box opens it again.
+                        if (body.getText(hit.position, hit.position + 1) === "-") {
+                            const reopened = Vault.cancelledLineAt(body.text, hit.position)
+                            if (reopened.start !== undefined)
+                                styler.replace(reopened.start, reopened.end, reopened.text)
+                            return
+                        }
                         const done = body.getText(hit.position, hit.position + 1) !== " "
                         if (done) {
                             body.remove(hit.position, hit.position + 1)

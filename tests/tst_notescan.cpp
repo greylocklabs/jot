@@ -13,6 +13,7 @@ class TestNoteScan : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void readsCancelledToDos();
     void findsListItemsToFold();
     void tickingARepeatingTaskWritesTheNext();
     void readsAsMarkdownWithLinks();
@@ -434,6 +435,19 @@ void TestNoteScan::findsListItemsToFold()
         listFolds(u"- draft\n  under it\n"_s, {u"- draft"_s, u"- draft (2)"_s});
     QCOMPARE(beside.size(), 1);
     QCOMPARE(beside.first().key, u"- draft (3)"_s);
+}
+
+void TestNoteScan::readsCancelledToDos()
+{
+    const NoteScan scan =
+        scanNote(u"- [-] Fair\n- [ ] Rope @cancelled 2026-11-29\n- [x] Lamp\n- [ ] Oil\n"_s);
+    QCOMPARE(scan.tasks.size(), 4);
+    QVERIFY(scan.tasks.at(0).cancelled && !scan.tasks.at(0).done);
+    QVERIFY(scan.tasks.at(1).cancelled && !scan.tasks.at(1).done);
+    QVERIFY(!scan.tasks.at(2).cancelled && scan.tasks.at(2).done);
+    QVERIFY(!scan.tasks.at(3).cancelled && !scan.tasks.at(3).done);
+    // Read, a cancelled one is its words struck through, with no box.
+    QCOMPARE(readingMarkdown(u"- [-] Fair @cancelled 2026-11-29\n"_s), u"- ~~Fair 🚫 Nov 29~~\n"_s);
 }
 
 QTEST_GUILESS_MAIN(TestNoteScan)

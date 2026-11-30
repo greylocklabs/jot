@@ -53,6 +53,8 @@ struct NoteTask
     QString text;
     /// What the text says about the to-do: its words, due date and repeats.
     TaskLine parts;
+    /// Cancelled rather than done: listed with the done ones, never as open.
+    bool cancelled = false;
 
     bool operator==(const NoteTask &) const = default;
 };
@@ -91,7 +93,7 @@ class VaultIndex
 {
 public:
     /// Raised whenever what the index stores changes shape; an older index is rebuilt.
-    static constexpr int kSchema = 12;
+    static constexpr int kSchema = 13;
 
     explicit VaultIndex(Vault vault, QString databasePath = {});
     ~VaultIndex();
@@ -169,7 +171,7 @@ public:
     [[nodiscard]] QList<NoteTask> openTasks() const;
     /// The unticked checkboxes of the note at `path`, none when it is hidden.
     [[nodiscard]] QList<NoteTask> openTasksIn(const QString &path) const;
-    /// Ticked checkboxes across the vault, note by note.
+    /// Ticked and cancelled checkboxes across the vault, note by note.
     [[nodiscard]] QList<NoteTask> doneTasks() const;
 
 private:

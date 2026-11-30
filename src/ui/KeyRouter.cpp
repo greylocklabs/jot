@@ -33,10 +33,10 @@ KeyAction act(const QString &id, const QString &label, const QString &scope,
 {
     // The window's actions are shortcuts throughout; in the note, only the formatting ones are,
     // the rest being what a key does there by its nature.
-    static const QStringList kNoteShortcuts{u"sourceMode"_s, u"bold"_s,         u"italic"_s,
-                                            u"strike"_s,     u"code"_s,         u"link"_s,
-                                            u"checkbox"_s,   u"schedule"_s,     u"moveUp"_s,
-                                            u"moveDown"_s,   u"raiseHeading"_s, u"lowerHeading"_s};
+    static const QStringList kNoteShortcuts{
+        u"sourceMode"_s,   u"bold"_s,         u"italic"_s,    u"strike"_s, u"code"_s,
+        u"link"_s,         u"checkbox"_s,     u"schedule"_s,  u"moveUp"_s, u"moveDown"_s,
+        u"raiseHeading"_s, u"lowerHeading"_s, u"cancelTask"_s};
     const bool editable = scope == u"window" || (scope == u"note" && kNoteShortcuts.contains(id));
     return {id, label, scope, standard, vi, leader, editable};
 }
@@ -192,6 +192,7 @@ QList<KeyAction> KeyRouter::actions()
         act(u"headings"_s, tr("Headings"), note, {u"Ctrl+1"_s, u"Ctrl+2"_s, u"Ctrl+3"_s}),
         act(u"checkbox"_s, tr("Checkbox"), note, {u"Ctrl+Return"_s}),
         act(u"schedule"_s, tr("The to-do's day and repeat"), note, {u"Ctrl+Shift+D"_s}),
+        act(u"cancelTask"_s, tr("Cancel the to-do, or open it again"), note, {}),
         act(u"moveUp"_s, tr("Move the list item, section, row or paragraph up"), note,
             {u"Alt+Up"_s}),
         act(u"moveDown"_s, tr("Move the list item, section, row or paragraph down"), note,

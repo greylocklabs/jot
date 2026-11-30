@@ -39,6 +39,8 @@ struct ToDo
     QString done;
     /// Ticked, whether or not when was written.
     bool checked = false;
+    /// Cancelled rather than done; `done` is then the day it was cancelled.
+    bool cancelled = false;
 
     /// The day it is due, invalid when it is not.
     [[nodiscard]] QDate dueDate() const;
