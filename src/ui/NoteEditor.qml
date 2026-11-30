@@ -3165,10 +3165,11 @@ Rectangle {
                                 styler.replace(reopened.start, reopened.end, reopened.text)
                             return
                         }
-                        const done = body.getText(hit.position, hit.position + 1) !== " "
-                        if (done) {
-                            body.remove(hit.position, hit.position + 1)
-                            body.insert(hit.position, " ")
+                        // Unticked, it loses the day it was done.
+                        if (body.getText(hit.position, hit.position + 1) !== " ") {
+                            const opened = Vault.openedLineAt(body.text, hit.position)
+                            if (opened.start !== undefined)
+                                styler.replace(opened.start, opened.end, opened.text)
                             return
                         }
                         // Ticked, the whole line is written again, with the next one above it

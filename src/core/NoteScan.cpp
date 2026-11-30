@@ -845,6 +845,19 @@ std::optional<QString> setTaskDone(const QString &note, int line, bool done, con
     return changed.replace(edit.start, edit.end - edit.start, edit.text);
 }
 
+std::optional<TickEdit> openedLineAt(QStringView note, qsizetype position)
+{
+    position = std::clamp<qsizetype>(position, 0, note.size());
+    const qsizetype start = position > 0 ? note.lastIndexOf(u'\n', position - 1) + 1 : 0;
+    qsizetype end = note.indexOf(u'\n', position);
+    if (end < 0)
+        end = note.size();
+    const std::optional<QString> line = openedTaskLine(note.sliced(start, end - start).toString());
+    if (!line)
+        return std::nullopt;
+    return TickEdit{start, end, *line};
+}
+
 std::optional<TickEdit> cancelledLineAt(QStringView note, qsizetype position, const QDate &today)
 {
     position = std::clamp<qsizetype>(position, 0, note.size());

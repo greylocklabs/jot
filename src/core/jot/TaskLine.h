@@ -104,6 +104,10 @@ struct MarkerSuggestion
 /// repeats and is due, the next one goes above it, unticked and due on its next day after today.
 [[nodiscard]] QString completedTaskLine(const QString &line, const QDate &today);
 
+/// A whole checkbox line, `- [x] …`, open again: its box empty, without the day it was done or
+/// cancelled. Nothing when the line is no checkbox.
+[[nodiscard]] std::optional<QString> openedTaskLine(const QString &line);
+
 /// A whole checkbox line, `- [ ] …`, cancelled on `today`: its box `[-]`, with `@cancelled` and
 /// the day in place of any day it was said done. One cancelled already is opened again, its box
 /// empty and its `@cancelled` gone. Nothing when the line is no checkbox.

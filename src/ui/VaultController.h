@@ -434,6 +434,9 @@ public:
     /// `text`: `{start, end, text}`, the line's stretch and what replaces it, with the next one
     /// above it when it repeats.
     Q_INVOKABLE QVariantMap tickedLineAt(const QString &text, int position) const;
+    /// The edit that opens the to-do on the line holding `position` in `text` again, without
+    /// its done or cancelled day: {start, end, text}, or empty when it is no to-do.
+    Q_INVOKABLE QVariantMap openedLineAt(const QString &text, int position) const;
     /// The edit that cancels the to-do on the line at `position` in `text`, or opens it again
     /// when it is cancelled, as `{start, end, text}`; empty when that line is no to-do.
     Q_INVOKABLE QVariantMap cancelledLineAt(const QString &text, int position) const;
