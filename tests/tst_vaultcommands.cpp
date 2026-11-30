@@ -21,6 +21,7 @@ class TestVaultCommands : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void findsLinksThatReachNothing();
     void trashesAndBringsBack();
     void showsAndRestoresPastVersions();
     void changesToDos();
@@ -305,6 +306,22 @@ void TestVaultCommands::changesToDos()
         file.close();
         QVERIFY(file.remove());
     }
+}
+
+void TestVaultCommands::findsLinksThatReachNothing()
+{
+    QCOMPARE(run([](auto &c) { return c.checkLinks(true); }), 1);
+    const QJsonArray found = json().array();
+    QCOMPARE(found.size(), 1);
+    QCOMPARE(found.first()[u"path"_s].toString(), u"Welcome.md"_s);
+    QCOMPARE(found.first()[u"link"_s].toString(), u"Ideas/Someday.md"_s);
+    // Made, it is found, and nothing is left.
+    QFile made(m_vault->absolute(u"Ideas/Someday.md"_s));
+    QVERIFY(QDir().mkpath(m_vault->absolute(u"Ideas"_s)));
+    QVERIFY(made.open(QIODevice::WriteOnly));
+    made.close();
+    m_index->update({u"Ideas/Someday.md"_s});
+    QCOMPARE(run([](auto &c) { return c.checkLinks(false); }), 0);
 }
 
 void TestVaultCommands::trashesAndBringsBack()

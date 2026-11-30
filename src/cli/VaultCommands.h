@@ -66,6 +66,8 @@ public:
                   const QString &priority = {}, const QString &query = {});
     /// Every tag, with how many notes have it or a tag nested in it.
     int listTags(bool json);
+    /// The links in the vault's notes that reach no note or file; 1 when there are any.
+    int checkLinks(bool json);
     /// Imports the Joplin JEX export at `file` under `notebook`, or says what it would do.
     int importJoplin(const QString &file, const QString &notebook, bool dryRun, bool json);
     /// Imports the Todoist account whose API token is `TODOIST_TOKEN`, or the one kept in the
