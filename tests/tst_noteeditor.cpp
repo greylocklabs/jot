@@ -1394,17 +1394,22 @@ void TestNoteEditor::focusesOnASection()
     QTest::keyClick(m_window.get(), Qt::Key_Backspace);
     QTRY_COMPARE(styler->property("focused").toString(), u"A1"_s);
 
-    // Typing at the end of its last line, or a new line there, keeps the focus.
+    // Typing at the end of its last line, just before where it ends, or a new line there, keeps
+    // the focus.
+    QCOMPARE(styler->property("focus").toMap().value(u"end"_s).toInt(),
+             int(text.indexOf(u"beneath")) + 8);
     body->setProperty("cursorPosition",
-                      int(body->property("text").toString().indexOf(u"under A1")) + 8);
+                      styler->property("focus").toMap().value(u"end"_s).toInt() - 1);
     QTest::keyClick(m_window.get(), Qt::Key_Y);
     QTest::keyClick(m_window.get(), Qt::Key_Return);
     QTest::qWait(100);
     QCOMPARE(styler->property("focused").toString(), u"A1"_s);
     QVERIFY(!shown(u"about B"_s));
-    QTest::keyClick(m_window.get(), Qt::Key_Backspace);
-    QTest::keyClick(m_window.get(), Qt::Key_Backspace);
-    QTRY_VERIFY(body->property("text").toString() == text);
+    // Put back as it was, which a whole new text ends the focus on, and focused again.
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", int(text.indexOf(u"under A1")));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "toggleFocus", Q_RETURN_ARG(QVariant, done)));
+    QTRY_COMPARE(styler->property("focused").toString(), u"A1"_s);
 
     // Going to its end, where the next hidden line starts, ends the focus.
     body->setProperty("cursorPosition", focus.value(u"end"_s).toInt());
