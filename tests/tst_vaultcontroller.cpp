@@ -2858,6 +2858,35 @@ void TestVaultController::changesSeveralAtOnceAsOneStep()
     QVERIFY(exists(u"Inbox/Pancakes.md"_s) && exists(u"Inbox/Sourdough.md"_s));
     QVERIFY(m_vault->undo());
 
+    // One moved again since is left where it is; the rest still come back, and go again.
+    QCOMPARE(m_vault->moveAll({u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}, u"Inbox"_s),
+             2);
+    QVERIFY(QFile::rename(m_root + u"/Inbox/Pancakes.md"_s, m_root + u"/Pancakes.md"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(exists(u"Recipes/Sourdough.md"_s) && exists(u"Pancakes.md"_s));
+    QVERIFY(!m_vault->problem().isEmpty());
+    QVERIFY(m_vault->redo());
+    QVERIFY(exists(u"Inbox/Sourdough.md"_s));
+    QVERIFY(m_vault->undo());
+    QVERIFY(QFile::rename(m_root + u"/Pancakes.md"_s, m_root + u"/Recipes/Pancakes.md"_s));
+
+    // One that cannot go back stays to undo, after the rest went back. Root writes anywhere.
+    if (geteuid() != 0) {
+        QCOMPARE(m_vault->moveAll({u"Recipes/Pancakes.md"_s, u"Welcome.md"_s}, u"Inbox"_s), 2);
+        const QString recipes = m_root + u"/Recipes"_s;
+        QVERIFY(QFile::setPermissions(recipes, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+        QVERIFY(!m_vault->undo());
+        QVERIFY(exists(u"Welcome.md"_s) && exists(u"Inbox/Pancakes.md"_s));
+        QVERIFY(QFile::setPermissions(recipes, QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                                                   QFileDevice::ExeOwner));
+        QVERIFY(m_vault->undo());
+        QVERIFY(exists(u"Recipes/Pancakes.md"_s));
+        QVERIFY(m_vault->redo());
+        QVERIFY(exists(u"Inbox/Pancakes.md"_s) && exists(u"Welcome.md"_s));
+        QVERIFY(m_vault->undo());
+        QVERIFY(exists(u"Recipes/Pancakes.md"_s));
+    }
+
     // A notebook and a note in it: the notebook goes, the note with it.
     QCOMPARE(m_vault->moveAll({u"Recipes"_s, u"Recipes/Pancakes.md"_s}, u"Inbox"_s), 1);
     QVERIFY(exists(u"Inbox/Recipes/Pancakes.md"_s));

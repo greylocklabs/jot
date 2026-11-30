@@ -956,8 +956,11 @@ private:
         QList<Change> parts;
     };
     /// Does `change`, or takes it back, keeping where the note went. `stale` says whether it
-    /// cannot be done any more, as when the note has changed or gone since.
-    bool apply(Change &change, bool back, bool *stale);
+    /// cannot be done any more, as when the note has changed or gone since. A Group that fails
+    /// partway keeps only the parts left to do, and gives those done in `partly`.
+    bool apply(Change &change, bool back, bool *stale, std::optional<Change> *partly = nullptr);
+    /// Undoes (`back`) or redoes the last change, moving it to the other history.
+    bool step(bool back);
     /// Undoes (`back`) or redoes a rename: the note goes from one path to the other, and its
     /// text back to what it was, the title key included.
     bool moveRenamed(Change &change, bool back, bool *stale);
