@@ -764,6 +764,10 @@ void TestLists::choosesSeveralNotes()
         Q_ARG(QVariant, QVariant::fromValue(list)), Q_ARG(QVariant, 10), Q_ARG(QVariant, 10)));
     auto *menu = m_noteList->findChild<QObject *>(u"bulkMenu"_s);
     QTRY_VERIFY(menu->property("opened").toBool());
+    // With none of them a favorite, there is nothing to take out of the favorites.
+    QVERIFY(
+        !m_noteList->findChild<QObject *>(u"bulkRemoveFavorites"_s)->property("enabled").toBool());
+    QVERIFY(m_noteList->findChild<QObject *>(u"bulkAddFavorites"_s)->property("enabled").toBool());
     QMetaObject::invokeMethod(menu, "close");
     // A plain click lets them go and opens the note.
     clickWith(rowOf(u"Welcome.md"_s), {});

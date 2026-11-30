@@ -2936,6 +2936,10 @@ void TestVaultController::changesSeveralAtOnceAsOneStep()
     QVERIFY(notefile::write(m_root + u"/Recipes/Tagged.md"_s,
                             u"---\ntags: [\"#rope\"]\n---\nKnots.\n"_s, &error));
     QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"rope"_s, true), 0);
+    // Only front matter tags of the chosen notes can be taken away, so only they are offered.
+    QCOMPARE(m_vault->removableTags({u"Recipes/Tagged.md"_s, u"Welcome.md"_s}),
+             QStringList{u"rope"_s});
+    QVERIFY(m_vault->removableTags({u"Welcome.md"_s}).isEmpty());
     QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"#rope"_s, false), 1);
     QVERIFY(!notefile::read(m_root + u"/Recipes/Tagged.md"_s, &error)->contains(u"rope"_s));
 

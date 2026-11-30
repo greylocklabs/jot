@@ -2852,6 +2852,37 @@ int VaultController::setFavoriteAll(const QStringList &paths, bool favorite)
     return changed;
 }
 
+QStringList VaultController::removableTags(const QStringList &paths) const
+{
+    if (!m_vault)
+        return {};
+    QStringList found;
+    for (const QString &path : paths) {
+        if (Vault::isDataFile(path))
+            continue;
+        QString error;
+        const std::optional<QString> text = notefile::read(m_vault->absolute(path), &error);
+        if (!text)
+            continue;
+        // Read as tagAll() reads them: `tags`, else `tag`, each without one leading `#`.
+        const QVariantMap meta = readFrontMatter(splitFrontMatter(*text).frontMatter);
+        const QVariant written = meta.value(meta.contains(u"tags"_s) ? u"tags"_s : u"tag"_s);
+        const QStringList tags = written.typeId() == QMetaType::QStringList ||
+                                         written.typeId() == QMetaType::QVariantList
+                                     ? written.toStringList()
+                                     : written.toString().split(u',', Qt::SkipEmptyParts);
+        for (QString tag : tags) {
+            tag = tag.trimmed();
+            if (tag.startsWith(u'#'))
+                tag.remove(0, 1);
+            if (!tag.isEmpty() && !found.contains(tag, Qt::CaseInsensitive))
+                found.append(tag);
+        }
+    }
+    found.sort(Qt::CaseInsensitive);
+    return found;
+}
+
 int VaultController::tagAll(const QStringList &paths, const QString &tag, bool add)
 {
     QString name = tag.trimmed();
