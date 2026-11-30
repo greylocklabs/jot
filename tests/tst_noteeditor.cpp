@@ -1254,6 +1254,9 @@ void TestNoteEditor::drawsFootnotes()
     QTextCursor raised(doc);
     raised.setPosition(int(doc->toPlainText().indexOf(u"rope1"_s)) + 5);
     QCOMPARE(raised.charFormat().foreground().color(), muted);
+    // Raised, it is drawn smaller by Qt alone, not made smaller again on top.
+    QCOMPARE(raised.charFormat().verticalAlignment(), QTextCharFormat::AlignSuperScript);
+    QVERIFY(!raised.charFormat().hasProperty(QTextFormat::FontPixelSize));
     m_settings->setReadMode(false);
 }
 

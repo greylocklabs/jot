@@ -740,8 +740,8 @@ void NoteReader::style()
             QTextCharFormat mark;
             mark.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
             mark.setFontUnderline(false);
+            // Raised, Qt draws it smaller of its own accord.
             mark.setForeground(theme.textMuted());
-            mark.setProperty(QTextFormat::FontPixelSize, int(std::lround(m_pixelSize * 0.75)));
             QTextCursor span(doc);
             span.setPosition(fragment.position());
             span.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
