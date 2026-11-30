@@ -327,6 +327,8 @@ void TestKeyRouter::matchesTheNotesFormattingKeys()
     QCOMPARE(KeyRouter::noteAction(Qt::Key_B, Qt::ControlModifier), QString());
     // A key another action has is said, wherever it works.
     QCOMPARE(KeyRouter::conflict(u"italic"_s, u"Ctrl+J"_s), u"Bold"_s);
+    QCOMPARE(KeyRouter::conflictId(u"italic"_s, u"Ctrl+J"_s), u"bold"_s);
+    QCOMPARE(KeyRouter::keysWithout(u"bold"_s, u"Ctrl+J"_s), QString());
     QCOMPARE(KeyRouter::conflict(u"bold"_s, u"Ctrl+J"_s), QString());
     QCOMPARE(KeyRouter::conflict(u"bold"_s, u"Ctrl+P"_s), u"Go to a note"_s);
     QCOMPARE(KeyRouter::conflict(u"goTo"_s, u"Ctrl+Shift+Q"_s), QString());

@@ -339,6 +339,38 @@ QString KeyRouter::noteAction(int key, int modifiers)
 
 QString KeyRouter::conflict(const QString &id, const QString &sequence)
 {
+    const QString other = conflictId(id, sequence);
+    if (other.isEmpty())
+        return {};
+    for (const KeyAction &action : chosenActions()) {
+        if (action.id == other)
+            return action.label;
+    }
+    return {};
+}
+
+QString KeyRouter::keysWithout(const QString &id, const QString &sequence)
+{
+    const QKeySequence dropped(sequence, QKeySequence::PortableText);
+    QStringList kept;
+    for (const KeyAction &action : chosenActions()) {
+        if (action.id != id)
+            continue;
+        for (const QVariant &standard : action.standard) {
+            for (const QKeySequence &each : sequencesOf(standard)) {
+                // Matched as conflict() matches them, a key alike on any layout.
+                const bool same = each == dropped || (each.count() == 1 && dropped.count() == 1 &&
+                                                      sameKey(each[0], dropped[0]));
+                if (!same)
+                    kept << each.toString(QKeySequence::PortableText);
+            }
+        }
+    }
+    return kept.join(u"; "_s);
+}
+
+QString KeyRouter::conflictId(const QString &id, const QString &sequence)
+{
     const QKeySequence wanted(sequence, QKeySequence::PortableText);
     if (wanted.isEmpty())
         return {};
@@ -350,9 +382,9 @@ QString KeyRouter::conflict(const QString &id, const QString &sequence)
             for (const QKeySequence &each : sequencesOf(standard)) {
                 if (each.count() == wanted.count() && each.count() == 1 &&
                     sameKey(each[0], wanted[0]))
-                    return action.label;
+                    return action.id;
                 if (each == wanted)
-                    return action.label;
+                    return action.id;
             }
         }
     }

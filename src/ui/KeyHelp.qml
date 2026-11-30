@@ -61,12 +61,48 @@ Popup {
         }
         const taken = router.conflict(recording, sequence)
         if (taken !== "") {
+            // One whose keys can change can give this one up; the others keep theirs.
+            const holder = router.conflictId(recording, sequence)
+            const movable = actions.some(action => action.id === holder && action.editable)
+            moving = movable ? {
+                                   "from": holder,
+                                   "to": recording,
+                                   "sequence": sequence
+                               } : null
             message = qsTr("%1 is already %2.").arg(sequence).arg(taken)
             return
         }
         Settings.setKeys(recording, sequence)
         recording = ""
         message = ""
+        moving = null
+    }
+
+    /// The key asked for, taken from the action that had it and given to the one being set.
+    property var moving: null
+
+    function moveKey() {
+        if (!moving)
+            return
+        Settings.setKeys(moving.from, router.keysWithout(moving.from, moving.sequence))
+        Settings.setKeys(moving.to, moving.sequence)
+        moving = null
+        recording = ""
+        message = ""
+    }
+
+    /// What the search box holds: only actions whose names or keys hold it are listed.
+    property string filter
+
+    /// `list` without the rows the search leaves out.
+    function matching(list) {
+        const wanted = filter.trim().toLowerCase()
+        if (wanted === "")
+            return list
+        return list.filter(row => row.label.toLowerCase().includes(wanted) || row.keys.some(key => String(
+                                                                                                       key).toLowerCase(
+                                                                                                       ).includes(
+                                                                                                       wanted)))
     }
 
     /// The palette's commands as vi's `:` runs them, but for those vi has of its own.
@@ -127,6 +163,8 @@ Popup {
     onClosed: {
         recording = ""
         message = ""
+        moving = null
+        filter = ""
     }
 
     Overlay.modal: Scrim {}
@@ -305,6 +343,13 @@ Popup {
                 width: parent.width
                 spacing: Theme.space4
 
+                Field {
+                    objectName: "keySearch"
+                    width: parent.width
+                    placeholderText: qsTr("Search shortcuts")
+                    text: root.filter
+                    onTextEdited: root.filter = text
+                }
                 Text {
                     objectName: "keyMessage"
                     visible: !root.tab.startsWith("vi")
@@ -316,6 +361,12 @@ Popup {
                     color: root.message !== "" ? Theme.danger : Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.textSm
+                }
+                StickerButton {
+                    objectName: "moveKey"
+                    visible: root.moving !== null && !root.tab.startsWith("vi")
+                    text: qsTr("Move it here")
+                    onClicked: root.moveKey()
                 }
                 Table {
                     visible: root.tab === "general"
@@ -456,6 +507,8 @@ Popup {
 
         required property string title
         required property var rows
+        /// The rows the search leaves; with none, the table's title goes too.
+        readonly property var shownRows: root.matching(rows)
 
         width: parent.width
         spacing: Theme.space2
@@ -466,6 +519,7 @@ Popup {
             font.pixelSize: Theme.textSm
         }
         Text {
+            visible: table.shownRows.length > 0
             text: table.title
             color: Theme.textFaint
             font.family: Theme.fontFamily
@@ -478,7 +532,7 @@ Popup {
             rowSpacing: Theme.space2
 
             Repeater {
-                model: table.rows
+                model: table.shownRows
 
                 Row {
                     id: row
