@@ -402,10 +402,13 @@ Rectangle {
     /// The headings folded away in the note shown, as headingKeys() names them.
     property var folded: []
 
-    /// `items`, each with a `position` in the note, without those in a folded section.
+    /// `items`, each with a `position` in the note, without those in a folded section or, while
+    /// one section is focused on, outside it.
     function unfolded(items) {
         styler.folds
-        return items.filter(each => !styler.isFolded(each.position))
+        styler.focus
+        return items.filter(each => !styler.isFolded(each.position) && styler.inFocus(
+                                        each.position))
     }
 
     /// Folds the heading or list item named `key` away, or shows what is under it again, and
@@ -1501,7 +1504,9 @@ Rectangle {
                 onHeightChanged: page.forceLayout()
 
                 width: parent.width - parent.leftPadding - parent.rightPadding
+                // Focused on a section, the note's own properties are put away with the rest.
                 visible: !root.dataFile && !Settings.sourceMode && rows.length > 0
+                         && styler.focus.start === undefined
                 rows: styler.properties
                 readOnly: root.readShown || !Vault.writable
                 onTypePicked: name => {
@@ -2653,6 +2658,8 @@ Rectangle {
                         id: picture
 
                         required property var modelData
+
+                        objectName: "notePicture"
                         /// The width while its corner is dragged, else 0.
                         property real dragWidth: 0
 
@@ -3267,6 +3274,7 @@ Rectangle {
 
             Backlinks {
                 width: parent.width - parent.leftPadding - parent.rightPadding
+                putAway: styler.focus.start !== undefined
             }
         }
     }

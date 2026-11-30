@@ -91,6 +91,7 @@ private Q_SLOTS:
     void movesBlocksWithAltArrows();
     void pastesWebPagesAsMarkdown();
     void movesASectionToAnotherNote();
+    void focusingPutsAwayWhatIsOutside();
     void focusesOnASection();
     void asksWhichNoteAnAmbiguousLinkMeans();
     void runsSlashCommands();
@@ -1385,6 +1386,34 @@ void TestNoteEditor::movesASectionToAnotherNote()
                  .trimmed()
                  .endsWith(u"later on"_s),
              true);
+}
+
+void TestNoteEditor::focusingPutsAwayWhatIsOutside()
+{
+    m_vault->setCurrent(u"Ashfall/Places/The Ferry.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    const auto pictures = [body] {
+        int count = 0;
+        for (QQuickItem *child : body->childItems())
+            count += child->objectName() == u"notePicture"_s && child->isVisible() ? 1 : 0;
+        return count;
+    };
+    QTRY_VERIFY(pictures() > 0);
+    QTRY_VERIFY(find(u"propertiesPanel"_s)->isVisible());
+    // A section of its own at the end, away from the picture.
+    const QString text = body->property("text").toString() + u"\n## Later\nJust words.\n"_s;
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", int(text.indexOf(u"Just words")));
+    QTRY_VERIFY(!styler->property("folds").toList().isEmpty());
+    QVariant done;
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "toggleFocus", Q_RETURN_ARG(QVariant, done)));
+    QVERIFY(done.toBool());
+    // The picture, the properties and what links here go with the rest of the note.
+    QTRY_COMPARE(pictures(), 0);
+    QVERIFY(!find(u"propertiesPanel"_s)->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "toggleFocus", Q_RETURN_ARG(QVariant, done)));
+    QTRY_VERIFY(pictures() > 0);
 }
 
 void TestNoteEditor::focusesOnASection()
