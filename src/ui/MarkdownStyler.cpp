@@ -154,11 +154,15 @@ void MarkdownStyler::setDocument(QQuickTextDocument *document)
         // draws little or none of the new text; it starts that record over once the swap is done.
         redrawAll();
     }
+    // Said at once, or a note with nothing to fold would keep the last note's arrows.
+    const bool hadFolds = !m_folds.isEmpty();
     m_folds.clear();
     m_foldRanges.clear();
     m_typeCheckedHead.clear();
     m_typeProblems.clear();
     Q_EMIT documentChanged();
+    if (hadFolds)
+        Q_EMIT foldsChanged();
     // At once rather than scheduled: the images' places belong to the old text, and asking
     // the new text for them, as the editor would before the update came, reaches past it.
     Q_EMIT imagesChanged();
