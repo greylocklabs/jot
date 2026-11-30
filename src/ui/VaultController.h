@@ -52,6 +52,9 @@ class VaultController : public QObject
     QML_SINGLETON
 
     Q_PROPERTY(bool isOpen READ isOpen NOTIFY openChanged)
+    /// The sidebar's sections folded shut in this vault on this computer: "notebooks", "tags".
+    Q_PROPERTY(QStringList foldedSidebar READ foldedSidebar WRITE setFoldedSidebar NOTIFY
+                   foldedSidebarChanged)
     /// How many characters a note's line holds: the vault's `lineWidth`, else the app's
     /// setting; 0 fills the window.
     Q_PROPERTY(int lineWidth READ lineWidth NOTIFY lineWidthChanged)
@@ -556,6 +559,8 @@ public:
     void setDiscard(VaultTrash::Discard discard) { m_discard = std::move(discard); }
 
     [[nodiscard]] bool isOpen() const { return m_vault != nullptr; }
+    [[nodiscard]] QStringList foldedSidebar() const;
+    void setFoldedSidebar(const QStringList &sections);
     [[nodiscard]] QString root() const;
     [[nodiscard]] QUrl rootUrl() const { return isOpen() ? QUrl::fromLocalFile(root()) : QUrl(); }
     [[nodiscard]] static QVariantList dataKinds();
@@ -666,6 +671,7 @@ public:
     [[nodiscard]] std::optional<QString> typeOfLink(const QString &target) const;
 
 Q_SIGNALS:
+    void foldedSidebarChanged();
     /// follow() was asked for a link that fits more than one note equally well, which are
     /// `choices`, to ask which is meant.
     void linkAmbiguous(const QString &target, const QStringList &choices);

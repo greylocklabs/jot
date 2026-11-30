@@ -239,6 +239,9 @@ public:
     void setLastSeenVersion(const QString &version);
     /// Where the vault at `vaultRoot` syncs to from this computer, as `kind:where`, such as
     /// `folder:/mnt/nas/Notes`; empty when it does not sync.
+    /// The sidebar's sections folded shut in the vault at `vaultRoot`: notebooks, tags or both.
+    [[nodiscard]] QStringList foldedSidebar(const QString &vaultRoot) const;
+    void setFoldedSidebar(const QString &vaultRoot, const QStringList &sections);
     [[nodiscard]] QString syncRemote(const QString &vaultRoot) const;
     /// How many vaults sync with `remote`.
     [[nodiscard]] int syncRemoteUses(const QString &remote) const;

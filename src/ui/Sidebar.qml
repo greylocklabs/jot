@@ -93,16 +93,55 @@ Rectangle {
         id: shortcuts
     }
 
-    component Heading: Text {
-        leftPadding: Theme.space5
+    // A section's heading, which folds its rows away on a click, as a notebook with children
+    // does; each vault remembers which are folded on this computer.
+    component Heading: AbstractButton {
+        id: heading
+
+        /// What remembers it folded: "notebooks" or "tags".
+        required property string section
+        readonly property bool folded: Vault.foldedSidebar.includes(section)
+
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: implicitContentHeight + topPadding + bottomPadding
+        leftPadding: Theme.space4
         topPadding: Theme.space5
         bottomPadding: Theme.space2
-        color: Theme.textFaint
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.textXs
-        font.weight: Theme.weightBold
-        font.capitalization: Font.AllUppercase
-        font.letterSpacing: 0.6
+        hoverEnabled: true
+        focusPolicy: Qt.NoFocus
+        Accessible.name: text
+        Accessible.checkable: true
+        Accessible.checked: !folded
+        onClicked: Vault.foldedSidebar = folded ? Vault.foldedSidebar.filter(each => each
+                                                                                     !== section) :
+                                                  Vault.foldedSidebar.concat([section])
+
+        HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+        }
+        background: null
+        contentItem: Row {
+            spacing: Theme.space1
+
+            Glyph {
+                anchors.verticalCenter: parent.verticalCenter
+                name: heading.folded ? "chevron-right" : "chevron-down"
+                color: heading.hovered ? Theme.textMuted : Theme.textFaint
+                stroke: Theme.smallGlyphStroke
+                implicitWidth: Theme.smallGlyphSize
+                implicitHeight: Theme.smallGlyphSize
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: heading.text
+                color: heading.hovered ? Theme.textMuted : Theme.textFaint
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textXs
+                font.weight: Theme.weightBold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 0.6
+            }
+        }
     }
 
     /// A row's emoji and name, the emoji drawn on its own at Theme.emojiSize.
@@ -379,6 +418,9 @@ Rectangle {
 
                 Heading {
                     id: notebooksHeading
+
+                    objectName: "notebooksHeading"
+                    section: "notebooks"
                     text: qsTr("Notebooks")
                 }
                 AbstractButton {
@@ -448,6 +490,7 @@ Rectangle {
                                                      === path
 
                     width: root.width
+                    visible: !notebooksHeading.folded
                     label: name
                     selected: !Vault.showingTasks && !Vault.showingTrash && Vault.shownTag === ""
                               && Vault.notes.tag === "" && !Vault.notes.favorites
@@ -640,7 +683,11 @@ Rectangle {
             }
 
             Heading {
+                id: tagsHeading
+
+                objectName: "tagsHeading"
                 visible: Vault.tagTree.count > 0
+                section: "tags"
                 text: qsTr("Tags")
             }
 
@@ -659,6 +706,7 @@ Rectangle {
                     required property int count
 
                     width: root.width
+                    visible: !tagsHeading.folded
                     label: "#" + tag
                     // In Tasks, a tag narrows the to-dos; elsewhere it lists its notes.
                     // A tag shows its notes and to-dos together; again, it goes back.
