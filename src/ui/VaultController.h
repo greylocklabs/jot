@@ -52,6 +52,9 @@ class VaultController : public QObject
     QML_SINGLETON
 
     Q_PROPERTY(bool isOpen READ isOpen NOTIFY openChanged)
+    /// How many characters a note's line holds: the vault's `lineWidth`, else the app's
+    /// setting; 0 fills the window.
+    Q_PROPERTY(int lineWidth READ lineWidth NOTIFY lineWidthChanged)
     Q_PROPERTY(QString root READ root NOTIFY openChanged)
     /// The same folder, for a folder dialog to start in.
     Q_PROPERTY(QUrl rootUrl READ rootUrl NOTIFY openChanged)
@@ -218,6 +221,7 @@ public:
     /// Sets `key` in the vault's `.jot/vault.yaml` to `value`, a string, list, bool or number, or
     /// takes it out when `value` is empty or null. Whether it could be written.
     Q_INVOKABLE bool setVaultSetting(const QString &key, const QVariant &value);
+    [[nodiscard]] int lineWidth() const;
     /// The vault's own ignore patterns, as `ignore:` in `.jot/vault.yaml` lists them.
     Q_INVOKABLE QStringList ignorePatterns() const;
     /// Whether the vault leaves out what its `.gitignore` files ignore.
@@ -663,6 +667,7 @@ Q_SIGNALS:
     /// characters: line breaks as one, without a byte order mark.
     void revealPosition(int position);
     void joplinImportChanged();
+    void lineWidthChanged();
     void noteSortChanged();
     /// A startJoplinImport() finished, with the map importJoplin() gives.
     void joplinImportFinished(const QVariantMap &summary);

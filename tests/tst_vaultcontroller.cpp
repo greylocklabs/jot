@@ -45,6 +45,7 @@ private Q_SLOTS:
     void readsTheVaultsTypes();
     void takesTheTypesASyncedVaultHas();
     void setsANotesType();
+    void takesTheVaultsLineWidth();
     void makesNotesAndTypes();
     void leavesTheTypesOfAVaultItOnlyReads();
     void saysWhichNotesARenameCouldNotChange();
@@ -611,6 +612,26 @@ void TestVaultController::aSaveMovesARowAsAFullReloadWould()
     m_vault->saveNow();
     QTRY_VERIFY(changed.count() > 0);
     QCOMPARE(paths(notes), twins);
+}
+
+void TestVaultController::takesTheVaultsLineWidth()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    QSignalSpy changed(m_vault.get(), &VaultController::lineWidthChanged);
+    // The app's setting, until the vault says otherwise for everyone who opens it.
+    QCOMPARE(m_vault->lineWidth(), 120);
+    m_settings->setLineWidth(80);
+    QCOMPARE(m_vault->lineWidth(), 80);
+    QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, 100));
+    QCOMPARE(m_vault->lineWidth(), 100);
+    QCOMPARE(m_vault->vaultSetting(u"lineWidth"_s), u"100"_s);
+    QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, u"fill"_s));
+    QCOMPARE(m_vault->lineWidth(), 0);
+    QVERIFY(changed.size() >= 3);
+    // Taken out, the app's setting is back.
+    QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, QString()));
+    QCOMPARE(m_vault->lineWidth(), 80);
+    m_settings->setLineWidth(120);
 }
 
 void TestVaultController::setsANotesType()

@@ -155,6 +155,7 @@ private Q_SLOTS:
     void savesByHandFromTheBar();
     void showsTheClosingFenceWithRoomBelow();
     void hidesTheBlankLineAfterFrontMatter();
+    void fitsTheLineWidthInEachMode();
     void suggestsOnlyWhileTypingInVi();
     void undoesTitleEdits();
     void showsWhereViIsAlongTheFoot();
@@ -4639,6 +4640,38 @@ void TestNoteEditor::suggestsOnlyWhileTypingInVi()
     QTRY_COMPARE(vi->property("mode").toString(), u"insert"_s);
     QTest::qWait(50);
     QVERIFY(popup->property("items").toList().isEmpty());
+}
+
+void TestNoteEditor::fitsTheLineWidthInEachMode()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    auto *editor = qobject_cast<QQuickItem *>(m_editor.get());
+    editor->setWidth(2400);
+    QQuickItem *body = find(u"body"_s);
+    const QFont mono(m_editor->property("monoFamily").toString());
+    QFont sized = mono;
+    sized.setPixelSize(m_editor->property("noteSize").toInt());
+    const qreal character = QFontMetricsF(sized).horizontalAdvance(u'0');
+    const auto width = [body] { return body->width(); };
+
+    // Source holds exactly the line width in characters; Styled holds an ordinary line, narrower.
+    m_settings->setSourceMode(true);
+    QTRY_VERIFY2(qAbs(width() - std::ceil(120 * character)) <= 1,
+                 qPrintable(QString::number(width())));
+    m_settings->setSourceMode(false);
+    QTRY_VERIFY(width() < 120 * character - 50);
+    const qreal styled = width();
+    // The vault's own width wins, and none fills the window.
+    QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, 80));
+    QTRY_VERIFY(width() < styled - 100);
+    QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, u"fill"_s));
+    QTRY_VERIFY(width() > 2000);
+    QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, QString()));
+    QTRY_COMPARE(width(), styled);
+    // A narrow window caps it, so lines wrap there as before.
+    editor->setWidth(500);
+    QTRY_VERIFY(width() < 500);
+    editor->setWidth(900);
 }
 
 void TestNoteEditor::hidesTheBlankLineAfterFrontMatter()

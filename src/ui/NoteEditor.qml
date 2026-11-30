@@ -431,6 +431,33 @@ Rectangle {
     readonly property int noteSize: Math.round((dataFile ? Theme.textBase : Theme.textLg) * Settings.noteZoom
                                                / 100)
 
+    /// How wide the note's text runs, for the line width the vault or the app asks for, in the
+    /// note's own font: exactly so many characters in Source mode, and in Styled and Read so many
+    /// of an average line of prose, with a little to spare. Lines fill the window for none.
+    readonly property real columnWidth: {
+        const characters = Vault.lineWidth
+        if (characters <= 0)
+            return 100000
+        if (Settings.sourceMode && !Settings.readMode)
+            return Math.ceil(characters * monoMetrics.advanceWidth("0"))
+        return Math.ceil(characters * proseMetrics.advanceWidth(proseSample) / proseSample.length
+                         * 1.04)
+    }
+    readonly property string proseSample:
+        "Spent the morning on the schedule for the spring concert, "
+        + "which pushes the run-through into March; ask by Friday."
+
+    FontMetrics {
+        id: proseMetrics
+        font.family: root.noteFamily
+        font.pixelSize: root.noteSize
+    }
+    FontMetrics {
+        id: monoMetrics
+        font.family: root.monoFamily
+        font.pixelSize: root.noteSize
+    }
+
     readonly property bool tableShown: dataFile && (Settings.readMode || !Settings.sourceMode) &&
                                        !keptAsText && tableModel.table
     /// A data file, such as JSON or CSV, is edited as plain text, without Markdown's styling.
@@ -919,7 +946,8 @@ Rectangle {
                                                && flick.width >= 640 ? 260 : 0
 
             width: root.dataFile ? flick.width : Math.min(flick.width - marginRoom,
-                                                          Theme.editorWidth + 2 * Theme.space7)
+                                                          root.columnWidth + leftPadding
+                                                          + rightPadding)
             x: Math.max(0, Math.min((flick.width - width) / 2, flick.width - width - marginRoom))
             padding: Theme.space7
             // Line numbers sit in the margin on the left, which is never too narrow for them.
