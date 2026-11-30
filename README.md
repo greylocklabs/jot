@@ -14,7 +14,8 @@ changes. Sync with Dropbox and Google Drive is coming. It is built for everyday 
 for writers and worldbuilders next.
 
 Jot is at the very start. [jotwriter.org](https://jotwriter.org/) shows what it does so
-far, and [docs/ROADMAP.md](docs/ROADMAP.md) has the plan.
+far, [docs/](docs/README.md) has a short page on each part of it, and
+[docs/ROADMAP.md](docs/ROADMAP.md) has the plan.
 
 ## Installation
 
