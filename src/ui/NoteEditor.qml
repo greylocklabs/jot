@@ -2156,7 +2156,8 @@ Rectangle {
                     inset: gutter.visible ? gutter.width + Theme.space4 + Theme.space2 :
                                             Theme.space2
 
-                    clearance: gutter.visible ? gutter.width + Theme.space4 + 2 : 2
+                    clearance: gutter.visible ? gutter.width + Theme.space4 + Theme.space1 :
+                                                Theme.space1
                     room: page.x + page.leftPadding
 
                     onToggled: (key, fold) => root.setFold(key, fold)
