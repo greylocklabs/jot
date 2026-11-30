@@ -146,3 +146,27 @@ Beyond formatting:
   `make screenshots` renders the app and the gallery in every built-in theme, as CI does.
 - Keep text and layout arithmetic in C++ models. QML positions things, it does not compute them.
 - Do not add Kirigami or any dependency that imports another desktop's visual language.
+
+### jot:// links
+
+A Devel build installs no desktop entry, so nothing hands it `jot://` links, and a browser that
+knows no app for the scheme searches for the address instead. To try links before a release,
+register the build by hand, then click a link or use the README's bookmarklet; a browser hands
+over only links, so an address typed in its bar still searches.
+
+```sh
+cat > ~/.local/share/applications/jot-devel-url.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=Jot Devel
+Exec=$PWD/build/dev/src/gui/jot-gui %u
+MimeType=x-scheme-handler/jot;
+NoDisplay=true
+EOF
+update-desktop-database ~/.local/share/applications
+xdg-mime default jot-devel-url.desktop x-scheme-handler/jot
+```
+
+`xdg-open 'jot://capture?title=Hi'` tries it without a browser. Remove the file, and run
+`xdg-mime default org.callieapp.Jot.desktop x-scheme-handler/jot`, to hand links back to an
+installed Jot.
