@@ -1385,6 +1385,15 @@ void TestNoteEditor::focusesOnASection()
     QQuickItem *bar = find(u"focusBar"_s);
     QTRY_VERIFY(bar->isVisible());
 
+    // Typing on the focused heading's own line keeps the focus.
+    body->setProperty("cursorPosition", int(text.indexOf(u"## A1")) + 5);
+    QTest::keyClick(m_window.get(), Qt::Key_X);
+    QTest::qWait(100);
+    QCOMPARE(styler->property("focused").toString(), u"A1x"_s);
+    QVERIFY(!shown(u"about B"_s));
+    QTest::keyClick(m_window.get(), Qt::Key_Backspace);
+    QTRY_COMPARE(styler->property("focused").toString(), u"A1"_s);
+
     // Going to its end, where the next hidden line starts, ends the focus.
     body->setProperty("cursorPosition", focus.value(u"end"_s).toInt());
     QTRY_VERIFY(shown(u"about B"_s));
