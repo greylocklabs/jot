@@ -1737,7 +1737,12 @@ QVariantMap VaultController::moveTextTo(const QString &text, const QString &targ
         m_index->update({path});
         reloadModels();
     }
-    const QString moved = linksMovedTo(*m_index, text, m_current, path).trimmed();
+    // As selected, but for the line breaks at its ends, which the note's own spacing takes.
+    QString moved = linksMovedTo(*m_index, text, m_current, path);
+    while (moved.startsWith(u'\n') || moved.startsWith(u'\r'))
+        moved.remove(0, 1);
+    while (moved.endsWith(u'\n') || moved.endsWith(u'\r'))
+        moved.chop(1);
     const bool added = rewriteNote(path, [&moved](const QString &note) -> std::optional<QString> {
         const QString newline = note.contains(u"\r\n"_s) ? u"\r\n"_s : u"\n"_s;
         QString changed = note;
@@ -1751,8 +1756,16 @@ QVariantMap VaultController::moveTextTo(const QString &text, const QString &targ
             block.replace(u'\n', newline);
         return changed + block + newline;
     });
-    if (!added)
+    if (!added) {
+        setProblem(tr("Could not add the text to %1, so it stays here.").arg(path));
+        // A note made for it is not left behind empty.
+        if (target.isEmpty()) {
+            QFile::remove(m_vault->absolute(path));
+            m_index->update({path});
+            reloadModels();
+        }
         return {};
+    }
     const std::optional<NoteInfo> info = m_index->note(path);
     QString name = info ? info->title : QFileInfo(path).completeBaseName();
     name.replace(u'[', u"\\["_s).replace(u']', u"\\]"_s);

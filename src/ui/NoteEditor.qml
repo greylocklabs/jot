@@ -61,8 +61,12 @@ Rectangle {
         const move = pendingMove
         pendingMove = null
         // The text may have changed meanwhile, as by a sync.
-        if (!move || body.getText(move.start, move.end) !== move.text)
+        if (!move)
             return false
+        if (body.getText(move.start, move.end) !== move.text) {
+            Vault.problem = qsTr("The text changed while a note was picked, so nothing was moved.")
+            return false
+        }
         const moved = Vault.moveTextTo(move.text, path, title)
         if (moved.path === undefined)
             return false

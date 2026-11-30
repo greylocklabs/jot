@@ -45,6 +45,15 @@ void SwitcherModel::setQuery(const QString &query)
     refill();
 }
 
+void SwitcherModel::setExcluded(const QString &path)
+{
+    if (m_excluded == path)
+        return;
+    m_excluded = path;
+    Q_EMIT excludedChanged();
+    refill();
+}
+
 void SwitcherModel::refill()
 {
     const int before = int(m_rows.size());
@@ -55,7 +64,8 @@ void SwitcherModel::refill()
         for (const NoteInfo &note : std::as_const(m_notes)) {
             if (m_rows.size() == kLimit)
                 break;
-            m_rows.append({note.path, note.title, {}, note.type});
+            if (note.path != m_excluded)
+                m_rows.append({note.path, note.title, {}, note.type});
         }
     } else {
         struct Scored
@@ -65,6 +75,8 @@ void SwitcherModel::refill()
         };
         QList<Scored> scored;
         for (const NoteInfo &note : std::as_const(m_notes)) {
+            if (note.path == m_excluded)
+                continue;
             std::optional<int> best = fuzzyScore(pattern, note.title);
             QString alias;
             for (const QString &each : note.aliases) {

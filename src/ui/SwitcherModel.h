@@ -16,6 +16,8 @@ class SwitcherModel : public QAbstractListModel
     QML_UNCREATABLE("Given by Vault")
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    /// A note left out, as the one text is being moved from.
+    Q_PROPERTY(QString excluded READ excluded WRITE setExcluded NOTIFY excludedChanged)
 
 public:
     enum Role {
@@ -39,6 +41,8 @@ public:
 
     [[nodiscard]] QString query() const { return m_query; }
     void setQuery(const QString &query);
+    [[nodiscard]] QString excluded() const { return m_excluded; }
+    void setExcluded(const QString &path);
     Q_INVOKABLE QString pathAt(int row) const;
     /// The first `limit` matches as `{text, detail, path}` for a suggestion list.
     Q_INVOKABLE QVariantList suggestions(int limit) const;
@@ -50,6 +54,7 @@ public:
 Q_SIGNALS:
     void queryChanged();
     void countChanged();
+    void excludedChanged();
 
 private:
     struct Row
@@ -63,6 +68,7 @@ private:
 
     QList<NoteInfo> m_notes;
     QString m_query;
+    QString m_excluded;
     /// Where to take the notes from when next asked, after reloadLater().
     const VaultIndex *m_staleIndex = nullptr;
     bool m_stale = false;
