@@ -268,6 +268,18 @@ void TestVaultCommands::listsWhatIsLeftToDo()
     QVERIFY2(m_out.contains(u"  [x] Call Soren\n"_s), qPrintable(m_out));
     QCOMPARE(run([](auto &c) { return c.listTasks(false, u"done"_s, {}, {}, u"mara"_s); }), 0);
     QVERIFY2(m_out.contains(u"  [x] Call Mara\n"_s), qPrintable(m_out));
+
+    // Cancelled ones are listed with the done ones, under the day they were cancelled.
+    QVERIFY(notefile::write(m_vault->absolute(u"Fair.md"_s),
+                            u"- [-] Skip the fair @cancelled 2026-10-28\n"_s, &error));
+    m_index->update({u"Fair.md"_s});
+    QCOMPARE(run([](auto &c) { return c.listTasks(false, u"done"_s); }), 0);
+    QVERIFY2(m_out.contains(u"2026-10-28\n  [-] Skip the fair\n"_s), qPrintable(m_out));
+    QCOMPARE(run([](auto &c) { return c.listTasks(true, u"done"_s); }), 0);
+    QCOMPARE(json().array().first()[u"title"_s].toString(), u"Skip the fair"_s);
+    QVERIFY(json().array().first()[u"cancelled"_s].toBool());
+    QCOMPARE(run([](auto &c) { return c.listTasks(false, {}, {}, {}, u"is:done fair"_s); }), 0);
+    QVERIFY2(m_out.contains(u"  [-] Skip the fair\n"_s), qPrintable(m_out));
     QVERIFY2(!m_out.contains(u"[ ]"_s), qPrintable(m_out));
 }
 

@@ -621,9 +621,11 @@ QString readingMarkdown(QStringView original,
         // 🚫 Nov 29. A cancelled one, which Markdown has no box for, is its words struck through.
         if (const QRegularExpressionMatch box = checkboxLine().match(prose); box.hasMatch()) {
             const qsizetype from = box.capturedStart(2);
-            // Cancelled by its box or in words, as the scan reads it.
+            // Cancelled by its box or in words, read from the line as written, as the scan
+            // reads it, code spans and all.
             const bool cancelled =
-                box.captured(1) == u"-" || readTaskLine(box.captured(2)).cancelled;
+                box.captured(1) == u"-" ||
+                readTaskLine(line.mid(box.capturedStart(2), box.capturedLength(2))).cancelled;
             if (cancelled && box.capturedLength(2) > 0) {
                 changes.append(
                     {box.capturedStart(1) - 1, from - box.capturedStart(1) + 1, u"~~"_s});

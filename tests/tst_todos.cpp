@@ -229,7 +229,8 @@ void TestToDos::listsCancelledOnesWithTheDoneOnes()
             closed.append(each);
     QCOMPARE(closed.size(), 2);
     QVERIFY(closed.at(0).cancelled && closed.at(1).cancelled);
-    QVERIFY(!closed.at(0).checked);
+    // Closed, though not ticked.
+    QVERIFY(closed.at(0).checked);
     QCOMPARE(closed.at(0).title, u"Skip the fair"_s);
     QCOMPARE(closed.at(0).done, u"2026-10-27"_s);
 }

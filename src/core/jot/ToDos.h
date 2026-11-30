@@ -37,7 +37,7 @@ struct ToDo
     QDateTime created;
     /// When it was done, from its @done; empty when it is open or that was not written.
     QString done;
-    /// Ticked, whether or not when was written.
+    /// Closed: ticked, whether or not when was written, or cancelled.
     bool checked = false;
     /// Cancelled rather than done; `done` is then the day it was cancelled.
     bool cancelled = false;

@@ -450,6 +450,9 @@ void TestNoteScan::readsCancelledToDos()
     QCOMPARE(readingMarkdown(u"- [-] Fair @cancelled 2026-11-29\n"_s), u"- ~~Fair 🚫 Nov 29~~\n"_s);
     // Said cancelled in words, its box goes too, as the reader lists no box for it.
     QCOMPARE(readingMarkdown(u"- [ ] Rope @cancelled 2026-11-29\n"_s), u"- ~~Rope 🚫 Nov 29~~\n"_s);
+    // A marker in a code span counts for both, as the scan reads the line as written.
+    const QString coded = u"- [ ] Explain `@cancelled 2026-11-29` here\n"_s;
+    QCOMPARE(scanNote(coded).tasks.first().cancelled, readingMarkdown(coded).startsWith(u"- ~~"_s));
 }
 
 QTEST_GUILESS_MAIN(TestNoteScan)

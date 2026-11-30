@@ -138,7 +138,7 @@ ToDo toDoOf(const NoteTask &task, const QString &title, const QDateTime &created
             task.text,
             created,
             cancelled ? task.parts.cancelledOn : task.parts.done,
-            task.done,
+            task.done || cancelled,
             cancelled};
 }
 
