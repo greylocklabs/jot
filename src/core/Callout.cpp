@@ -124,6 +124,46 @@ QString calloutsForReading(QStringView markdown)
     return apart;
 }
 
+QList<CalloutFold> calloutFolds(QStringView body, const QStringList &taken)
+{
+    QList<CalloutFold> folds;
+    QHash<QString, int> seen;
+    bool fenced = false;
+    CalloutFold *open = nullptr;
+    int depth = 0;
+    for (qsizetype at = 0; at < body.size();) {
+        qsizetype end = body.indexOf(u'\n', at);
+        end = end < 0 ? body.size() : end + 1;
+        QStringView line = body.sliced(at, end - at);
+        if (line.endsWith(u'\n'))
+            line.chop(1);
+        if (open && quoteDepth(line) >= depth) {
+            open->end = end;
+        } else {
+            open = nullptr;
+            const QStringView trimmed = line.trimmed();
+            if (trimmed.startsWith(u"```") || trimmed.startsWith(u"~~~"))
+                fenced = !fenced;
+            else if (const std::optional<Callout> callout =
+                         fenced ? std::nullopt : readCallout(line);
+                     callout && !callout->fold.isNull()) {
+                const QString base = u"> "_s + callout->shownTitle();
+                int count = ++seen[base];
+                QString key = count > 1 ? u"%1 (%2)"_s.arg(base).arg(count) : base;
+                while (taken.contains(key))
+                    key = u"%1 (%2)"_s.arg(base).arg(count = ++seen[base]);
+                folds.append({key, at, end, end, callout->fold == u'-'});
+                open = &folds.last();
+                depth = callout->depth;
+            }
+        }
+        at = end;
+    }
+    // One with nothing under it has nothing to fold.
+    folds.removeIf([](const CalloutFold &fold) { return fold.start == fold.end; });
+    return folds;
+}
+
 QString calloutKindName(CalloutKind kind)
 {
     switch (kind) {

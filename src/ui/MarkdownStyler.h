@@ -55,10 +55,12 @@ class MarkdownStyler : public QObject
     /// The note's `#` headings, as `{text, level, position}` like a table of contents has
     /// them, for the outline.
     Q_PROPERTY(QVariantList headings READ headings NOTIFY imagesChanged)
-    /// The headings folded away, as headingKeys() names them. Source mode shows everything.
+    /// The headings folded away, as headingKeys() names them, and the callouts folded until
+    /// opened that are open. Source mode shows everything.
     Q_PROPERTY(QStringList folded READ folded WRITE setFolded NOTIFY foldsChanged)
-    /// The headings that have something under them to fold, as `{key, position, end, folded}`:
-    /// the name to fold it by, where its line starts and ends, and whether it is folded.
+    /// The headings, list items and callouts that have something under them to fold, as
+    /// `{key, position, end, closed, folded}`: the name to fold it by, where its line starts and
+    /// ends, whether it is a callout folded until opened, and whether it is folded.
     Q_PROPERTY(QVariantList folds READ folds NOTIFY foldsChanged)
     /// The note's words and characters, front matter left out, as `{words, characters}`.
     Q_PROPERTY(QVariantMap count READ count NOTIFY imagesChanged)
