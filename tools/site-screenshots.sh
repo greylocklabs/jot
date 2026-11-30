@@ -1,5 +1,5 @@
 #!/bin/sh
-# Renders the eight screenshots www/index.html shows into www/screenshots, from a release
+# Renders the ten screenshots www/index.html shows into www/screenshots, from a release
 # build ($1, jot-gui) and the sample vault, so the same commit renders the same pictures but
 # for the day: the sample to-dos move to the day of the render, as if written then.
 set -eu
@@ -43,5 +43,7 @@ shot ferry-dark --note "Ashfall/Places/The Ferry.md" --theme callie
 shot ferry-light --note "Ashfall/Places/The Ferry.md" --theme callie-light
 shot todos-dark --tasks --note Ashfall/Crossings.md --theme callie
 shot todos-light --tasks --note Ashfall/Crossings.md --theme callie-light
+shot records-dark --note Ashfall/Records/cast.json --theme callie
+shot records-light --note Ashfall/Records/cast.json --theme callie-light
 shot theme-paper --note Ashfall/Crossings.md --theme paper
 shot theme-tomorrow-night --note Ashfall/Crossings.md --theme tomorrow-night

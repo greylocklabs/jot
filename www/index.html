@@ -38,34 +38,41 @@
 
 <section class="carousel" aria-roledescription="carousel" aria-label="Screenshots">
 <div class="slides" tabindex="0">
-  <figure class="slide" aria-roledescription="slide" aria-label="1 of 5">
+  <figure class="slide" aria-roledescription="slide" aria-label="1 of 6">
     <div class="shot">
       <img class="dark" src="screenshots/crossings-dark.png" width="1280" height="800" alt="Jot in its dark theme, showing a note with headings, a table, a checklist and a colored Python code block, beside the notebooks and the note list">
       <img class="light" src="screenshots/crossings-light.png" width="1280" height="800" alt="The same note in Callie Light" loading="lazy">
     </div>
     <figcaption>Markdown that styles itself as you type</figcaption>
   </figure>
-  <figure class="slide" aria-roledescription="slide" aria-label="2 of 5">
+  <figure class="slide" aria-roledescription="slide" aria-label="2 of 6">
     <div class="shot">
-      <img class="dark" src="screenshots/ferry-dark.png" width="1280" height="800" alt="A note with a picture shown in place of its link, a link to another note, and the notes that link back to it underneath" loading="lazy">
+      <img class="dark" src="screenshots/ferry-dark.png" width="1280" height="800" alt="A place note with its Location fields above it, a picture shown in place of its link, a footnote and a link to another note" loading="lazy">
       <img class="light" src="screenshots/ferry-light.png" width="1280" height="800" alt="The same note in Callie Light" loading="lazy">
     </div>
-    <figcaption>Pictures in place, and every note that links back</figcaption>
+    <figcaption>Pictures in place, and fields for each kind of note</figcaption>
   </figure>
-  <figure class="slide" aria-roledescription="slide" aria-label="3 of 5">
+  <figure class="slide" aria-roledescription="slide" aria-label="3 of 6">
     <div class="shot">
-      <img class="dark" src="screenshots/todos-dark.png" width="1280" height="800" alt="The to-do view: an overdue to-do note, and boxes from two notes due today with their labels, beside the note one of them is in" loading="lazy">
+      <img class="dark" src="screenshots/todos-dark.png" width="1280" height="800" alt="The to-do view: an overdue to-do and two due today, one repeating, each with the note it is in and its priority flag, beside one of those notes" loading="lazy">
       <img class="light" src="screenshots/todos-light.png" width="1280" height="800" alt="The to-do view in Callie Light" loading="lazy">
     </div>
     <figcaption>Everything left to do, across all your notes</figcaption>
   </figure>
-  <figure class="slide" aria-roledescription="slide" aria-label="4 of 5">
+  <figure class="slide" aria-roledescription="slide" aria-label="4 of 6">
+    <div class="shot">
+      <img class="dark" src="screenshots/records-dark.png" width="1280" height="800" alt="A JSON file of the cast shown as a table to filter and edit, with a value its schema does not allow marked and explained above it" loading="lazy">
+      <img class="light" src="screenshots/records-light.png" width="1280" height="800" alt="The same table in Callie Light" loading="lazy">
+    </div>
+    <figcaption>Data files as tables, checked against their schema</figcaption>
+  </figure>
+  <figure class="slide" aria-roledescription="slide" aria-label="5 of 6">
     <div class="shot">
       <img src="screenshots/theme-paper.png" width="1280" height="800" alt="Jot in the Paper theme: warm cream, dark ink and a blue accent" loading="lazy">
     </div>
     <figcaption>Paper, one of seven themes shared with Callie</figcaption>
   </figure>
-  <figure class="slide" aria-roledescription="slide" aria-label="5 of 5">
+  <figure class="slide" aria-roledescription="slide" aria-label="6 of 6">
     <div class="shot">
       <img src="screenshots/theme-tomorrow-night.png" width="1280" height="800" alt="Jot in the Tomorrow Night theme: charcoal with a soft purple accent" loading="lazy">
     </div>
@@ -82,14 +89,18 @@
 <h2>What it does</h2>
 <ul class="features">
   <li><strong>Your notes are files</strong><span>A folder of Markdown files is your vault, its folders are notebooks, and tags and to-dos live in the notes themselves. Change them in any other app and Jot follows along; anything Jot keeps beside them is a cache it can rebuild.</span></li>
-  <li><strong>Markdown that styles itself</strong><span>Headings grow, emphasis shows, and the marks behind them fold away except on the line you are on. Ctrl+/ shows the Markdown exactly as written.</span></li>
-  <li><strong>Formatting at hand</strong><span>A row of formatting over each note, lists that carry on as you type, tables that line themselves up, and code colored by its language.</span></li>
-  <li><strong>Links both ways</strong><span>Type <code>[[</code> to link a note as you go. Under each note, the notes that link to it and the ones that name it; resting on a link previews where it leads, and renaming a note rewrites the links to it.</span></li>
-  <li><strong>Find anything</strong><span>Search every note with filters such as <code>tag:</code> and <code>in:</code>, or press Ctrl+P and type a few letters of a title, an alias or a folder.</span></li>
-  <li><strong>Pictures and files</strong><span>Paste an image or drop files on a note to keep them beside it, with pictures shown in place of their links.</span></li>
-  <li><strong>To-dos</strong><span>Checkboxes in any note, and notes that are to-dos with a due date, all in one list. Ticking one changes its note.</span></li>
+  <li><strong>Markdown that styles itself</strong><span>Headings grow, emphasis shows, and the marks behind them fold away except on the line you are on. Switch a note between Styled, Source and Read, or fold it down to one section to focus on.</span></li>
+  <li><strong>Formatting at hand</strong><span>A row of formatting over each note, <code>/</code> for headings, tables, callouts and templates, lists that carry on as you type, and Alt+Up and Alt+Down to move a list item, a section or a row. Pasting from a web page writes Markdown.</span></li>
+  <li><strong>Links both ways</strong><span>Type <code>](</code> or press Ctrl+K to link a note. Under each note, the notes and to-dos that link to it; resting on a link previews where it leads, renaming a note rewrites the links to it, and a section moved to another note can leave a link behind.</span></li>
+  <li><strong>Find anything</strong><span>Search every note with <code>OR</code>, <code>NOT</code>, tags and filters such as <code>due:..friday</code>, press Ctrl+P and type a few letters of a title, or find and replace in a note.</span></li>
+  <li><strong>To-dos in plain words</strong><span>Checkboxes in any note, with when they are due, how they repeat and how urgent they are written after them. Today, Upcoming and the inbox gather them all, quick add takes one from anywhere on the desktop, and reminders say when one comes due.</span></li>
+  <li><strong>Daily notes</strong><span>A note for each day, made when first opened, with Alt+Page Up and Page Down to the days around it and links to days such as next friday.</span></li>
+  <li><strong>More than text</strong><span>Pictures, sound and video in place, pictures sized by dragging a corner, and YouTube and Vimeo videos played privately; callouts, footnotes, math, Mermaid diagrams and suggested edits; and JSON, YAML and CSV files shown as tables, checked against a schema.</span></li>
+  <li><strong>Sync, history and trash</strong><span>Sync with another folder, an S3 bucket or a git repository. Each note keeps its past versions, and deleted notes wait in Jot's own trash.</span></li>
+  <li><strong>Bring your notes</strong><span>Import notebooks from Joplin, with their past versions, and Todoist projects as task lists, again whenever they change.</span></li>
+  <li><strong>Keys your way</strong><span>Every shortcut can be changed, the command palette finds the rest, and vi mode is there for those who want it.</span></li>
   <li><strong>Make it yours</strong><span>Seven built-in themes, the same as Callie's, or your own: change any color, import and export themes, base16 schemes included.</span></li>
-  <li><strong>A terminal, too</strong><span>The <code>jot</code> command searches, lists, shows and makes notes and lists what is left to do, with JSON for scripts and completion for bash, zsh and fish.</span></li>
+  <li><strong>A terminal and your editor, too</strong><span>The <code>jot</code> command searches, lists, makes, renames and trashes notes, and adds, ticks and lists to-dos, with JSON for scripts. <code>jot lsp</code> serves a vault to Neovim, Helix and other editors.</span></li>
 </ul>
 
 <div class="prose">
