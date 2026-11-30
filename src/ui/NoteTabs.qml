@@ -47,6 +47,18 @@ Rectangle {
             required property int index
 
             readonly property bool shown: index === Vault.tabIndex
+            /// Its notebook's emoji, or the nearest one above it, as a favicon; empty for none.
+            readonly property string emoji: {
+                let folder = modelData.includes("/") ? modelData.slice(0, modelData.lastIndexOf(
+                                                                           "/")) : ""
+                while (folder !== "") {
+                    const own = Vault.notebookEmoji[folder] ?? ""
+                    if (own !== "")
+                        return own
+                    folder = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : ""
+                }
+                return ""
+            }
 
             objectName: "tab"
             width: Math.min(220, Math.max(120, (list.width - (Vault.tabs.length - 1) * list.spacing)
@@ -62,11 +74,25 @@ Rectangle {
                                    ? Theme.surfaceAlt : "transparent"
             }
             Text {
-                id: label
+                id: icon
 
+                objectName: "tabEmoji"
                 anchors {
                     left: parent.left
                     leftMargin: Theme.space3
+                    verticalCenter: parent.verticalCenter
+                }
+                visible: tab.emoji !== ""
+                width: visible ? implicitWidth : 0
+                text: tab.emoji
+                font.pixelSize: Theme.textSm
+            }
+            Text {
+                id: label
+
+                anchors {
+                    left: icon.right
+                    leftMargin: icon.visible ? Theme.space2 : 0
                     right: close.left
                     rightMargin: Theme.space1
                     verticalCenter: parent.verticalCenter
