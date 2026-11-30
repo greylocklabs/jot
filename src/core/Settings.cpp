@@ -33,6 +33,7 @@ const QString kLastSeenVersion = u"app/lastSeenVersion"_s;
 const QString kKeepRunning = u"app/keepRunning"_s;
 const QString kRemindersOn = u"reminders/on"_s;
 const QString kQuickCaptureKey = u"app/quickCaptureKey"_s;
+const QString kGlobalShortcuts = u"app/globalShortcuts"_s;
 const QString kReminderTime = u"reminders/time"_s;
 const QString kLastReminderCheck = u"reminders/lastCheck"_s;
 const QString kSourceMode = u"editor/sourceMode"_s;
@@ -71,10 +72,11 @@ const QString kKeysGroup = u"keys"_s;
 // What names this computer's folders, sizes its window, or records what it last did goes in
 // local.ini, so settings.ini can be copied to another computer as it is. Each vault's sync
 // settings, under sync/, go there too.
-const QStringList kLocalKeys{kVaultPath,       kCollapsedNotebooks, kCollapsedTags,     kTasksView,
-                             kLastSeenVersion, kQuickCaptureKey,    kLastReminderCheck, kSourceMode,
-                             kReadMode,        kOutlineShown,       kColumnsHidden,     kFocusMode,
-                             kSidebarWidth,    kNoteListWidth,      kComputerId};
+const QStringList kLocalKeys{
+    kVaultPath,       kCollapsedNotebooks, kCollapsedTags,     kTasksView,
+    kLastSeenVersion, kQuickCaptureKey,    kLastReminderCheck, kSourceMode,
+    kReadMode,        kOutlineShown,       kColumnsHidden,     kFocusMode,
+    kSidebarWidth,    kNoteListWidth,      kComputerId,        kGlobalShortcuts};
 
 bool isLocal(const QString &key)
 {
@@ -120,6 +122,7 @@ Settings::Settings(const QString &path, QObject *parent)
     m_keepRunning = get(kKeepRunning, true).toBool();
     m_remindersOn = get(kRemindersOn, true).toBool();
     m_quickCaptureKey = get(kQuickCaptureKey, false).toBool();
+    m_globalShortcuts = get(kGlobalShortcuts).toStringList();
     if (const QTime time = QTime::fromString(get(kReminderTime).toString(), u"HH:mm"_s);
         time.isValid())
         m_reminderTime = time.toString(u"HH:mm"_s);
@@ -387,6 +390,15 @@ void Settings::setRemindersOn(bool on)
     m_remindersOn = on;
     put(kRemindersOn, on);
     Q_EMIT remindersChanged();
+}
+
+void Settings::setGlobalShortcuts(const QStringList &commands)
+{
+    if (m_globalShortcuts == commands)
+        return;
+    m_globalShortcuts = commands;
+    put(kGlobalShortcuts, commands);
+    Q_EMIT globalShortcutsChanged();
 }
 
 void Settings::setQuickCaptureKey(bool on)
