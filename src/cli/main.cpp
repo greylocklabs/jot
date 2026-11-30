@@ -519,8 +519,9 @@ int main(int argc, char *argv[])
         u"todo"_s,   u"check"_s, u"rm"_s,     u"trash"_s,  u"history"_s};
     if (kVaultCommands.contains(command)) {
         std::optional<OpenVault> open = openVault(parser.value(vaultOption));
+        // For check, 1 means it found problems, so not being able to look is 2.
         if (!open)
-            return 1;
+            return command == u"check" ? 2 : 1;
         cli::VaultCommands commands(*open->vault, *open->index, out, err);
         commands.setPaint(paintFor(STDOUT_FILENO));
         const bool json = parser.isSet(jsonOption);
