@@ -36,6 +36,13 @@ public:
     int create(const QString &title, const QString &notebook, const QString &body, bool json);
     /// Prints the note `name` names: a path, a title or an alias.
     int show(const QString &name);
+    /// Prints the path of the daily note for `day`, today when empty, making it from the daily
+    /// template when it is not there: today, yesterday, tomorrow, a date, or a day as quick add
+    /// reads it, such as "next friday".
+    int daily(const QString &day, bool json);
+    /// Renames the note `name` names to `title`, or the notebook at `name` to `title`, with every
+    /// link to it, as the app does.
+    int rename(const QString &name, const QString &title, bool json);
     /// Adds a to-do, read from `typed` as quick add reads it, to the inbox note.
     int addTask(const QString &typed, bool json);
     /// The to-dos left in `view`, "all" when empty, with `tag` and of `priority`, p1 to p4 or

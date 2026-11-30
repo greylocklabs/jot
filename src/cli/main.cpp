@@ -63,6 +63,10 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"search"_s, u"Search notes: jot search ferry OR dock in:Ashfall -draft"_s},
     {u"new"_s, u"Make a note: jot new \"Idea\"; its body is read from a pipe"_s},
     {u"show"_s, u"Print a note, by its title, an alias or its path"_s},
+    {u"daily"_s, u"Print the path of today's daily note, making it if need be; or yesterday's, "
+                 u"tomorrow's, a date's or next friday's: jot daily tomorrow"_s},
+    {u"rename"_s,
+     u"Rename a note or a notebook, with every link to it: jot rename Mara \"Mara Vey\""_s},
     {u"open"_s, u"Open a note in the app"_s},
     {u"todos"_s, u"What is left to do: today, upcoming, anytime, all, done or inbox, a #tag, "
                  u"p1 to p4, or those a search finds: jot todos today #calls due:..friday"_s},
@@ -504,9 +508,9 @@ int main(int argc, char *argv[])
         return runCheck(args.mid(1), parser.isSet(jsonOption));
     }
 
-    static const QStringList kVaultCommands = {u"status"_s, u"ls"_s,     u"search"_s, u"new"_s,
-                                               u"show"_s,   u"open"_s,   u"tasks"_s,  u"todos"_s,
-                                               u"tags"_s,   u"import"_s, u"add"_s,    u"sync"_s};
+    static const QStringList kVaultCommands = {
+        u"status"_s, u"ls"_s,   u"search"_s, u"new"_s,    u"show"_s,   u"open"_s, u"tasks"_s,
+        u"todos"_s,  u"tags"_s, u"daily"_s,  u"rename"_s, u"import"_s, u"add"_s,  u"sync"_s};
     if (kVaultCommands.contains(command)) {
         std::optional<OpenVault> open = openVault(parser.value(vaultOption));
         if (!open)
@@ -523,6 +527,15 @@ int main(int argc, char *argv[])
             return commands.search(rest, json);
         if (command == u"show")
             return commands.show(rest);
+        if (command == u"daily")
+            return commands.daily(rest, json);
+        if (command == u"rename") {
+            if (args.size() < 3) {
+                err << QObject::tr("usage: jot rename <note or notebook> <new name>") << "\n";
+                return 2;
+            }
+            return commands.rename(args.at(1), args.mid(2).join(u' '), json);
+        }
         if (command == u"todos" || command == u"tasks") {
             // The same words :Jot todos takes: a view first, a priority, and the rest a search.
             QString view = parser.value(viewOption);

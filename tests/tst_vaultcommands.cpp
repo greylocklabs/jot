@@ -20,6 +20,7 @@ class TestVaultCommands : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void makesDailyNotesAndRenames();
     void init();
     void cleanup();
 
@@ -196,6 +197,30 @@ void TestVaultCommands::makesNotesWithAPipedBody()
     QCOMPARE(run([](auto &c) { return c.create(u"Escape"_s, u"../../elsewhere"_s, {}, false); }),
              2);
     QVERIFY(!QFileInfo::exists(m_dir->filePath(u"elsewhere"_s)));
+}
+
+void TestVaultCommands::makesDailyNotesAndRenames()
+{
+    // Today's daily note, made once and given by its path.
+    QCOMPARE(run([](auto &c) { return c.daily({}, true); }), 0);
+    const QString today = u"Daily/%1.md"_s.arg(QDate::currentDate().toString(Qt::ISODate));
+    QCOMPARE(json().object().value(u"path"_s).toString(), today);
+    QVERIFY(json().object().value(u"made"_s).toBool());
+    QCOMPARE(run([](auto &c) { return c.daily(u"today"_s, true); }), 0);
+    QVERIFY(!json().object().value(u"made"_s).toBool());
+    QCOMPARE(run([](auto &c) { return c.daily(u"tomorrow"_s, false); }), 0);
+    QVERIFY(m_out.trimmed().endsWith(
+        u"Daily/%1.md"_s.arg(QDate::currentDate().addDays(1).toString(Qt::ISODate))));
+    QCOMPARE(run([](auto &c) { return c.daily(u"someday soon"_s, false); }), 2);
+
+    // A note renamed keeps its links working, and so does a notebook.
+    QCOMPARE(run([](auto &c) { return c.rename(u"Mara Vey"_s, u"Mara Vale"_s, true); }), 0);
+    QCOMPARE(json().object().value(u"to"_s).toString(), u"Ashfall/Characters/Mara Vale.md"_s);
+    QVERIFY(QFileInfo::exists(m_vault->absolute(u"Ashfall/Characters/Mara Vale.md"_s)));
+    QCOMPARE(run([](auto &c) { return c.rename(u"Recipes"_s, u"Cooking"_s, false); }), 0);
+    QVERIFY(QFileInfo::exists(m_vault->absolute(u"Cooking/Pancakes.md"_s)));
+    QCOMPARE(run([](auto &c) { return c.rename(u"Nobody"_s, u"Someone"_s, false); }), 1);
+    QCOMPARE(run([](auto &c) { return c.rename(u"Cooking"_s, u"a/b"_s, false); }), 2);
 }
 
 void TestVaultCommands::showsANoteByTitleAliasOrPath()

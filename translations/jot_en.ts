@@ -2559,6 +2559,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>usage: jot rename &lt;note or notebook&gt; &lt;new name&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>usage: jot import joplin [export.jex | database.sqlite | profile folder] [--notebook name] [--dry-run]
        jot import todoist [--dry-run]</source>
         <translation type="unfinished"></translation>
@@ -4833,6 +4837,26 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>jot: %1 is not a day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not make the daily note: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot rename &lt;note or notebook&gt; &lt;new name&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not rename %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: no note or notebook called %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Nothing done yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6633,6 +6657,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>A view is one of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a notebook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A notebook needs a name without /</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

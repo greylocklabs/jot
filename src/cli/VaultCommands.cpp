@@ -5,11 +5,13 @@
 #include "jot/JoplinImport.h"
 #include "jot/Layout.h"
 #include "jot/QuickAdd.h"
+#include "jot/Rename.h"
 #include "jot/SearchQuery.h"
 #include "jot/Secrets.h"
 #include "jot/Settings.h"
 #include "jot/Sync.h"
 #include "jot/TaskLine.h"
+#include "jot/Templates.h"
 #include "jot/ToDos.h"
 #include "jot/TodoistImport.h"
 
@@ -281,6 +283,86 @@ QString VaultCommands::find(const QString &name) const
         }
     }
     return best;
+}
+
+int VaultCommands::daily(const QString &day, bool json)
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QString words = day.trimmed().toLower();
+    QDate date = words.isEmpty() || words == u"today" ? now.date()
+                 : words == u"yesterday"              ? now.date().addDays(-1)
+                 : words == u"tomorrow"               ? now.date().addDays(1)
+                                                      : QDate::fromString(words, Qt::ISODate);
+    if (!date.isValid())
+        date = QDate::fromString(dueNamedAlone(words, now).left(10), Qt::ISODate);
+    if (!date.isValid()) {
+        m_err << tr("jot: %1 is not a day").arg(day) << "\n";
+        return 2;
+    }
+    const bool made = !QFileInfo::exists(m_vault.absolute(dailyNotePath(m_vault, date)));
+    QString error;
+    const std::optional<QString> path =
+        makeDailyNote(m_vault, date, QDateTime(date, now.time()), &error);
+    if (!path) {
+        m_err << tr("jot: could not make the daily note: %1").arg(error) << "\n";
+        return 1;
+    }
+    m_index.update({*path});
+    if (json)
+        print(m_out, QJsonObject{{u"path"_s, *path},
+                                 {u"file"_s, m_vault.absolute(*path)},
+                                 {u"made"_s, made}});
+    else
+        m_out << m_vault.absolute(*path) << "\n";
+    return 0;
+}
+
+int VaultCommands::rename(const QString &name, const QString &title, bool json)
+{
+    const QString wanted = title.trimmed();
+    if (name.trimmed().isEmpty() || wanted.isEmpty() || wanted.contains(u'/')) {
+        m_err << tr("usage: jot rename <note or notebook> <new name>") << "\n";
+        return 2;
+    }
+    QString error;
+    // A notebook by its path, else a note by its path, title or alias.
+    const QString folder = QDir::cleanPath(name.trimmed());
+    if (QFileInfo(m_vault.absolute(folder)).isDir() && !folder.startsWith(u'.')) {
+        const QString parent = folder.contains(u'/') ? folder.section(u'/', 0, -2) : QString();
+        const QString to = parent.isEmpty() ? wanted : parent + u'/' + wanted;
+        const std::optional<QStringList> written =
+            moveNotebook(m_vault, m_index, folder, to, &error);
+        if (!written) {
+            m_err << tr("jot: could not rename %1: %2").arg(folder, error) << "\n";
+            return 1;
+        }
+        if (json)
+            print(m_out, QJsonObject{{u"from"_s, folder},
+                                     {u"to"_s, to},
+                                     {u"rewritten"_s, QJsonArray::fromStringList(*written)}});
+        else
+            m_out << to << "\n";
+        return 0;
+    }
+    const QString path = find(name);
+    if (path.isEmpty()) {
+        m_err << tr("jot: no note or notebook called %1").arg(name) << "\n";
+        return 1;
+    }
+    const QString notebook = path.contains(u'/') ? path.section(u'/', 0, -2) : QString();
+    const QString to = m_vault.freePathLike(path, notebook, wanted);
+    const std::optional<QStringList> written = renameNote(m_vault, m_index, path, to, &error);
+    if (!written) {
+        m_err << tr("jot: could not rename %1: %2").arg(path, error) << "\n";
+        return 1;
+    }
+    if (json)
+        print(m_out, QJsonObject{{u"from"_s, path},
+                                 {u"to"_s, to},
+                                 {u"rewritten"_s, QJsonArray::fromStringList(*written)}});
+    else
+        m_out << to << "\n";
+    return 0;
 }
 
 int VaultCommands::show(const QString &name)
