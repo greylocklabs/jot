@@ -78,7 +78,8 @@ private Q_SLOTS:
 private:
     /// The visible menu entry reading `text`, anywhere in the window.
     QQuickItem *menuEntry(const QString &text) const;
-    void click(QQuickItem *item, Qt::MouseButton button = Qt::LeftButton);
+    void click(QQuickItem *item, Qt::MouseButton button = Qt::LeftButton,
+               Qt::KeyboardModifiers modifiers = {});
     /// The sidebar entry labeled `label`, among those shown.
     QQuickItem *entry(const QString &label) const;
     QQuickItem *findItem(const std::function<bool(QQuickItem *)> &match,
@@ -413,7 +414,7 @@ QQuickItem *TestLists::menuEntry(const QString &text) const
         m_window->contentItem());
 }
 
-void TestLists::click(QQuickItem *item, Qt::MouseButton button)
+void TestLists::click(QQuickItem *item, Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
 {
     // A row past the bottom of the window, which the list's order can put it, is scrolled into
     // view first, as a person would.
@@ -428,7 +429,7 @@ void TestLists::click(QQuickItem *item, Qt::MouseButton button)
         }
         break;
     }
-    QTest::mouseClick(m_window.get(), button, {},
+    QTest::mouseClick(m_window.get(), button, modifiers,
                       item->mapToScene({item->width() / 2, item->height() / 2}).toPoint());
 }
 
@@ -721,12 +722,13 @@ void TestLists::choosesSeveralNotes()
             qobject_cast<QQuickItem *>(m_noteList.get()));
     };
     const auto clickWith = [this](QQuickItem *item, Qt::KeyboardModifiers modifiers) {
-        QTest::mouseClick(m_window.get(), Qt::LeftButton, modifiers,
-                          item->mapToScene({item->width() / 2, item->height() / 2}).toPoint());
+        click(item, Qt::LeftButton, modifiers);
         QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
     };
     const auto chosen = [this] { return m_noteList->property("chosen").toStringList(); };
     QTRY_VERIFY(rowOf(u"Recipes/Pancakes.md"_s));
+    // Not so soon after the last test's click that the two make a double click.
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
     clickWith(rowOf(u"Recipes/Pancakes.md"_s), {});
     QTRY_COMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
 
@@ -777,8 +779,7 @@ void TestLists::opensNotesInTabsFromTheList()
     };
     const auto clickWith = [this](QQuickItem *item, Qt::MouseButton button,
                                   Qt::KeyboardModifiers modifiers) {
-        QTest::mouseClick(m_window.get(), button, modifiers,
-                          item->mapToScene({item->width() / 2, item->height() / 2}).toPoint());
+        click(item, button, modifiers);
     };
     QTRY_VERIFY(rowOf(u"Recipes/Pancakes.md"_s));
     click(rowOf(u"Recipes/Pancakes.md"_s));
