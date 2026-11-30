@@ -903,6 +903,8 @@ void MarkdownStyler::applyFolds()
                          {u"trail"_s, trail}};
                 m_focusAnchor = QTextCursor(doc);
                 m_focusAnchor.setPosition(found->line);
+                m_focusEnd = QTextCursor(doc);
+                m_focusEnd.setPosition(std::min(found->end, doc->characterCount() - 1));
             }
         }
         const int focusStart = focus.isEmpty() ? 0 : focus.value(u"start"_s).toInt();
@@ -959,6 +961,7 @@ void MarkdownStyler::applyFolds()
         if (focus.isEmpty()) {
             m_focused.clear();
             m_focusAnchor = QTextCursor();
+            m_focusEnd = QTextCursor();
         }
         Q_EMIT focusChanged();
     }
@@ -969,12 +972,24 @@ void MarkdownStyler::applyFolds()
     Q_EMIT foldsChanged();
 }
 
+bool MarkdownStyler::inFocus(int position) const
+{
+    if (m_focusAnchor.isNull() || m_focusEnd.isNull() || !m_document || !m_document->textDocument())
+        return true;
+    // The anchors move with edits, so text typed at the section's end, before the restyle that
+    // follows, is still in it; its end is the next hidden line's start, unless it is the note's.
+    const int end = m_focusEnd.position();
+    return position >= m_focusAnchor.block().position() &&
+           (position < end || end >= m_document->textDocument()->characterCount() - 1);
+}
+
 void MarkdownStyler::setFocused(const QString &key)
 {
     if (m_focused == key)
         return;
     m_focused = key;
     m_focusAnchor = QTextCursor();
+    m_focusEnd = QTextCursor();
     applyFolds();
     // Lines shown or hidden move what is drawn over them.
     Q_EMIT imagesChanged();

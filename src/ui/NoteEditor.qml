@@ -461,8 +461,7 @@ Rectangle {
     /// Whether `position` is in what is focused on: its end is the start of a hidden line, unless
     /// it is the note's end.
     function inFocus(position) {
-        const focus = styler.focus
-        return position >= focus.start && (position < focus.end || focus.end >= body.length)
+        return styler.inFocus(position)
     }
 
     /// Shows only the section or list item known by `key`, as if it were the whole note, with the
