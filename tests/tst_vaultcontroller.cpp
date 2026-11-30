@@ -2907,6 +2907,9 @@ void TestVaultController::changesSeveralAtOnceAsOneStep()
     QVERIFY(!exists(u"Recipes/Pancakes.md"_s) && !exists(u"Recipes/Sourdough.md"_s));
     QVERIFY(m_vault->undo());
     QVERIFY(exists(u"Recipes/Pancakes.md"_s) && exists(u"Recipes/Sourdough.md"_s));
+    // Redone, they go to the trash again, which is asked first, as for one.
+    QVERIFY(!m_vault->redoTrashes().isEmpty());
+    QVERIFY(m_vault->undoTrashes().isEmpty());
 
     // Favorites and hiding, likewise.
     QCOMPARE(m_vault->setFavoriteAll({u"Recipes/Pancakes.md"_s, u"Welcome.md"_s}, true), 2);

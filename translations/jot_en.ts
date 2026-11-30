@@ -6399,6 +6399,13 @@ Press %1 to make one.</source>
         <source>Could not empty the trash: %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <source>%n notes and notebooks</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>%1 has moved or gone since, so it was left as it is.</source>
         <translation type="unfinished"></translation>
