@@ -4,6 +4,7 @@
 
 #include "greylock/Notifications.h"
 #include "jot/Settings.h"
+#include "jot/TaskLine.h"
 
 #include <QLocale>
 
@@ -129,7 +130,7 @@ void ToDoReminders::notify(const ToDo &todo)
                               u"done"_s,    tr("Done"),
                               u"snooze"_s,  tr("Snooze %n min", nullptr, kSnoozeMinutes)};
     // Daemons may read the body as markup, and a note's name is the user's own text.
-    m_server->show(todo.title, body.toHtmlEscaped(), actions,
+    m_server->show(readableWords(todo.title), body.toHtmlEscaped(), actions,
                    [guard = QPointer(this), todo](uint id) {
                        if (guard && id != 0)
                            guard->m_shown.insert(id, todo);
@@ -140,7 +141,7 @@ void ToDoReminders::notifyMany(const QList<ToDo> &todos)
 {
     QStringList titles;
     for (qsizetype i = 0; i < std::min<qsizetype>(todos.size(), kMostAtOnce); ++i)
-        titles << todos.at(i).title;
+        titles << readableWords(todos.at(i).title);
     if (todos.size() > kMostAtOnce)
         titles << tr("and %n more", nullptr, int(todos.size() - kMostAtOnce));
     m_server->show(tr("%n to-dos are due", nullptr, int(todos.size())),

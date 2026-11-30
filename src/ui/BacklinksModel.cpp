@@ -61,8 +61,8 @@ void BacklinksModel::reload(const Vault *vault, const VaultIndex *index, const Q
             const TaskLine parts = readTaskLine(task);
             const QDate due = QDate::fromString(parts.due.left(10), Qt::ISODate);
             m_rows.append({link.source, source ? source->title : Vault::titleFromPath(link.source),
-                           task.isEmpty() ? line : readable(parts.title), link.line, false, task,
-                           due.isValid() ? QLocale().toString(due, u"MMM d"_s) : QString()});
+                           task.isEmpty() ? line : readableWords(parts.title), link.line, false,
+                           task, due.isValid() ? QLocale().toString(due, u"MMM d"_s) : QString()});
             sources.insert(link.source);
         }
         // The open to-dos first, each list in the order it was found.
