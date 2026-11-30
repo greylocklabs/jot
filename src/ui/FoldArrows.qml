@@ -72,14 +72,21 @@ Repeater {
             Accessible.name: line.fold.folded ? qsTr("Show what is under %1").arg(line.fold.key) :
                                                 qsTr("Fold away what is under %1").arg(
                                                     line.fold.key)
-            onClicked: root.toggled(line.fold.key, !line.fold.folded)
+            /// Ctrl was held when it was pressed, which asks to focus rather than fold.
+            property bool focusing: false
+
+            // Ctrl+click shows the section alone, and leaves its fold as it is.
+            onClicked: focusing ? root.focusRequested(line.fold.key) : root.toggled(line.fold.key,
+                                                                                    !line.fold.folded)
 
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
             }
             TapHandler {
-                acceptedModifiers: Qt.ControlModifier
-                onTapped: root.focusRequested(line.fold.key)
+                // Only to see the keys held: the button still takes the click.
+                grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+                onPressedChanged: if (pressed)
+                                      arrow.focusing = (point.modifiers & Qt.ControlModifier) !== 0
             }
 
             contentItem: Glyph {
