@@ -142,6 +142,7 @@ QString VaultIndex::defaultPath(const Vault &vault)
 
 bool VaultIndex::open(QString *error)
 {
+    m_names.reset();
     if (!QDir().mkpath(QFileInfo(m_path).path())) {
         *error = QObject::tr("could not create %1").arg(QFileInfo(m_path).path());
         return false;
@@ -232,6 +233,7 @@ QStringList VaultIndex::refresh()
 
 void VaultIndex::update(const QStringList &paths)
 {
+    m_names.reset();
     QSqlDatabase db = QSqlDatabase::database(m_connection);
     db.transaction();
     const VaultIgnore ignore(m_vault);
@@ -489,6 +491,59 @@ private:
 QString VaultIndex::resolve(const QString &raw, const QString &from) const
 {
     return Resolver(m_vault, QSqlDatabase::database(m_connection)).resolve(raw, from);
+}
+
+QStringList VaultIndex::ambiguousTargets(const QString &raw, const QString &from) const
+{
+    QString target = raw.section(u'#', 0, 0);
+    target = QUrl::fromPercentEncoding(target.toUtf8()).trimmed();
+    static const QRegularExpression scheme(u"^[A-Za-z][A-Za-z0-9+.-]*:"_s);
+    if (target.isEmpty() || scheme.match(target).hasMatch())
+        return {};
+    if (!m_names) {
+        Names names;
+        QSqlQuery notes(u"SELECT path FROM notes"_s, QSqlDatabase::database(m_connection));
+        QHash<QString, QStringList> byName;
+        while (notes.next()) {
+            const QString path = notes.value(0).toString();
+            names.notes.insert(path);
+            byName[Vault::titleFromPath(path).toLower()].append(path);
+        }
+        for (auto it = byName.cbegin(); it != byName.cend(); ++it) {
+            if (it.value().size() > 1)
+                names.shared.insert(it.key(), it.value());
+        }
+        m_names = std::move(names);
+    }
+    // A path that reaches a note, from the note's folder or the vault's root, means that one.
+    const bool rooted = target.startsWith(u'/');
+    const QString bare = rooted ? target.mid(1) : target;
+    for (const QString &base :
+         rooted ? QStringList{QString()} : QStringList{folderOf(from), QString()}) {
+        const QString path = QDir::cleanPath(base.isEmpty() ? bare : base + u'/' + bare);
+        if (m_names->notes.contains(path) || m_names->notes.contains(path + kNoteSuffix))
+            return {};
+    }
+    QString wanted = bare;
+    if (wanted.endsWith(kNoteSuffix, Qt::CaseInsensitive))
+        wanted.chop(kNoteSuffix.size());
+    QStringList matches;
+    for (const QString &path : m_names->shared.value(wanted.section(u'/', -1).toLower())) {
+        if (!wanted.contains(u'/') ||
+            path.endsWith(u'/' + wanted + kNoteSuffix, Qt::CaseInsensitive))
+            matches.append(path);
+    }
+    const QString folder = folderOf(from);
+    if (matches.size() < 2 ||
+        std::ranges::any_of(matches, [&](const QString &path) { return folderOf(path) == folder; }))
+        return {};
+    const auto depth = [](const QString &path) { return path.count(u'/'); };
+    std::ranges::sort(matches, [&](const QString &a, const QString &b) {
+        return depth(a) != depth(b) ? depth(a) < depth(b) : a < b;
+    });
+    const qsizetype nearest = depth(matches.first());
+    matches.removeIf([&](const QString &path) { return depth(path) != nearest; });
+    return matches.size() > 1 ? matches : QStringList();
 }
 
 void VaultIndex::resolveLinks()

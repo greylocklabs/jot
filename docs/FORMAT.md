@@ -181,7 +181,9 @@ Jot resolves a link in this order:
 1. a path from the linking note's folder, then from the vault root, with or without `.md`; one
    starting with `/` only from the vault root;
 2. a note by name, ignoring case, where a name with folders must match the end of the path:
-   one in the linking note's folder first, then the one with the shortest path;
+   one in the linking note's folder first, then the one with the shortest path. When none is in
+   the linking note's folder and the nearest two are as deep as each other, the link is marked,
+   and following it asks which note is meant, then writes that note's path into the link;
 3. a note by alias;
 4. for a bare file name such as `![](map.png)`, an attachment in the linking note's `.assets`
    folder, then beside the note.

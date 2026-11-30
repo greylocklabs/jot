@@ -237,6 +237,9 @@ public:
     /// Gives the picture on the line at `position` a width of `width` in its alt text, as `|300`,
     /// as one step to undo. False when that line is no picture.
     Q_INVOKABLE bool resizeImage(int position, int width);
+    /// Writes `to` in place of every link target written as `target`, as one step to undo, and
+    /// says how many it changed.
+    Q_INVOKABLE int retargetLinks(const QString &target, const QString &to);
     /// The line, from 0, `position` is on.
     Q_INVOKABLE int lineAt(int position) const;
     [[nodiscard]] int closingFence() const { return m_closingFence; }

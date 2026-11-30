@@ -7,6 +7,7 @@
 
 #include <QColor>
 #include <QHash>
+#include <QRegularExpression>
 #include <QSet>
 #include <QSize>
 #include <QSyntaxHighlighter>
@@ -138,6 +139,9 @@ public:
 
     void setLook(const Look &look);
     void setResolver(Resolver resolver);
+    /// Says whether a link's target, as written, fits more than one note equally well, which is
+    /// marked so it can be made plain.
+    void setAmbiguity(std::function<bool(const QString &target)> ambiguous);
     /// The block the cursor is in shows its marks; others fold them away.
     void setCursorPosition(int position);
     /// Shows the Markdown exactly as written, in the monospace font and highlighted, but with
@@ -188,6 +192,8 @@ public:
     /// How wide the room on a callout's first line is for its icon and the gap after it, and how
     /// large the icon is.
     [[nodiscard]] static qreal calloutIconRoom(int pixelSize);
+    /// An inline link or image, `[words](target "title")`: `!` or nothing, the words, the target.
+    [[nodiscard]] static const QRegularExpression &inlineLinkPattern();
     [[nodiscard]] static int calloutIconSize(int pixelSize);
 
 protected:
@@ -249,6 +255,7 @@ private:
     bool m_source = false;
     /// The labels the document defines, as labelKey() writes them, read again after a change.
     QSet<QString> m_labels;
+    std::function<bool(const QString &target)> m_ambiguous;
     bool m_labelsStale = true;
     bool m_focus = false;
     bool m_foldComments = false;

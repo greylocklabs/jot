@@ -7,6 +7,7 @@
 
 #include <QDate>
 #include <QHash>
+#include <QSet>
 #include <QSqlDatabase>
 #include <QString>
 #include <QStringList>
@@ -152,6 +153,10 @@ public:
     /// Where a link written in `from` leads, the way Obsidian reads it: a path from the
     /// note's folder or the vault's root, then the shortest unique name, then an alias.
     [[nodiscard]] QString resolve(const QString &raw, const QString &from) const;
+    /// The notes a link written in `from` could mean when its name fits more than one equally
+    /// well: none of them in `from`'s folder, and the nearest at the same depth. Empty when the
+    /// link is a path that reaches a note, or its name fits one note or none.
+    [[nodiscard]] QStringList ambiguousTargets(const QString &raw, const QString &from) const;
 
     /// Every tag in use, nested ones as written, sorted.
     [[nodiscard]] QStringList tags() const;
@@ -180,6 +185,14 @@ private:
     Vault m_vault;
     QString m_path;
     QString m_connection;
+    /// Every note's path, and the notes sharing a name, read once after each change for
+    /// ambiguousTargets(), which the editor asks for every link it draws.
+    struct Names
+    {
+        QSet<QString> notes;
+        QHash<QString, QStringList> shared;
+    };
+    mutable std::optional<Names> m_names;
 };
 
 } // namespace jot

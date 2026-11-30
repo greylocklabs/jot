@@ -92,6 +92,7 @@ private Q_SLOTS:
     void pastesWebPagesAsMarkdown();
     void movesASectionToAnotherNote();
     void focusesOnASection();
+    void asksWhichNoteAnAmbiguousLinkMeans();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1453,6 +1454,35 @@ void TestNoteEditor::focusesOnASection()
     QTRY_COMPARE(styler->property("focused").toString(), u"A1"_s);
     QVERIFY(!m_editor->property("folded").toStringList().contains(u"A1"_s));
     QVERIFY(shown(u"under A1"_s));
+}
+
+void TestNoteEditor::asksWhichNoteAnAmbiguousLinkMeans()
+{
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Ashfall/Ideas.md"_s, u"ferry ideas\n"_s, &error));
+    QVERIFY(notefile::write(m_root + u"/Recipes/Ideas.md"_s, u"cake ideas\n"_s, &error));
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QTRY_COMPARE(m_vault->ambiguousTargets(u"Ideas"_s).size(), 2);
+    QQuickItem *body = find(u"body"_s);
+    body->setProperty("text", u"See [ideas](Ideas) and [again](Ideas).\n"_s);
+
+    // Following it asks which is meant, rather than guessing.
+    QSignalSpy asked(m_vault.get(), &VaultController::linkAmbiguous);
+    QVERIFY(m_vault->follow(u"Ideas"_s));
+    QCOMPARE(asked.count(), 1);
+    QCOMPARE(m_vault->current(), u"Welcome.md"_s);
+    auto *menu = m_editor->findChild<QObject *>(u"whichNote"_s);
+    QVERIFY(menu);
+    QTRY_VERIFY(menu->property("opened").toBool());
+
+    // The one chosen is written into its links, and opened.
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "chooseLinkTarget",
+                                      Q_ARG(QVariant, u"Ideas"_s),
+                                      Q_ARG(QVariant, u"Recipes/Ideas.md"_s)));
+    QCOMPARE(m_vault->current(), u"Recipes/Ideas.md"_s);
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QTRY_VERIFY(find(u"body"_s)->property("text").toString().contains(
+        u"[ideas](Recipes/Ideas) and [again](Recipes/Ideas)"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

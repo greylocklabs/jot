@@ -2637,6 +2637,12 @@ bool VaultController::follow(const QString &target)
     static const QRegularExpression scheme(u"^[A-Za-z][A-Za-z0-9+.-]*:"_s);
     if (scheme.match(target).hasMatch())
         return QDesktopServices::openUrl(QUrl(target));
+    // One that fits two notes equally well is asked about rather than guessed.
+    if (const QStringList choices = m_index->ambiguousTargets(target, m_current);
+        !choices.isEmpty()) {
+        Q_EMIT linkAmbiguous(target, choices);
+        return true;
+    }
     const QString path = m_index->resolve(target, m_current);
     if (Vault::isListed(path)) {
         setCurrent(path);
@@ -2663,6 +2669,16 @@ bool VaultController::follow(const QString &target)
     reloadModels();
     setCurrent(*created);
     return true;
+}
+
+QStringList VaultController::ambiguousTargets(const QString &target) const
+{
+    return m_index ? m_index->ambiguousTargets(target, m_current) : QStringList();
+}
+
+QString VaultController::linkTargetFor(const QString &target, const QString &path) const
+{
+    return retarget(target, m_current, path);
 }
 
 QUrl VaultController::joplinProfile() const

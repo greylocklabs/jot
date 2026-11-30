@@ -1125,6 +1125,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Which note?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More than one note is called %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The text changed while a note was picked, so nothing was moved.</source>
         <translation type="unfinished"></translation>
     </message>
