@@ -52,6 +52,9 @@ class Settings : public QObject
     /// How many characters a line of a note holds before it wraps, measured in the note's own
     /// font; 0 lets lines fill the window. A vault's `lineWidth` wins over it.
     Q_PROPERTY(int lineWidth READ lineWidth WRITE setLineWidth NOTIFY lineWidthChanged)
+    /// Moving a section or selection to another note leaves a link to that note where it was.
+    Q_PROPERTY(bool moveLeavesLink READ moveLeavesLink WRITE setMoveLeavesLink NOTIFY
+                   moveLeavesLinkChanged)
     /// What Tab indents with, and Shift+Tab takes off: "tab", "2" or "4" spaces.
     Q_PROPERTY(QString indent READ indent WRITE setIndent NOTIFY indentChanged)
     /// The text of one indent, as `indent` chooses it.
@@ -173,6 +176,8 @@ public:
     [[nodiscard]] int lineWidth() const { return m_lineWidth; }
     void setNoteZoom(int percent);
     void setLineWidth(int characters);
+    [[nodiscard]] bool moveLeavesLink() const { return m_moveLeavesLink; }
+    void setMoveLeavesLink(bool leave);
     [[nodiscard]] static QStringList indents();
     [[nodiscard]] QString indent() const { return m_indent; }
     void setIndent(const QString &indent);
@@ -273,6 +278,7 @@ Q_SIGNALS:
     void textScaleChanged();
     void noteZoomChanged();
     void lineWidthChanged();
+    void moveLeavesLinkChanged();
     void sidebarWidthChanged();
     void noteListWidthChanged();
     void sourceModeChanged();
@@ -313,6 +319,7 @@ private:
     int m_textScale = 100;
     int m_noteZoom = 100;
     int m_lineWidth = 120;
+    bool m_moveLeavesLink = true;
     int m_sidebarWidth = 0;
     int m_noteListWidth = 0;
     bool m_sourceMode = false;

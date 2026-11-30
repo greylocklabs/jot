@@ -1715,6 +1715,51 @@ QVariantMap VaultController::pasteText(const QString &selected) const
     return {};
 }
 
+QVariantMap VaultController::moveTextTo(const QString &text, const QString &target,
+                                        const QString &title)
+{
+    if (!m_vault || !m_index || m_current.isEmpty() || target == m_current ||
+        text.trimmed().isEmpty())
+        return {};
+    QString path = target;
+    if (path.isEmpty()) {
+        QString error;
+        const qsizetype slash = m_current.lastIndexOf(u'/');
+        const std::optional<QString> made =
+            m_vault->createNote(slash < 0 ? QString() : m_current.left(slash),
+                                title.trimmed().isEmpty() ? tr("Untitled") : title.trimmed(),
+                                QDateTime::currentDateTimeUtc(), &error);
+        if (!made) {
+            setProblem(tr("Could not make the note to move the text to: %1").arg(error));
+            return {};
+        }
+        path = *made;
+        m_index->update({path});
+        reloadModels();
+    }
+    const QString moved = linksMovedTo(*m_index, text, m_current, path).trimmed();
+    const bool added = rewriteNote(path, [&moved](const QString &note) -> std::optional<QString> {
+        const QString newline = note.contains(u"\r\n"_s) ? u"\r\n"_s : u"\n"_s;
+        QString changed = note;
+        if (!changed.trimmed().isEmpty()) {
+            if (!changed.endsWith(u'\n'))
+                changed += newline;
+            changed += newline;
+        }
+        QString block = moved;
+        if (newline != u"\n")
+            block.replace(u'\n', newline);
+        return changed + block + newline;
+    });
+    if (!added)
+        return {};
+    const std::optional<NoteInfo> info = m_index->note(path);
+    QString name = info ? info->title : QFileInfo(path).completeBaseName();
+    name.replace(u'[', u"\\["_s).replace(u']', u"\\]"_s);
+    return {{u"path"_s, path},
+            {u"link"_s, u"[%1](%2)"_s.arg(name, Vault::linkTarget(m_current, path))}};
+}
+
 bool VaultController::attachToNoteEnd(const QString &note, const QUrl &file)
 {
     // A note gone since gets no attachments folder of its own.

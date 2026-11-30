@@ -135,6 +135,7 @@ QList<KeyAction> KeyRouter::actions()
         act(u"editNote"_s, tr("Write in the note"), window, {}, u"i"_s),
         act(u"rename"_s, tr("Rename the note"), window, {}, {}, u"r"_s),
         act(u"setType"_s, tr("Set the note's type"), window, {}),
+        act(u"moveToNote"_s, tr("Move the section or selection to another note..."), window, {}),
         act(u"moveTicked"_s, tr("Move ticked to-dos to the end of their lists"), window, {}),
         act(u"removeTicked"_s, tr("Remove ticked to-dos"), window, {}),
         act(u"untickAll"_s, tr("Untick every to-do"), window, {}),

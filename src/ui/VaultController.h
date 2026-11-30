@@ -348,6 +348,12 @@ public:
     /// address over `selected` words makes them a link to it, and a web page's or a document's
     /// HTML is written as Markdown. Empty when the plain text is what goes in.
     Q_INVOKABLE QVariantMap pasteText(const QString &selected) const;
+    /// Adds `text`, cut from the note being edited, to the end of the note at `target`, or of a
+    /// new note titled `title` beside it when `target` is empty, with its links rewritten to work
+    /// from there. Gives `{path, link}`: the note it went to, and a link to it from this one; empty
+    /// when it could not be added.
+    Q_INVOKABLE QVariantMap moveTextTo(const QString &text, const QString &target,
+                                       const QString &title);
     /// Copies files dropped on the note into its attachments and gives the Markdown that
     /// shows images and links the rest, a line each.
     Q_INVOKABLE QString attachFiles(const QList<QUrl> &files)

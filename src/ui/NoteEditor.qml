@@ -27,6 +27,50 @@ Rectangle {
 
     /// Escape in vi's normal mode: the keyboard is done with the note.
     signal leftNote
+    /// The selection or a section is to be moved to another note, picked by the window.
+    signal moveToNoteRequested
+
+    /// What startMove() is moving, `{start, end, text}`, until finishMove() takes it.
+    property var pendingMove: null
+
+    /// Starts moving the selection, or the section under the cursor's heading, to another note:
+    /// false when there is neither.
+    function startMove() {
+        if (body.readOnly || root.readShown || root.dataFile)
+            return false
+        const range = body.selectionStart !== body.selectionEnd ? {
+                                                                      "start": body.selectionStart,
+                                                                      "end": body.selectionEnd
+                                                                  } : styler.sectionAt(
+                                                                        body.cursorPosition)
+        if (range.start === undefined || range.end <= range.start)
+            return false
+        pendingMove = {
+            "start": range.start,
+            "end": range.end,
+            "text": body.getText(range.start, range.end)
+        }
+        moveToNoteRequested()
+        return true
+    }
+
+    /// Adds what startMove() took to the end of the note at `path`, or of a new one titled
+    /// `title`, and takes it from here, leaving a link to that note with `leaveLink`, as one step
+    /// to undo.
+    function finishMove(path, title, leaveLink) {
+        const move = pendingMove
+        pendingMove = null
+        // The text may have changed meanwhile, as by a sync.
+        if (!move || body.getText(move.start, move.end) !== move.text)
+            return false
+        const moved = Vault.moveTextTo(move.text, path, title)
+        if (moved.path === undefined)
+            return false
+        const tail = move.text.endsWith("\n") ? "\n" : ""
+        styler.replace(move.start, move.end, leaveLink ? moved.link + tail : "")
+        body.cursorPosition = move.start
+        return true
+    }
 
     /// Puts the cursor in the title, all selected, as for a note just made.
     function editTitle() {
@@ -2718,6 +2762,15 @@ Rectangle {
                         objectName: "editSelectAll"
                         text: qsTr("Select all")
                         onTriggered: body.selectAll()
+                    }
+                    MenuEntry {
+                        objectName: "editMoveToNote"
+                        text: editMenu.picked ? qsTr("Move selection to note...") : qsTr(
+                                                    "Move section to note...")
+                        enabled: !body.readOnly && !root.dataFile && (editMenu.picked || styler.sectionAt(
+                                                                          body.cursorPosition).start
+                                                                      !== undefined)
+                        onTriggered: root.startMove()
                     }
                     MenuCard {
                         id: formatMenu

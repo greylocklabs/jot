@@ -28,6 +28,7 @@ private Q_SLOTS:
     void movesANotebookAndKeepsItsLinksWorking();
     void refusesToMoveANotebookIntoItself();
     void aMovedNotebookKeepsItsEmoji();
+    void rewritesLinksInTextMovedToAnotherNote();
 
 private:
     void write(const QString &path, const QString &text);
@@ -286,6 +287,22 @@ void TestRename::aMovedNotebookKeepsItsEmoji()
     QCOMPARE(
         Layout::read(*m_vault).value().emojis(),
         (QHash<QString, QString>{{u"Story/People"_s, u"a"_s}, {u"Story/People/Minor"_s, u"b"_s}}));
+}
+
+void TestRename::rewritesLinksInTextMovedToAnotherNote()
+{
+    write(u"Mara.md"_s, u"mara\n"_s);
+    write(u"Acts/One.md"_s, u"one\n"_s);
+    write(u"Acts/Two.md"_s, u"two\n"_s);
+    open();
+    const QString text = u"See [Mara](../Mara.md), [two](Two.md#end), [web](https://x.org), "
+                         u"[root](/Mara.md) and [gone](Nowhere.md)."_s;
+    // Moved to a note at the top, paths from the old folder are written from the new one.
+    QCOMPARE(linksMovedTo(*m_index, text, u"Acts/One.md"_s, u"Notes.md"_s),
+             u"See [Mara](Mara.md), [two](Acts/Two.md#end), [web](https://x.org), "
+             u"[root](/Mara.md) and [gone](Nowhere.md)."_s);
+    // In the same folder, nothing changes.
+    QCOMPARE(linksMovedTo(*m_index, text, u"Acts/One.md"_s, u"Acts/Three.md"_s), text);
 }
 
 QTEST_GUILESS_MAIN(TestRename)

@@ -1230,6 +1230,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Move selection to note...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move section to note...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Format</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2740,7 +2748,27 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Move to a note, or name a new one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 (%2)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New note &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Ctrl+Return</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Leave a link where the text was</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5209,6 +5237,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Move the section or selection to another note...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Move ticked to-dos to the end of their lists</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6069,6 +6101,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Could not keep the pasted image: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not make the note to move the text to: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

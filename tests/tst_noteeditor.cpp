@@ -90,6 +90,7 @@ private Q_SLOTS:
     void drawsFootnotes();
     void movesBlocksWithAltArrows();
     void pastesWebPagesAsMarkdown();
+    void movesASectionToAnotherNote();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1287,6 +1288,51 @@ void TestNoteEditor::pastesWebPagesAsMarkdown()
     QTest::keyClick(m_window.get(), Qt::Key_V, Qt::ControlModifier);
     QTRY_COMPARE(body->property("text").toString(),
                  u"See [the site](https://example.org/ferry)."_s);
+}
+
+void TestNoteEditor::movesASectionToAnotherNote()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    body->forceActiveFocus();
+    const QString text =
+        u"Intro\n\n## Packing\nBring [the pitch](Ashfall/Pitch.md).\n\n## Later\nlater on\n"_s;
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", int(text.indexOf(u"Bring")));
+    QSignalSpy requested(m_editor.get(), SIGNAL(moveToNoteRequested()));
+    QVariant done;
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "startMove", Q_RETURN_ARG(QVariant, done)));
+    QVERIFY(done.toBool());
+    QCOMPARE(requested.count(), 1);
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "finishMove", Q_RETURN_ARG(QVariant, done),
+                                      Q_ARG(QVariant, u"Recipes/Pancakes.md"_s),
+                                      Q_ARG(QVariant, QString()), Q_ARG(QVariant, true)));
+    QVERIFY(done.toBool());
+    // A link to it is left where the section was, and its links work from its new folder.
+    QCOMPARE(body->property("text").toString(),
+             u"Intro\n\n[Pancakes](Recipes/Pancakes.md)\n\n## Later\nlater on\n"_s);
+    QString error;
+    const QString pancakes =
+        notefile::read(m_root + u"/Recipes/Pancakes.md"_s, &error).value_or(error);
+    QVERIFY2(pancakes.endsWith(u"\n\n## Packing\nBring [the pitch](../Ashfall/Pitch.md).\n"_s),
+             qPrintable(pancakes));
+
+    // A selection goes to a new note beside this one, leaving nothing behind without a link.
+    const qsizetype later = body->property("text").toString().indexOf(u"later on");
+    QVERIFY(QMetaObject::invokeMethod(body, "select", Q_ARG(int, int(later)),
+                                      Q_ARG(int, int(later) + 8)));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "startMove", Q_RETURN_ARG(QVariant, done)));
+    QVERIFY(done.toBool());
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "finishMove", Q_RETURN_ARG(QVariant, done),
+                                      Q_ARG(QVariant, QString()), Q_ARG(QVariant, u"Someday"_s),
+                                      Q_ARG(QVariant, false)));
+    QVERIFY(done.toBool());
+    QVERIFY(!body->property("text").toString().contains(u"later on"_s));
+    QCOMPARE(notefile::read(m_root + u"/Someday.md"_s, &error)
+                 .value_or(error)
+                 .trimmed()
+                 .endsWith(u"later on"_s),
+             true);
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()
