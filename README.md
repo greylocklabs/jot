@@ -56,6 +56,7 @@ jot todos today                  # to-dos due today or overdue; also upcoming, a
 jot todos p1 #calls              # urgent to-dos with a tag
 jot todos due:..friday NOT tag:home  # those a search finds, as jot search reads it
 jot add "call Soren tomorrow 3pm p1 #calls"  # a to-do in the inbox, as you would say it
+jot todo tick "call soren"       # tick, untick, cancel, retitle or rm a to-do, by its words or path:line
 jot tags                         # every tag, and how many notes have it
 jot import joplin --dry-run      # what importing the Joplin app on this computer would do
 jot import joplin notes.jex      # or a Joplin export

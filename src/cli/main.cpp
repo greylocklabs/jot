@@ -72,6 +72,8 @@ const QList<std::pair<QString, QString>> kCommands = {
                  u"p1 to p4, or those a search finds: jot todos today #calls due:..friday"_s},
     {u"tasks"_s, u"The same as todos"_s},
     {u"add"_s, u"Add a to-do to the inbox: jot add \"call Soren tomorrow 3pm @minutes\""_s},
+    {u"todo"_s, u"Tick, untick, cancel, retitle or remove a to-do, by path:line or its words: "
+                u"jot todo tick \"call Soren\""_s},
     {u"tags"_s, u"Every tag, with how many notes have it"_s},
     {u"sync"_s, u"Sync the vault once with where the app syncs it to"_s},
     {u"check"_s,
@@ -508,9 +510,10 @@ int main(int argc, char *argv[])
         return runCheck(args.mid(1), parser.isSet(jsonOption));
     }
 
-    static const QStringList kVaultCommands = {
-        u"status"_s, u"ls"_s,   u"search"_s, u"new"_s,    u"show"_s,   u"open"_s, u"tasks"_s,
-        u"todos"_s,  u"tags"_s, u"daily"_s,  u"rename"_s, u"import"_s, u"add"_s,  u"sync"_s};
+    static const QStringList kVaultCommands = {u"status"_s, u"ls"_s,    u"search"_s, u"new"_s,
+                                               u"show"_s,   u"open"_s,  u"tasks"_s,  u"todos"_s,
+                                               u"tags"_s,   u"daily"_s, u"rename"_s, u"import"_s,
+                                               u"add"_s,    u"sync"_s,  u"todo"_s};
     if (kVaultCommands.contains(command)) {
         std::optional<OpenVault> open = openVault(parser.value(vaultOption));
         if (!open)
@@ -529,6 +532,8 @@ int main(int argc, char *argv[])
             return commands.show(rest);
         if (command == u"daily")
             return commands.daily(rest, json);
+        if (command == u"todo")
+            return commands.changeTask(args.value(1), args.value(2), args.mid(3).join(u' '), json);
         if (command == u"rename") {
             if (args.size() < 3) {
                 err << QObject::tr("usage: jot rename <note or notebook> <new name>") << "\n";

@@ -4849,6 +4849,27 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>usage: jot todo tick|untick|cancel|rm &lt;path:line or words&gt;
+       jot todo retitle &lt;path:line or words&gt; &lt;new words&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: no to-do says %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: %1 to-dos say %2; give one as path:line, as jot todos --json lists them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: no to-do on line %1 of %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not change %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>jot: %1 is not a day</source>
         <translation type="unfinished"></translation>
     </message>

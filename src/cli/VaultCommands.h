@@ -45,6 +45,10 @@ public:
     int rename(const QString &name, const QString &title, bool json);
     /// Adds a to-do, read from `typed` as quick add reads it, to the inbox note.
     int addTask(const QString &typed, bool json);
+    /// Changes one to-do as `action` says: tick, untick, cancel (or open a cancelled one again),
+    /// retitle to `words`, or rm. `which` is `path:line`, as `jot todos --json` gives them, or
+    /// words only one to-do's title holds.
+    int changeTask(const QString &action, const QString &which, const QString &words, bool json);
     /// The to-dos left in `view`, "all" when empty, with `tag` and of `priority`, p1 to p4 or
     /// none, when given; with `query`, those it finds, which the rest narrow further.
     int listTasks(bool json, const QString &view = {}, const QString &tag = {},

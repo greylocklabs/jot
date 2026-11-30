@@ -20,6 +20,7 @@ class TestVaultCommands : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void changesToDos();
     void makesDailyNotesAndRenames();
     void init();
     void cleanup();
@@ -252,6 +253,38 @@ void TestVaultCommands::makesDailyNotesAndRenames()
     QVERIFY(m_err.contains(u"newer Jot"_s));
     QVERIFY(!notefile::read(m_vault->absolute(u"Elsewhere/Someone.md"_s), &error)
                  ->contains(u"title:"_s));
+}
+
+void TestVaultCommands::changesToDos()
+{
+    QString error;
+    QVERIFY(notefile::write(m_vault->absolute(u"Calls.md"_s),
+                            u"- [ ] Call Soren\n- [ ] Call Mara\n- [ ] Buy rope\n"_s, &error));
+    m_index->update({u"Calls.md"_s});
+    const auto read = [this] {
+        QString error;
+        return notefile::read(m_vault->absolute(u"Calls.md"_s), &error).value_or(error);
+    };
+    // By its words when only one says them, or by path:line.
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"tick"_s, u"rope"_s, {}, false); }), 0);
+    QVERIFY(read().contains(u"- [x] Buy rope @done"_s));
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"tick"_s, u"call"_s, {}, false); }), 1);
+    QVERIFY(m_err.contains(u"2 to-dos say call"_s));
+    QCOMPARE(run([](auto &c) {
+                 return c.changeTask(u"retitle"_s, u"Calls.md:1"_s, u"Call Soren back"_s, false);
+             }),
+             0);
+    QVERIFY(read().startsWith(u"- [ ] Call Soren back\n"_s));
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"cancel"_s, u"mara"_s, {}, false); }), 0);
+    QVERIFY(read().contains(u"- [-] Call Mara @cancelled"_s));
+    // Cancelled again, it is open; ticked ones untick.
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"cancel"_s, u"mara"_s, {}, false); }), 0);
+    QVERIFY(read().contains(u"- [ ] Call Mara\n"_s));
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"untick"_s, u"rope"_s, {}, false); }), 0);
+    QVERIFY(read().contains(u"- [ ] Buy rope\n"_s));
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"rm"_s, u"rope"_s, {}, false); }), 0);
+    QVERIFY(!read().contains(u"rope"_s));
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"frob"_s, u"x"_s, {}, false); }), 2);
 }
 
 void TestVaultCommands::showsANoteByTitleAliasOrPath()
