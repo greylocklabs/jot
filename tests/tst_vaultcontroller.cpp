@@ -112,6 +112,7 @@ private Q_SLOTS:
     void aFailedSaveIsShownAndRetried();
     void attachesDroppedFilesAndPastedImages();
     void listsBacklinksAndMentions();
+    void listsOpenToDosThatLinkHere();
     void previewsWhatALinkLeadsTo();
     void suggestsFrontMatterKeysAndValues();
     void listsAndTicksWhatIsLeftToDo();
@@ -2740,6 +2741,30 @@ void TestVaultController::listsBacklinksAndMentions()
 
     m_vault->setCurrent(u"Recipes/Sourdough.md"_s);
     QCOMPARE(links.rowCount(), 0);
+}
+
+void TestVaultController::listsOpenToDosThatLinkHere()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    m_vault->setCurrent(u"Ashfall/Characters/Mara Vey.md"_s);
+    BacklinksModel &links = *m_vault->backlinks();
+    QCOMPARE(links.toDos(), 0);
+    const int linked = links.linked();
+    QFile soren(m_root + u"/Ashfall/Characters/Soren.md"_s);
+    QVERIFY(soren.open(QIODevice::Append));
+    soren.write("\n- [ ] Ask [Mara Vey](Mara%20Vey.md) about the fare\n");
+    soren.close();
+    // An open to-do that links here is listed first, apart from the other links.
+    QTRY_COMPARE_WITH_TIMEOUT(links.toDos(), 1, 3000);
+    QCOMPARE(links.linked(), linked);
+    QCOMPARE(column(links, "path").first(), u"Ashfall/Characters/Soren.md"_s);
+    QCOMPARE(column(links, "task").first(), u"Ask [Mara Vey](Mara%20Vey.md) about the fare"_s);
+    // Ticked from here, it is done there and listed as a link like any other.
+    const int line = links.data(links.index(0), BacklinksModel::LineRole).toInt();
+    QVERIFY(m_vault->setTaskDone(u"Ashfall/Characters/Soren.md"_s, line, true,
+                                 column(links, "task").first()));
+    QTRY_COMPARE_WITH_TIMEOUT(links.toDos(), 0, 3000);
+    QCOMPARE(links.linked(), linked + 1);
 }
 
 void TestVaultController::suggestsFrontMatterKeysAndValues()

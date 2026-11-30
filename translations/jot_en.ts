@@ -66,6 +66,22 @@
 <context>
     <name>Backlinks</name>
     <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, due %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 open to-do links here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 open to-dos link here</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No links to this note</source>
         <translation type="unfinished"></translation>
     </message>
