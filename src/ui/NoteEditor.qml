@@ -2205,14 +2205,14 @@ Rectangle {
                         // Dragging the corner gives the picture a width in its alt text, as |300.
                         Rectangle {
                             objectName: "pictureResize"
-                            visible: !picture.modelData.math && Vault.writable && (
+                            visible: picture.modelData.resizable === true && Vault.writable && (
                                          pictureHover.hovered || picture.dragWidth > 0)
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             anchors.margins: Theme.space1
-                            width: 14
-                            height: 14
-                            radius: 4
+                            width: Theme.resizeHandle
+                            height: Theme.resizeHandle
+                            radius: Theme.radiusSm
                             color: Theme.surface
                             border.color: Theme.border
 
@@ -2221,7 +2221,7 @@ Rectangle {
                                 property real startWidth
 
                                 anchors.fill: parent
-                                anchors.margins: -4
+                                anchors.margins: -Theme.resizeHandleSlop
                                 cursorShape: Qt.SizeFDiagCursor
                                 preventStealing: true
                                 onPressed: mouse => {
@@ -2230,10 +2230,11 @@ Rectangle {
                                 }
                                 onPositionChanged: mouse => {
                                     const room = body.width - body.leftPadding - body.rightPadding
-                                    picture.dragWidth = Math.max(32, Math.min(room, startWidth
-                                                                              + mapToItem(body,
-                                                                                          mouse.x, 0).x
-                                                                              - startX))
+                                    picture.dragWidth = Math.max(Theme.imageMinWidth, Math.min(room,
+                                                                                               startWidth
+                                                                                               + mapToItem(
+                                                                                                   body, mouse.x,
+                                                                                                   0).x - startX))
                                 }
                                 onReleased: {
                                     if (picture.dragWidth > 0)
