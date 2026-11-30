@@ -49,6 +49,11 @@ void TestFootnote::readsDefinitions()
     QCOMPARE(footnoteLabels(u"[^a]: x\n```\n[^b]: code\n```\n[^c]: y"_s),
              (QStringList{u"a"_s, u"c"_s}));
     QCOMPARE(footnoteKey(u"Two"_s), footnoteKey(u"two"_s));
+    // A definition's text may start on the indented line after it.
+    const QHash<QString, QString> texts =
+        footnoteDefinitions(u"[^a]:\n    Carried on\n    here.\n[^b]: One line.\n"_s);
+    QCOMPARE(texts.value(u"a"_s), u"Carried on here."_s);
+    QCOMPARE(texts.value(u"b"_s), u"One line."_s);
 }
 
 void TestFootnote::numbersThemForReading()

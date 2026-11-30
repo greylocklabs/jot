@@ -149,12 +149,17 @@ QHash<QString, QString> definitionsIn(const QList<QStringView> &lines, QList<boo
         }
         const QString key = footnoteKey(definition->label);
         if (!definitions.contains(key))
-            definitions.insert(key, text);
+            definitions.insert(key, text.trimmed());
     }
     return definitions;
 }
 
 } // namespace
+
+QHash<QString, QString> footnoteDefinitions(QStringView body)
+{
+    return definitionsIn(body.split(u'\n'));
+}
 
 QString footnotesForReading(QStringView markdown, QStringView whole, int *count)
 {
