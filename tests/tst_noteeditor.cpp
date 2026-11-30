@@ -1129,6 +1129,16 @@ void TestNoteEditor::foldsCallouts()
                                       Q_ARG(QVariant, true)));
     QTRY_VERIFY(hidden(u"Shown"_s));
 
+    // Vi's za finds a callout only on it or the lines under it.
+    const auto foldHere = [&](const QString &words) {
+        body->setProperty("cursorPosition", int(text.indexOf(words)));
+        QVariant found;
+        QMetaObject::invokeMethod(m_editor.get(), "foldAtCursor", Q_RETURN_ARG(QVariant, found));
+        return found.toMap().value(u"key"_s).toString();
+    };
+    QCOMPARE(foldHere(u"Hidden at first"_s), u"> Later"_s);
+    QCOMPARE(foldHere(u"End"_s), QString());
+
     // Read mode leaves out what is folded, and draws an arrow for each.
     QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "setFold", Q_ARG(QVariant, u"> Later"_s),
                                       Q_ARG(QVariant, true)));

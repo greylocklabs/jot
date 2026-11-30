@@ -795,6 +795,7 @@ void MarkdownStyler::applyFolds()
             int start;
             int end;
             bool list;
+            bool callout = false;
             bool closed = false;
         };
         QList<Foldable> foldables;
@@ -814,7 +815,7 @@ void MarkdownStyler::applyFolds()
         }
         for (const CalloutFold &callout : calloutFolds(body, taken))
             foldables.append({callout.key, offset + int(callout.position),
-                              offset + int(callout.start), offset + int(callout.end), false,
+                              offset + int(callout.start), offset + int(callout.end), false, true,
                               callout.closed});
         std::ranges::stable_sort(foldables, {}, &Foldable::line);
         for (const Foldable &each : std::as_const(foldables)) {
@@ -829,6 +830,7 @@ void MarkdownStyler::applyFolds()
                                                     doc->findBlock(each.line).length() - 1},
                                      {u"until"_s, each.end},
                                      {u"list"_s, each.list},
+                                     {u"callout"_s, each.callout},
                                      {u"closed"_s, each.closed},
                                      {u"folded"_s, folded}});
             // A folded section inside one folded further out is hidden already.
