@@ -54,6 +54,8 @@ public:
         PriorityRole,
         /// What the day popup starts from: the checkbox's words as written, markers and all.
         WordingRole,
+        /// Its words as written, Markdown and all, without markers, as Copy text copies them.
+        WordsRole,
     };
 
     explicit TaskModel(QObject *parent = nullptr);
