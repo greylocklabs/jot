@@ -3,6 +3,77 @@
 What changed in each version of Jot, for the people using it. Notes collect under Unreleased
 as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Added
+
+- Callouts: a quote that starts `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
+  `[!CAUTION]` is drawn with its color and icon, as on GitHub, and Obsidian's types and titles
+  work too. `[!tip]-` folds one until opened, and `[!tip]+` lets it fold. The format row's flag
+  button makes one.
+- Footnotes: `[^1]` marks one, written below as `[^1]: The note.`, and `^[The note.]` holds one
+  in place. Its mark shows the note on hover and goes to it on click, in Styled and Read, and
+  typing `[^` offers the labels.
+- A picture's size can follow `|` in its alt text, as `![Map|300](map.png)`, `|300x200` or
+  `|50%`, and dragging its corner writes one.
+- `/` at the start of a line, or after a space, offers headings, a to-do, a table, a code block,
+  a quote, a callout, a divider, today's date, a link to today's note and the vault's templates.
+- Alt+Up and Alt+Down move the list item at the cursor, with the items under it, or a heading's
+  section, a table's row or a paragraph; Shift+Alt+Left and Right raise or lower a heading.
+- Pasting from a web page or a document writes its formatting as Markdown, and Ctrl+Shift+V pastes
+  the plain text.
+- "Move section to note..." and "Move selection to note...", in the right-click menu, move text to
+  the end of another note, and can leave a link to it where the text was.
+- Ctrl+click a heading's fold arrow, or a list item's, to show that section alone; the bar over it
+  shows the whole note again.
+- When a link's name fits more than one note, as `Mara` with a Mara in two notebooks, clicking it
+  asks which, and can write the one picked into the link.
+- Cancelled to-dos: `- [-]` with `@cancelled` and the day marks one that will not be done. It
+  leaves the lists without counting as done. "Cancel to-do" in the right-click menu writes
+  both, clicking its box opens it again, and `jot todos` shows it as `[-]`.
+- Under a note, its backlinks list the open to-dos elsewhere that link to it, with their due days,
+  to tick there.
+- Daily notes: Alt+Page Up and Alt+Page Down go to the day before and after, a link to a day not
+  made yet makes it from the Daily template when followed, and Settings, Writing, can open today's
+  note when Jot starts.
+- Choose several notes in the note list with Ctrl+click, Shift+click or Ctrl+A (`v` in vi mode),
+  and move, tag, star, hide or trash them at once from the bar over the list; several notebooks
+  can be chosen in the sidebar the same way. One undo takes it all back. Opening a note in a tab
+  moves to Alt+click, or a middle click.
+- Settings, Keyboard, can give any command a key that works from any app on the desktop, through
+  the desktop's own shortcut settings, as quick add's already could.
+- `jot://` links: `jot://open?vault=<folder>&note=<note>` opens a note, and
+  `jot://capture?title=&url=&text=` opens quick add with a page's title, address and selection,
+  as from a browser bookmarklet; the README has one. Nothing is added until Enter.
+- The Notebooks and Tags sections of the sidebar fold, each vault remembering which.
+- The note column is as wide as 120 characters of the note's font, by default, so a 120-character
+  line fits in Styled and Source alike. Settings, Writing, sets the width, and a vault can set its
+  own with `lineWidth` in `.jot/vault.yaml`.
+- `jot todos` takes a view, a priority and a tag as plain words, as `jot todos today p1 #calls`,
+  with the rest a search; `jot tasks` still works. `jot todo tick`, `untick`, `cancel`,
+  `retitle` and `rm` change a to-do by its words or `path:line`.
+- `jot daily [day]` gives the path of a day's note, making it if need be, and `jot rename`
+  renames a note or notebook with every link to it.
+- `jot rm` moves a note or notebook to the vault's trash, `jot trash` lists the trash and
+  `jot trash restore` brings one back, and `jot history` lists, prints or restores a note's past
+  versions.
+- `jot check` with no files lists the links that reach no note or file, and exits 1 when there
+  are any.
+- `jot lsp` names its to-do commands `jot.todos` and `jot.todos.apply` (the `jot.tasks` names
+  still work), takes a search in `jot.todos` and says what one cannot read, renames notebooks with
+  `jot.renameNotebook`, and moves notes to the trash with `jot.trash`.
+- docs/ has a short page on each part of Jot, and docs/SETTINGS.md lists every key of
+  `settings.ini` and `local.ini`, linked from Settings, Developer.
+
+### Changed
+
+- A note Jot gives front matter, as a new or daily note, starts with a blank line after it.
+- Vi's `f`, `F`, `t` and `T`, and the operators and repeats that use them, match a letter in
+  either case.
+- A heading's fold arrow shows inside the text when the margin has no room for it.
+- Playing a video or sound no longer prints FFmpeg's own output, unless debug logging is on.
+- The website's features and screenshots are up to date.
+
 ## 0.8.5 - 2026-11-29
 
 ### Added

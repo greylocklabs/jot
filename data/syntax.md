@@ -94,7 +94,7 @@ after it, each starting with `@`:
 yesterday`, a weekday, or `@done` alone (today) are written as their dates, the to-do ticked,
   once you leave the line.
 - `[-]` and `@cancelled` with a date mark one that will not be done: it leaves the lists without
-  counting as done. "Cancel the to-do" in the right-click menu writes both, and clicking its box
+  counting as done. "Cancel to-do" in the right-click menu writes both, and clicking its box
   opens it again.
 
 Typing `@` on a to-do offers all of these. Quick add, Ctrl+Shift+A, takes a to-do as you would
