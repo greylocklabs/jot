@@ -77,12 +77,46 @@ Rectangle {
         all[at].forceActiveFocus()
     }
 
+    /// The notebooks chosen to move or change together; empty for none.
+    property var chosenNotebooks: []
+
+    /// Adds the notebook at `path` to those chosen, or takes it away, as Ctrl+click does.
+    function chooseNotebook(path) {
+        chosenNotebooks = chosenNotebooks.includes(path) ? chosenNotebooks.filter(each => each
+                                                                                          !== path) :
+                                                           chosenNotebooks.concat([path])
+    }
+
+    /// Chooses the notebooks listed from the one shown to the one at `path`, as Shift+click.
+    function chooseNotebooksTo(path) {
+        const all = [""].concat(Vault.notebookPaths())
+        const from = Math.max(0, all.indexOf(Vault.notes.notebook))
+        const to = all.indexOf(path)
+        const found = chosenNotebooks.slice()
+        for (let at = Math.min(from, to); at <= Math.max(from, to); ++at) {
+            if (all[at] !== "" && !found.includes(all[at]))
+                found.push(all[at])
+        }
+        chosenNotebooks = found
+    }
+
     /// Moves what was dropped, a note or a notebook, into the notebook at `path`.
     function dropInto(path, drop) {
-        if (drop.formats.includes("application/x-jot-note")) {
-            Vault.moveNoteTo(drop.getDataAsString("application/x-jot-note"), path)
-        } else if (drop.formats.includes("application/x-jot-notebook")) {
-            Vault.moveNotebook(drop.getDataAsString("application/x-jot-notebook"), path)
+        // Several, one to a line, move together as one step to undo.
+        const format = drop.formats.includes("application/x-jot-note") ? "application/x-jot-note" :
+                                                                         drop.formats.includes(
+                                                                             "application/x-jot-notebook")
+                                                                         ? "application/x-jot-notebook" :
+                                                                           ""
+        if (format !== "") {
+            const paths = drop.getDataAsString(format).split("\n").filter(each => each !== "")
+            if (paths.length > 1)
+                Vault.moveAll(paths, path)
+            else if (format === "application/x-jot-note")
+                Vault.moveNoteTo(paths[0], path)
+            else
+                Vault.moveNotebook(paths[0], path)
+            root.chosenNotebooks = []
         }
         drop.accept(Qt.MoveAction)
     }
@@ -189,6 +223,8 @@ Rectangle {
         id: row
 
         property bool selected: false
+        /// Among the notebooks chosen to move or change together.
+        property bool chosen: false
         property string label
         readonly property bool isSidebarRow: true
 
@@ -220,10 +256,10 @@ Rectangle {
             anchors.leftMargin: Theme.space3
             anchors.rightMargin: Theme.space3
             radius: Theme.radiusSm
-            color: row.selected ? Theme.tint(Theme.accent, 0.18) : row.hovered ? Theme.surfaceAlt :
-                                                                                 "transparent"
+            color: row.selected || row.chosen ? Theme.tint(Theme.accent, 0.18) : row.hovered
+                                                ? Theme.surfaceAlt : "transparent"
 
-            border.width: row.activeFocus ? 1 : 0
+            border.width: row.chosen ? 2 : row.activeFocus ? 1 : 0
             border.color: Theme.accent
         }
     }
@@ -368,7 +404,8 @@ Rectangle {
                     keys: ["application/x-jot-note"]
                     enabled: Vault.writable
                     onDropped: drop => {
-                        Vault.setFavorite(drop.getDataAsString("application/x-jot-note"), true)
+                        Vault.setFavoriteAll(drop.getDataAsString("application/x-jot-note").split(
+                                                 "\n").filter(each => each !== ""), true)
                         drop.accept(Qt.CopyAction)
                     }
                 }
@@ -491,20 +528,48 @@ Rectangle {
 
                     width: root.width
                     visible: !notebooksHeading.folded
+                    chosen: root.chosenNotebooks.length > 1 && root.chosenNotebooks.includes(path)
                     label: name
                     selected: !Vault.showingTasks && !Vault.showingTrash && Vault.shownTag === ""
                               && Vault.notes.tag === "" && !Vault.notes.favorites
                               && Vault.notes.notebook === path
+                    /// The keys held when it was pressed: Ctrl chooses one more, Shift a run.
+                    property int pressedWith: Qt.NoModifier
+
                     onClicked: {
+                        if (path !== "" && (pressedWith & Qt.ControlModifier)) {
+                            if (root.chosenNotebooks.length === 0 && Vault.notes.notebook !== ""
+                                    && Vault.notes.notebook !== path)
+                                root.chosenNotebooks = [Vault.notes.notebook]
+                            root.chooseNotebook(path)
+                            return
+                        }
+                        if (path !== "" && (pressedWith & Qt.ShiftModifier)) {
+                            root.chooseNotebooksTo(path)
+                            return
+                        }
+                        root.chosenNotebooks = []
                         Vault.dropTag()
                         Vault.showingTasks = false
                         Vault.showingTrash = false
                         Vault.notes.notebook = path
                     }
                     TapHandler {
+                        grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+                        onPressedChanged: if (pressed)
+                                              notebook.pressedWith = point.modifiers
+                    }
+                    TapHandler {
                         acceptedButtons: Qt.RightButton
                         // At the click, which Wayland does not share as a cursor position.
                         onTapped: eventPoint => {
+                            // On one of several chosen, what can be done to them all.
+                            if (notebook.chosen) {
+                                notebooksMenu.notebooks = [""].concat(Vault.notebookPaths())
+                                notebooksMenu.popup(notebook, eventPoint.position.x,
+                                                    eventPoint.position.y)
+                                return
+                            }
                             notebookMenu.path = notebook.path
                             notebookMenu.templates = Vault.templates()
                             notebookMenu.popup(notebook, eventPoint.position.x,
@@ -549,8 +614,11 @@ Rectangle {
                     }
                     Drag.dragType: Drag.Automatic
                     Drag.supportedActions: Qt.MoveAction
+                    // Several chosen drag together, one path to a line.
                     Drag.mimeData: ({
-                                        "application/x-jot-notebook": notebook.path
+                                        "application/x-jot-notebook": notebook.chosen
+                                                                      ? root.chosenNotebooks.join(
+                                                                            "\n") : notebook.path
                                     })
 
                     DropArea {
@@ -830,6 +898,67 @@ Rectangle {
         }
         width: 1
         color: Theme.hairline
+    }
+
+    // What can be done to several notebooks chosen together, each as one step to undo.
+    MenuCard {
+        id: notebooksMenu
+
+        objectName: "notebooksMenu"
+        property var notebooks: []
+
+        MenuEntry {
+            enabled: false
+            text: qsTr("%n notebooks chosen", "", root.chosenNotebooks.length)
+        }
+        MenuCard {
+            id: notebooksMoveMenu
+
+            title: qsTr("Move into")
+            enabled: Vault.writable
+
+            Instantiator {
+                model: notebooksMenu.notebooks
+
+                MenuEntry {
+                    required property string modelData
+                    text: modelData === "" ? qsTr("Top of the vault") : modelData
+                    // Never into one of them, or a notebook inside one.
+                    enabled: !root.chosenNotebooks.some(each => modelData === each
+                                                                || modelData.startsWith(each + "/"))
+                    onTriggered: {
+                        Vault.moveAll(root.chosenNotebooks, modelData)
+                        root.chosenNotebooks = []
+                    }
+                }
+                onObjectAdded: (index, object) => notebooksMoveMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => notebooksMoveMenu.removeItem(object)
+            }
+        }
+        MenuEntry {
+            text: qsTr("Hide them")
+            enabled: Vault.writable
+            onTriggered: {
+                Vault.setHiddenAll(root.chosenNotebooks, true)
+                root.chosenNotebooks = []
+            }
+        }
+        MenuEntry {
+            text: qsTr("Move to trash...")
+            enabled: Vault.writable
+            onTriggered: {
+                const paths = root.chosenNotebooks.slice()
+                notebooksTrash.ask(qsTr("Move %n notebooks to the trash?", "", paths.length), qsTr(
+                                       "The notes in them go too. Undo brings them all back."), qsTr(
+                                       "Move to trash"), () => {
+                                           Vault.trashAll(paths)
+                                           root.chosenNotebooks = []
+                                       })
+            }
+        }
+    }
+    ConfirmDialog {
+        id: notebooksTrash
     }
 
     MenuCard {

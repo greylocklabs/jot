@@ -26,9 +26,64 @@ Rectangle {
         return emoji !== "" ? emoji + " " + path : path
     }
 
+    /// The notes chosen to move or change together, the one shown among them; empty for none.
+    property var chosen: []
+
+    /// Adds the note at `path` to those chosen, or takes it away; the note shown is chosen
+    /// first, as the one already picked.
+    function choose(path) {
+        const from = chosen.length === 0 && Vault.current !== "" && Vault.current !== path
+              && Vault.notes.rowOf(Vault.current) >= 0 ? [Vault.current] : chosen
+        chosen = from.includes(path) ? from.filter(each => each !== path) : from.concat([path])
+    }
+
+    /// Chooses the notes from the one shown to the one at `index`, as Shift+click does.
+    function chooseRange(index) {
+        const at = Math.max(0, Vault.notes.rowOf(Vault.current))
+        const found = chosen.slice()
+        for (let row = Math.min(at, index); row <= Math.max(at, index); ++row) {
+            const path = Vault.notes.pathAt(row)
+            if (!found.includes(path))
+                found.push(path)
+        }
+        chosen = found
+    }
+
+    /// Asks before the notes chosen go to the trash together.
+    function askToTrashChosen() {
+        const paths = chosen.slice()
+        bulkTrash.ask(qsTr("Move %n notes to the trash?", "", paths.length), qsTr(
+                          "Undo brings them all back."), qsTr("Move to trash"), () => {
+                              Vault.trashAll(paths)
+                              root.chosen = []
+                          })
+    }
+
+    /// Chooses every note listed, as Ctrl+A does.
+    function chooseAll() {
+        const found = []
+        for (let row = 0; row < list.count; ++row)
+            found.push(Vault.notes.pathAt(row))
+        chosen = found
+    }
+
+    // A list shown anew keeps only the chosen notes it still holds.
+    Connections {
+        target: Vault.notes
+        function onModelReset() {
+            root.chosen = root.chosen.filter(path => Vault.notes.rowOf(path) >= 0)
+        }
+    }
+
     /// Opens the menu of what can be done with the note at `path`, at `x`, `y` in `item`.
     /// The point is given rather than read from the cursor, which Wayland does not share.
     function showMenu(path, item, x, y) {
+        // On one of several chosen, what can be done to them all.
+        if (chosen.length > 1 && chosen.includes(path)) {
+            bulkMenu.notebooks = [""].concat(Vault.notebookPaths())
+            bulkMenu.popup(item, x, y)
+            return
+        }
         noteMenu.path = path
         noteMenu.folder = Vault.notebookOf(path)
         noteMenu.notebooks = [""].concat(Vault.notebookPaths())
@@ -283,6 +338,40 @@ Rectangle {
         }
     }
 
+    // How many notes are chosen to change together, and a way to let them go.
+    Item {
+        id: choiceBar
+
+        objectName: "choiceBar"
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: header.bottom
+            topMargin: Theme.space2
+            leftMargin: Theme.space5
+            rightMargin: Theme.space4
+        }
+        visible: root.chosen.length > 1
+        height: visible ? Theme.listRowHeight : 0
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("%n notes chosen", "", root.chosen.length)
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.textSm
+            font.weight: Theme.weightBold
+        }
+        StickerButton {
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
+            text: qsTr("Let go")
+            onClicked: root.chosen = []
+        }
+    }
+
     ListView {
         id: list
 
@@ -295,7 +384,22 @@ Rectangle {
                               currentItem.height / 2)
                 event.accepted = true
             } else if (event.key === Qt.Key_Escape && event.modifiers === Qt.NoModifier) {
-                root.leftList()
+                // Escape lets go of the notes chosen first, then of the list.
+                if (root.chosen.length > 0)
+                    root.chosen = []
+                else
+                    root.leftList()
+                event.accepted = true
+            } else if (event.key === Qt.Key_A && event.modifiers === Qt.ControlModifier) {
+                root.chooseAll()
+                event.accepted = true
+            } else if (event.key === Qt.Key_V && event.modifiers === Qt.NoModifier
+                       && Settings.viMode && currentItem) {
+                // Vi's v chooses the note under the cursor, or lets it go.
+                root.choose(Vault.notes.pathAt(currentIndex))
+                event.accepted = true
+            } else if (event.key === Qt.Key_Delete && root.chosen.length > 1 && Vault.writable) {
+                root.askToTrashChosen()
                 event.accepted = true
             } else if (event.key === Qt.Key_Delete && currentItem && Vault.writable) {
                 // Delete asks first, as the menu's Move to trash does.
@@ -307,7 +411,7 @@ Rectangle {
         anchors {
             left: parent.left
             right: parent.right
-            top: header.bottom
+            top: choiceBar.visible ? choiceBar.bottom : header.bottom
             bottom: parent.bottom
             topMargin: Theme.space3
         }
@@ -335,6 +439,10 @@ Rectangle {
             readonly property var look: type !== "" ? Vault.typeLooks[type.trim().toLowerCase()]
                                                       ?? null : null
             readonly property bool selected: Vault.current === path
+            /// Among the notes chosen to change together.
+            readonly property bool chosen: root.chosen.length > 1 && root.chosen.includes(path)
+            /// The keys held when it was pressed, which choose rather than open.
+            property int pressedWith: Qt.NoModifier
             readonly property bool renaming: root.renamingPath !== "" && root.renamingPath === path
 
             width: ListView.view.width
@@ -350,15 +458,20 @@ Rectangle {
                 onTapped: eventPoint => root.showMenu(note.path, note, eventPoint.position.x,
                                                       eventPoint.position.y)
             }
-            // The middle button, or Ctrl with a click, opens the note in a tab of its own. The
-            // row's own click comes after and finds the note shown already.
+            // The middle button, or Alt with a click, opens the note in a tab of its own.
             TapHandler {
                 acceptedButtons: Qt.MiddleButton
                 onTapped: Vault.openInNewTab(note.path)
             }
             TapHandler {
-                acceptedModifiers: Qt.ControlModifier
+                acceptedModifiers: Qt.AltModifier
                 onTapped: Vault.openInNewTab(note.path)
+            }
+            // Only to see the keys held: Ctrl chooses one more, Shift a run of them.
+            TapHandler {
+                grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+                onPressedChanged: if (pressed)
+                                      note.pressedWith = point.modifiers
             }
 
             // A note drags onto a notebook in the sidebar to move there.
@@ -390,7 +503,10 @@ Rectangle {
                 keys: ["application/x-jot-note"]
                 enabled: Vault.writable && Vault.notes.favorites && Vault.notes.query === ""
                 onDropped: drop => {
-                    Vault.moveFavorite(drop.getDataAsString("application/x-jot-note"), note.index)
+                    // Only one at a time takes a place in their order.
+                    const dropped = drop.getDataAsString("application/x-jot-note")
+                    if (!dropped.includes("\n"))
+                        Vault.moveFavorite(dropped, note.index)
                     drop.accept(Qt.MoveAction)
                 }
             }
@@ -403,10 +519,23 @@ Rectangle {
             }
             Drag.dragType: Drag.Automatic
             Drag.supportedActions: Qt.MoveAction
+            // Several chosen drag together, one path to a line.
             Drag.mimeData: ({
-                                "application/x-jot-note": note.path
+                                "application/x-jot-note": note.chosen ? root.chosen.join("\n") :
+                                                                        note.path
                             })
             onClicked: {
+                if (note.pressedWith & Qt.ControlModifier) {
+                    root.choose(path)
+                    return
+                }
+                if (note.pressedWith & Qt.ShiftModifier) {
+                    root.chooseRange(index)
+                    return
+                }
+                if (note.pressedWith & Qt.AltModifier)
+                    return
+                root.chosen = []
                 Vault.current = path
                 list.currentIndex = index
                 root.notePicked()
@@ -421,8 +550,10 @@ Rectangle {
                 anchors.leftMargin: Theme.space3
                 anchors.rightMargin: Theme.space3
                 radius: Theme.radiusMd
-                color: note.selected ? Theme.tint(Theme.accent, 0.18) : note.hovered
-                                       ? Theme.surfaceAlt : Theme.bg
+                color: note.selected || note.chosen ? Theme.tint(Theme.accent, 0.18) : note.hovered
+                                                      ? Theme.surfaceAlt : Theme.bg
+                border.width: note.chosen ? 2 : 0
+                border.color: Theme.accent
             }
 
             contentItem: Column {
@@ -866,5 +997,144 @@ Rectangle {
 
     TrashConfirm {
         id: trashConfirm
+    }
+
+    // What can be done to several notes chosen together, each as one step to undo.
+    MenuCard {
+        id: bulkMenu
+
+        objectName: "bulkMenu"
+        property var notebooks: []
+
+        MenuEntry {
+            enabled: false
+            text: qsTr("%n notes chosen", "", root.chosen.length)
+        }
+        MenuCard {
+            id: bulkMoveMenu
+
+            title: qsTr("Move to")
+            enabled: Vault.writable
+
+            Instantiator {
+                model: bulkMenu.notebooks
+
+                MenuEntry {
+                    required property string modelData
+                    text: modelData === "" ? qsTr("Top of the vault") : root.notebookLabel(
+                                                 modelData)
+                    onTriggered: Vault.moveAll(root.chosen, modelData)
+                }
+                onObjectAdded: (index, object) => bulkMoveMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => bulkMoveMenu.removeItem(object)
+            }
+        }
+        MenuEntry {
+            text: qsTr("Add to favorites")
+            enabled: Vault.writable
+            onTriggered: Vault.setFavoriteAll(root.chosen, true)
+        }
+        MenuEntry {
+            text: qsTr("Remove from favorites")
+            enabled: Vault.writable
+            onTriggered: Vault.setFavoriteAll(root.chosen, false)
+        }
+        MenuCard {
+            id: addTagMenu
+
+            title: qsTr("Add a tag")
+            enabled: Vault.writable
+
+            MenuEntry {
+                text: qsTr("New tag...")
+                onTriggered: tagPrompt.open()
+            }
+            Instantiator {
+                model: Vault.tags
+
+                MenuEntry {
+                    required property string modelData
+                    text: "#" + modelData
+                    onTriggered: Vault.tagAll(root.chosen, modelData, true)
+                }
+                onObjectAdded: (index, object) => addTagMenu.insertItem(index + 1, object)
+                onObjectRemoved: (index, object) => addTagMenu.removeItem(object)
+            }
+        }
+        MenuCard {
+            id: removeTagMenu
+
+            title: qsTr("Remove a tag")
+            enabled: Vault.writable && Vault.tags.length > 0
+
+            Instantiator {
+                model: Vault.tags
+
+                MenuEntry {
+                    required property string modelData
+                    text: "#" + modelData
+                    onTriggered: Vault.tagAll(root.chosen, modelData, false)
+                }
+                onObjectAdded: (index, object) => removeTagMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => removeTagMenu.removeItem(object)
+            }
+        }
+        MenuEntry {
+            text: qsTr("Hide them")
+            enabled: Vault.writable
+            onTriggered: {
+                Vault.setHiddenAll(root.chosen, true)
+                root.chosen = []
+            }
+        }
+        MenuSeparator {
+            contentItem: Rectangle {
+                implicitHeight: 1
+                color: Theme.border
+            }
+        }
+        MenuEntry {
+            text: qsTr("Move to trash...")
+            enabled: Vault.writable
+            onTriggered: root.askToTrashChosen()
+        }
+    }
+
+    ConfirmDialog {
+        id: bulkTrash
+    }
+
+    // The name of a tag to give the notes chosen, one not used yet.
+    Popup {
+        id: tagPrompt
+
+        anchors.centerIn: Overlay.overlay
+        width: Theme.searchWidth
+        padding: Theme.space4
+        modal: true
+        focus: true
+        onOpened: {
+            tagField.text = ""
+            tagField.forceActiveFocus()
+        }
+
+        Overlay.modal: Scrim {}
+
+        background: Rectangle {
+            radius: Theme.radiusXl
+            color: Theme.surface
+            border.color: Theme.border
+        }
+        contentItem: Field {
+            id: tagField
+
+            objectName: "bulkTagField"
+            placeholderText: qsTr("A tag for the notes chosen, as #rope")
+            onAccepted: {
+                if (text.trim() !== "")
+                    Vault.tagAll(root.chosen, text, true)
+                tagPrompt.close()
+            }
+        }
     }
 }

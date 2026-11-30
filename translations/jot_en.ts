@@ -1440,6 +1440,21 @@ Press %1 to make one.</source>
         <source>Search favorites</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <source>Move %n notes to the trash?</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo brings them all back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
@@ -1470,6 +1485,17 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Sort order: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n notes chosen</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Let go</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1566,6 +1592,26 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Move to trash...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New tag...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove a tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A tag for the notes chosen, as #rope</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3940,6 +3986,40 @@ Press %1 to make one.</source>
         <source>Choose an emoji...</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <source>%n notebooks chosen</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move into</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Top of the vault</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n notebooks to the trash?</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The notes in them go too. Undo brings them all back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>New note</source>
         <translation type="unfinished"></translation>
@@ -5522,6 +5602,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>The selected note&apos;s or notebook&apos;s menu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose notes or notebooks to move or change together</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open the note in a tab of its own</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

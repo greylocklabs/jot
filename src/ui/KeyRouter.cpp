@@ -184,6 +184,10 @@ QList<KeyAction> KeyRouter::actions()
             {}, u"d"_s),
         act(u"menu"_s, tr("The selected note's or notebook's menu"), list,
             {u"Menu"_s, u"Shift+F10"_s}),
+        act(u"choose"_s, tr("Choose notes or notebooks to move or change together"), list,
+            {u"Ctrl+Click"_s, u"Shift+Click"_s, u"Ctrl+A"_s}, u"v"_s),
+        act(u"openInTab"_s, tr("Open the note in a tab of its own"), list,
+            {u"Alt+Click"_s, u"Middle Click"_s}),
 
         act(u"sourceMode"_s, tr("Markdown as written, or styled"), note, {u"Ctrl+/"_s}, {}, u"m"_s),
         act(u"bold"_s, tr("Bold"), note, {u"Ctrl+B"_s}),

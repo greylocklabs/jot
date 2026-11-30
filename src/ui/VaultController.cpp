@@ -1759,6 +1759,11 @@ bool VaultController::relocateNotebook(const QString &from, const QString &to)
         return false;
     }
     followNotebook(from, to, *written);
+    Change change;
+    change.kind = Change::Kind::MoveNotebook;
+    change.path = to;
+    change.location = from;
+    remember(change);
     return true;
 }
 
@@ -1790,6 +1795,18 @@ bool VaultController::moveNoteTo(const QString &path, const QString &notebook)
         return false;
     saveNow();
     const QString to = m_vault->freePathLike(path, notebook, Vault::titleFromPath(path));
+    if (!relocateNote(path, to))
+        return false;
+    Change change;
+    change.kind = Change::Kind::Move;
+    change.path = to;
+    change.location = path;
+    remember(change);
+    return true;
+}
+
+bool VaultController::relocateNote(const QString &path, const QString &to)
+{
     QString error;
     const auto expect = [this](const QString &note, const QString &text) {
         if (m_watcher)
@@ -1799,7 +1816,7 @@ bool VaultController::moveNoteTo(const QString &path, const QString &notebook)
     const std::optional<QStringList> written =
         renameNote(*m_vault, *m_index, path, to, &error, expect);
     if (!written) {
-        qCWarning(lcVault) << "could not move" << path << "to" << notebook << error;
+        qCWarning(lcVault) << "could not move" << path << "to" << to << error;
         resyncAfterRename(path, to);
         setProblem(tr("Could not move the note: %1").arg(error));
         return false;
@@ -2444,7 +2461,9 @@ bool VaultController::undo()
         return false;
     Change change = m_undo.takeLast();
     bool stale = false;
+    m_applying = true;
     const bool done = apply(change, true, &stale);
+    m_applying = false;
     if (done)
         m_redo.append(change);
     else if (!stale)
@@ -2459,7 +2478,9 @@ bool VaultController::redo()
         return false;
     Change change = m_redo.takeLast();
     bool stale = false;
+    m_applying = true;
     const bool done = apply(change, false, &stale);
+    m_applying = false;
     if (done)
         m_undo.append(change);
     else if (!stale)
@@ -2509,6 +2530,32 @@ bool VaultController::apply(Change &change, bool back, bool *stale)
     }
     if (change.kind == Change::Kind::Rename)
         return moveRenamed(change, back, stale);
+    if (change.kind == Change::Kind::Group) {
+        // Taken back last first, done again in order; one that cannot be stops the rest.
+        for (qsizetype i = 0; i < change.parts.size(); ++i) {
+            Change &part = change.parts[back ? change.parts.size() - 1 - i : i];
+            if (!apply(part, back, stale))
+                return false;
+        }
+        return true;
+    }
+    if (change.kind == Change::Kind::Move || change.kind == Change::Kind::MoveNotebook) {
+        const QString from = back ? change.path : change.location;
+        const QString to = back ? change.location : change.path;
+        const bool notebook = change.kind == Change::Kind::MoveNotebook;
+        // Moved or gone since, or its old place taken, it is not this change's to move.
+        *stale = !m_vault ||
+                 !(notebook ? QFileInfo(m_vault->absolute(from)).isDir()
+                            : QFileInfo(m_vault->absolute(from)).isFile()) ||
+                 QFileInfo::exists(m_vault->absolute(to));
+        if (*stale) {
+            setProblem(tr("%1 has moved or gone since, so it was left as it is.")
+                           .arg(Vault::titleFromPath(from)));
+            return false;
+        }
+        saveNow();
+        return notebook ? relocateNotebook(from, to) : relocateNote(from, to);
+    }
     if (change.kind == Change::Kind::Favorite) {
         // Gone since, it is no favorite to change.
         *stale = !m_vault || !QFileInfo(m_vault->absolute(change.path)).isFile();
@@ -2570,9 +2617,150 @@ bool VaultController::apply(Change &change, bool back, bool *stale)
 
 void VaultController::remember(const Change &change)
 {
+    if (m_applying)
+        return;
+    if (m_batch) {
+        m_batch->append(change);
+        return;
+    }
     m_undo.append(change);
     m_redo.clear();
     Q_EMIT historyChanged();
+}
+
+void VaultController::beginBatch()
+{
+    m_batch = QList<Change>();
+}
+
+void VaultController::endBatch()
+{
+    if (!m_batch)
+        return;
+    QList<Change> parts = *std::exchange(m_batch, std::nullopt);
+    if (parts.size() == 1) {
+        remember(parts.first());
+    } else if (parts.size() > 1) {
+        Change group;
+        group.kind = Change::Kind::Group;
+        group.path = parts.first().path;
+        group.parts = std::move(parts);
+        remember(group);
+    }
+}
+
+int VaultController::moveAll(const QStringList &paths, const QString &notebook)
+{
+    if (!m_vault)
+        return 0;
+    // A note or notebook inside another one moved goes with it, so only the outermost move.
+    const auto inside = [&paths](const QString &path) {
+        return std::ranges::any_of(paths, [&path](const QString &other) {
+            return other != path && path.startsWith(other + u'/');
+        });
+    };
+    int moved = 0;
+    beginBatch();
+    for (const QString &path : paths) {
+        if (inside(path))
+            continue;
+        const bool folder = QFileInfo(m_vault->absolute(path)).isDir();
+        // Never into itself or a notebook inside it.
+        if (folder && (notebook == path || notebook.startsWith(path + u'/')))
+            continue;
+        if (folder ? moveNotebook(path, notebook) : moveNoteTo(path, notebook))
+            ++moved;
+    }
+    endBatch();
+    return moved;
+}
+
+int VaultController::trashAll(const QStringList &paths)
+{
+    if (!m_vault)
+        return 0;
+    const auto inside = [&paths](const QString &path) {
+        return std::ranges::any_of(paths, [&path](const QString &other) {
+            return other != path && path.startsWith(other + u'/');
+        });
+    };
+    int trashed = 0;
+    beginBatch();
+    for (const QString &path : paths) {
+        if (inside(path))
+            continue;
+        const bool folder = QFileInfo(m_vault->absolute(path)).isDir();
+        if (folder ? trashNotebook(path) : trashNote(path, !notesUsingAttachments(path).isEmpty()))
+            ++trashed;
+    }
+    endBatch();
+    return trashed;
+}
+
+int VaultController::setHiddenAll(const QStringList &paths, bool hidden)
+{
+    int changed = 0;
+    beginBatch();
+    for (const QString &path : paths)
+        changed += setHidden(path, hidden) ? 1 : 0;
+    endBatch();
+    return changed;
+}
+
+int VaultController::setFavoriteAll(const QStringList &paths, bool favorite)
+{
+    if (!m_vault)
+        return 0;
+    int changed = 0;
+    beginBatch();
+    for (const QString &path : paths) {
+        if (QFileInfo(m_vault->absolute(path)).isFile())
+            changed += setFavorite(path, favorite) ? 1 : 0;
+    }
+    endBatch();
+    return changed;
+}
+
+int VaultController::tagAll(const QStringList &paths, const QString &tag, bool add)
+{
+    QString name = tag.trimmed();
+    while (name.startsWith(u'#'))
+        name.remove(0, 1);
+    if (!m_vault || name.isEmpty())
+        return 0;
+    int changed = 0;
+    beginBatch();
+    for (const QString &path : paths) {
+        if (!QFileInfo(m_vault->absolute(path)).isFile() || Vault::isDataFile(path))
+            continue;
+        const bool done = rewriteNote(
+            path,
+            [&name, add](const QString &text) -> std::optional<QString> {
+                const QVariant written =
+                    readFrontMatter(splitFrontMatter(text).frontMatter).value(u"tags"_s);
+                QStringList tags = written.typeId() == QMetaType::QStringList ||
+                                           written.typeId() == QMetaType::QVariantList
+                                       ? written.toStringList()
+                                       : written.toString().split(u',', Qt::SkipEmptyParts);
+                for (QString &each : tags)
+                    each = each.trimmed();
+                const bool has = tags.contains(name, Qt::CaseInsensitive);
+                if (has == add)
+                    return std::nullopt;
+                if (add)
+                    tags.append(name);
+                else
+                    tags.removeIf([&name](const QString &each) {
+                        return each.compare(name, Qt::CaseInsensitive) == 0;
+                    });
+                return setFrontMatterKey(text, u"tags"_s,
+                                         tags.isEmpty() ? QVariant() : QVariant(tags));
+            },
+            true);
+        changed += done ? 1 : 0;
+    }
+    endBatch();
+    return changed;
 }
 
 bool VaultController::replaceTaskText(const QString &path, const QString &from, const QString &to,
