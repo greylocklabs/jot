@@ -281,8 +281,7 @@ void TestVaultController::showsATagsNotesAndToDosTogether()
     QVERIFY(!m_vault->showingTrash());
     QCOMPARE(column(*m_vault->tagNotes(), "path"),
              (QStringList{u"Chores.md"_s, u"Crossings/Plan.md"_s}));
-    QCOMPARE(column(*m_vault->tagTasks(), "title"),
-             QStringList{u"mend the rope #harbor/rigging"_s});
+    QCOMPARE(column(*m_vault->tagTasks(), "title"), QStringList{u"mend the rope"_s});
     // Its notes follow the notes' order.
     m_settings->setNoteSort(u"title"_s);
     QCOMPARE(m_vault->tagNotes()->order(), u"title"_s);
@@ -3004,8 +3003,7 @@ void TestVaultController::listsAndTicksWhatIsLeftToDo()
     // Those due before today stay in Today; the rest have no day.
     QCOMPARE(tasks.view(), u"today"_s);
     QCOMPARE(column(tasks, "title"),
-             (QStringList{u"Groceries"_s, u"Fares for act two #ashfall/act-two"_s,
-                          u"Feed the starter"_s}));
+             (QStringList{u"Groceries"_s, u"Fares for act two"_s, u"Feed the starter"_s}));
     QCOMPARE(column(tasks, "group"), (QStringList{u"Overdue"_s, u"Overdue"_s, u"Overdue"_s}));
     QCOMPARE(tasks.todayCount(), 3);
     tasks.setView(u"all"_s);
@@ -3013,7 +3011,7 @@ void TestVaultController::listsAndTicksWhatIsLeftToDo()
     // The ones with a day first, then the open boxes, note by note.
     QCOMPARE(
         column(tasks, "title"),
-        (QStringList{u"Groceries"_s, u"Fares for act two #ashfall/act-two"_s, u"Feed the starter"_s,
+        (QStringList{u"Groceries"_s, u"Fares for act two"_s, u"Feed the starter"_s,
                      u"decide what he wants by act two"_s, u"Ask playtesters about the stranger"_s,
                      u"watercolor paper"_s, u"oat milk"_s, u"Restock the maple syrup"_s}));
     QCOMPARE(column(tasks, "note"),
@@ -3607,18 +3605,18 @@ void TestVaultController::headsToDosByDay()
     // Narrowed to a tag.
     tasks.setTag(u"calls"_s);
     tasks.setView(u"all"_s);
-    QCOMPARE(column(tasks, "title"), (QStringList{u"Call Soren #calls"_s, u"Buy rope #calls"_s}));
+    QCOMPARE(column(tasks, "title"), (QStringList{u"Call Soren"_s, u"Buy rope"_s}));
     // Or to a priority, as the list's priority filter does.
     tasks.setTag({});
     tasks.setPriority(1);
-    QCOMPARE(column(tasks, "title"), QStringList{u"Call Soren #calls"_s});
+    QCOMPARE(column(tasks, "title"), QStringList{u"Call Soren"_s});
     QCOMPARE(column(tasks, "priority"), QStringList{u"1"_s});
     QCOMPARE(VaultController::priorityName(1), u"Urgent"_s);
     tasks.setPriority(-1);
 
     // Ordered as chosen in Settings; other than by day, the list has no headings.
     m_settings->setTasksSort(u"priority"_s);
-    QCOMPARE(column(tasks, "title").first(), u"Call Soren #calls"_s);
+    QCOMPARE(column(tasks, "title").first(), u"Call Soren"_s);
     QCOMPARE(column(tasks, "group").first(), QString());
     m_settings->setTasksSort(u"due"_s);
     QVERIFY(!column(tasks, "group").first().isEmpty());
