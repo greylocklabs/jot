@@ -183,6 +183,10 @@ public:
     /// The widest stretch of `text` in `font` that a line cannot break inside, by the same
     /// rules text wraps by: a word, or a single character of text written without spaces.
     Q_INVOKABLE qreal widestUnbreakable(const QString &text, const QFont &font) const;
+    /// How wide a column of text is to hold lines of `characters` in `font`: exactly that many of
+    /// its characters when `exact`, as for monospace, else an ordinary line of prose that long,
+    /// with a little to spare. No limit for 0.
+    Q_INVOKABLE qreal columnWidth(int characters, const QFont &font, bool exact) const;
     /// The pixel size, from `font`'s own down to `smallest`, at which no unbreakable stretch of
     /// `text` is wider than `width`; `smallest` when none is small enough.
     Q_INVOKABLE int fittingPixelSize(const QString &text, const QFont &font, qreal width,

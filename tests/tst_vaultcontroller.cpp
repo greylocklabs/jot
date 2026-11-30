@@ -632,6 +632,24 @@ void TestVaultController::takesTheVaultsLineWidth()
     QVERIFY(m_vault->setVaultSetting(u"lineWidth"_s, QString()));
     QCOMPARE(m_vault->lineWidth(), 80);
     m_settings->setLineWidth(120);
+
+    // One that comes with a sync is taken up without opening the vault again.
+    const QString nas = m_dir->filePath(u"nas"_s);
+    QVERIFY(QDir().mkpath(nas));
+    SyncController *sync = m_vault->sync();
+    QSignalSpy finished(sync, &SyncController::finished);
+    QVERIFY(sync->syncWithFolder(QUrl::fromLocalFile(nas)));
+    QVERIFY(finished.wait(10000));
+    QString yaml = readFile(nas + u"/.jot/vault.yaml"_s);
+    QVERIFY(!yaml.isEmpty());
+    writeFile(nas + u"/.jot/vault.yaml"_s, (yaml + u"lineWidth: 100\n"_s).toUtf8());
+    changed.clear();
+    finished.clear();
+    sync->syncNow();
+    QVERIFY(finished.wait(10000));
+    QVERIFY2(sync->problem().isEmpty(), qPrintable(sync->problem()));
+    QCOMPARE(m_vault->lineWidth(), 100);
+    QVERIFY(!changed.isEmpty());
 }
 
 void TestVaultController::setsANotesType()
