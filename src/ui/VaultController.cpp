@@ -2504,20 +2504,31 @@ bool movesToTrash(Kind kind)
 
 } // namespace
 
+QString VaultController::trashedBy(const Change &change, bool back) const
+{
+    if (change.kind == Change::Kind::Group) {
+        QStringList names;
+        for (const Change &part : change.parts) {
+            if (const QString name = trashedBy(part, back); !name.isEmpty())
+                names.append(name);
+        }
+        if (names.size() <= 1)
+            return names.value(0);
+        return tr("%n notes and notebooks", "", int(names.size()));
+    }
+    if (!movesToTrash(change.kind) || !trashes(change.trashed, back))
+        return {};
+    return Vault::titleFromPath(change.path);
+}
+
 QString VaultController::undoTrashes() const
 {
-    if (m_undo.isEmpty() || !movesToTrash(m_undo.last().kind) ||
-        !trashes(m_undo.last().trashed, true))
-        return {};
-    return Vault::titleFromPath(m_undo.last().path);
+    return m_undo.isEmpty() ? QString() : trashedBy(m_undo.last(), true);
 }
 
 QString VaultController::redoTrashes() const
 {
-    if (m_redo.isEmpty() || !movesToTrash(m_redo.last().kind) ||
-        !trashes(m_redo.last().trashed, false))
-        return {};
-    return Vault::titleFromPath(m_redo.last().path);
+    return m_redo.isEmpty() ? QString() : trashedBy(m_redo.last(), false);
 }
 
 bool VaultController::apply(Change &change, bool back, bool *stale, std::optional<Change> *partly)

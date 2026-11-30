@@ -961,6 +961,9 @@ private:
     bool apply(Change &change, bool back, bool *stale, std::optional<Change> *partly = nullptr);
     /// Undoes (`back`) or redoes the last change, moving it to the other history.
     bool step(bool back);
+    /// What undoing (`back`) or redoing `change` would move to the trash: a title, a count for
+    /// several, or empty.
+    [[nodiscard]] QString trashedBy(const Change &change, bool back) const;
     /// Undoes (`back`) or redoes a rename: the note goes from one path to the other, and its
     /// text back to what it was, the title key included.
     bool moveRenamed(Change &change, bool back, bool *stale);
