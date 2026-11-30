@@ -379,15 +379,28 @@ QString readableWords(const QString &words)
     static const QRegularExpression struck(uR"(~~(?=\S)(.+?)(?<=\S)~~)"_s);
     static const QRegularExpression marked(uR"(==(?=\S)(.+?)(?<=\S)==)"_s);
     static const QRegularExpression escaped(uR"(\\([\\`*_{}\[\]()#+\-.!~=|<>]))"_s);
-    QString read = words;
+    // What is inside backticks is literal, so it waits out the other passes as a placeholder,
+    // one private-use character each.
+    QStringList spans;
+    QString read;
+    qsizetype from = 0;
+    for (auto it = code.globalMatch(words); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        read += words.mid(from, m.capturedStart() - from);
+        read += QChar(char16_t(0xE000 + spans.size()));
+        spans.append(m.captured(1));
+        from = m.capturedEnd();
+    }
+    read += words.mid(from);
     read.replace(link, u"\\1"_s);
     read.replace(autolink, u"\\1"_s);
-    read.replace(code, u"\\1"_s);
     read.replace(strongStars, u"\\1"_s);
     read.replace(strongUnders, u"\\1"_s);
     for (const QRegularExpression *mark : {&stars, &unders, &struck, &marked})
         read.replace(*mark, u"\\1"_s);
     read.replace(escaped, u"\\1"_s);
+    for (qsizetype i = spans.size() - 1; i >= 0; --i)
+        read.replace(QChar(char16_t(0xE000 + i)), spans.at(i));
     return read;
 }
 

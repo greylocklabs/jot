@@ -271,6 +271,9 @@ void TestTaskLine::readsWordsWithoutMarks()
              u"Rename snake_case_name to 2*3 *stars*"_s);
     QCOMPARE(readableWords(u"Rename user__name and order__id, __not__ these"_s),
              u"Rename user__name and order__id, not these"_s);
+    // Inside backticks it is literal: its marks and escapes stay.
+    QCOMPARE(readableWords(u"Fix `__init__` and `a*b*c` in **`[x](y)` \\_s**"_s),
+             u"Fix __init__ and a*b*c in [x](y) _s"_s);
 }
 
 QTEST_GUILESS_MAIN(TestTaskLine)
