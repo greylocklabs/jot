@@ -720,7 +720,18 @@ void NoteReader::style()
             m_quoteBlocks.append({first, block, run});
         }
     }
-    // A footnote's mark raised and small, its number in the accent, as a link to its note.
+    // The footnotes below the note smaller and muted, as asides.
+    for (const QTextBlock &block : std::as_const(m_footnoteBlocks)) {
+        if (!block.isValid())
+            continue;
+        QTextCharFormat aside;
+        aside.setForeground(theme.textMuted());
+        aside.setProperty(QTextFormat::FontPixelSize, int(std::lround(m_pixelSize * 0.85)));
+        QTextCursor whole(block);
+        whole.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        whole.mergeCharFormat(aside);
+    }
+    // A footnote's mark raised, small and muted, as a link to its note.
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
         for (auto it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
@@ -729,7 +740,8 @@ void NoteReader::style()
             QTextCharFormat mark;
             mark.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
             mark.setFontUnderline(false);
-            mark.setForeground(theme.accent());
+            mark.setForeground(theme.textMuted());
+            mark.setProperty(QTextFormat::FontPixelSize, int(std::lround(m_pixelSize * 0.75)));
             QTextCursor span(doc);
             span.setPosition(fragment.position());
             span.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);

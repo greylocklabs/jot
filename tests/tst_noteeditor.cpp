@@ -1244,6 +1244,16 @@ void TestNoteEditor::drawsFootnotes()
                                       Q_ARG(int, 2)));
     QCOMPARE(doc->findBlock(at).text(), u"Oil."_s);
     QVERIFY(!doc->toPlainText().contains(u"[^rope]:"_s));
+    // Marks and notes alike are smaller than the text, and muted.
+    const QColor muted = ThemeController::instance()->textMuted();
+    QTextCursor note(doc->findBlock(at));
+    note.movePosition(QTextCursor::NextCharacter);
+    QCOMPARE(note.charFormat().foreground().color(), muted);
+    const int textSize = reader->property("font").value<QFont>().pixelSize();
+    QVERIFY(note.charFormat().intProperty(QTextFormat::FontPixelSize) < textSize);
+    QTextCursor raised(doc);
+    raised.setPosition(int(doc->toPlainText().indexOf(u"rope1"_s)) + 5);
+    QCOMPARE(raised.charFormat().foreground().color(), muted);
     m_settings->setReadMode(false);
 }
 
