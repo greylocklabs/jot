@@ -819,6 +819,17 @@ void TestLsp::listsForThePlugin()
             tagged.filter(u"oat milk"_s).isEmpty());
     QVERIFY(command(run, u"jot.tasks"_s, {{u"view"_s, u"someday"_s}}).contains(u"error"_s));
     QVERIFY(titles(u"jot.search"_s, {{u"query"_s, u"ferry"_s}}).contains(u"The Ferry"_s));
+    // A search it cannot read says why, rather than finding nothing.
+    const QJsonObject wrong = command(run, u"jot.search"_s, {{u"query"_s, u"ferry due:soonish"_s}});
+    QVERIFY(wrong.contains(u"error"_s));
+    QVERIFY(
+        wrong.value(u"error"_s).toObject().value(u"message"_s).toString().contains(u"soonish"_s));
+    // jot.todos, jot.tasks' new name, takes a search too, which the rest narrow.
+    QVERIFY(!titles(u"jot.todos"_s, {{u"query"_s, u"fares"_s}})
+                 .filter(u"Fares for act two"_s)
+                 .isEmpty());
+    QVERIFY(titles(u"jot.todos"_s, {{u"query"_s, u"fares"_s}, {u"tag"_s, u"#cast"_s}}).isEmpty());
+    QVERIFY(command(run, u"jot.todos"_s, {{u"query"_s, u"due:soonish"_s}}).contains(u"error"_s));
     QVERIFY(titles(u"jot.tags"_s, {{u"tag"_s, u"ashfall"_s}}).contains(u"Pitch"_s));
     QStringList tags;
     for (const QJsonValue &each : command(run, u"jot.tags"_s, {}).value(u"result"_s).toArray())

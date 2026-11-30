@@ -367,20 +367,21 @@ QJsonObject LspServer::initialize(const QJsonObject &params)
                            {u"change"_s, 1},
                            {u"save"_s, QJsonObject{{u"includeText"_s, false}}}};
     return {{u"capabilities"_s,
-             QJsonObject{{u"textDocumentSync"_s, sync},
-                         {u"definitionProvider"_s, true},
-                         {u"referencesProvider"_s, true},
-                         {u"hoverProvider"_s, true},
-                         {u"completionProvider"_s, completion},
-                         {u"documentSymbolProvider"_s, true},
-                         {u"workspaceSymbolProvider"_s, true},
-                         {u"executeCommandProvider"_s,
-                          QJsonObject{{u"commands"_s,
-                                       QJsonArray{u"jot.follow"_s, u"jot.daily"_s, u"jot.new"_s,
-                                                  u"jot.toggle"_s, u"jot.tasks"_s, u"jot.search"_s,
-                                                  u"jot.tags"_s, u"jot.diary"_s, u"jot.notes"_s,
-                                                  u"jot.tasks.apply"_s, u"jot.vault"_s}}}},
-                         {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
+             QJsonObject{
+                 {u"textDocumentSync"_s, sync},
+                 {u"definitionProvider"_s, true},
+                 {u"referencesProvider"_s, true},
+                 {u"hoverProvider"_s, true},
+                 {u"completionProvider"_s, completion},
+                 {u"documentSymbolProvider"_s, true},
+                 {u"workspaceSymbolProvider"_s, true},
+                 {u"executeCommandProvider"_s,
+                  QJsonObject{{u"commands"_s,
+                               QJsonArray{u"jot.follow"_s, u"jot.daily"_s, u"jot.new"_s,
+                                          u"jot.toggle"_s, u"jot.todos"_s, u"jot.tasks"_s,
+                                          u"jot.search"_s, u"jot.tags"_s, u"jot.diary"_s,
+                                          u"jot.notes"_s, u"jot.tasks.apply"_s, u"jot.vault"_s}}}},
+                 {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
             {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
                                           {u"version"_s, QCoreApplication::applicationVersion()}}}};
 }
@@ -978,7 +979,8 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
             return std::nullopt;
         return madeNote(*path);
     }
-    if (command == u"jot.tasks") {
+    // jot.tasks is jot.todos's old name, kept for editors that use it.
+    if (command == u"jot.todos" || command == u"jot.tasks") {
         const std::optional<ToDoView> view = toDoView(args.value(u"view"_s).toString(u"all"_s));
         if (!view) {
             *error = tr("A view is one of %1").arg(Settings::toDoViews().join(u", "_s));
@@ -992,7 +994,19 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
         const std::optional<int> priority = args.contains(u"priority"_s)
                                                 ? std::optional(args.value(u"priority"_s).toInt())
                                                 : std::nullopt;
-        for (const ToDo &each : toDos(*m_index, *view, now.date(), tag, priority))
+        QList<ToDo> list;
+        // A search, as jot todos takes one, which the view, tag and priority narrow.
+        if (const QString text = args.value(u"query"_s).toString(); !text.trimmed().isEmpty()) {
+            const std::optional<SearchQuery> query = readSearch(
+                *view == ToDoView::Done ? u"is:done "_s + text : text, now.date(), error);
+            if (!query)
+                return std::nullopt;
+            list = searchToDos(*m_index, *query, now.date());
+            list = pickToDos(list, *view, now.date(), tag, priority, inboxPath(*m_vault));
+        } else {
+            list = toDos(*m_index, *view, now.date(), tag, priority);
+        }
+        for (const ToDo &each : std::as_const(list))
             found.append(QJsonObject{{u"uri"_s, uriOf(each.path)},
                                      {u"line"_s, each.line - 1},
                                      {u"title"_s, each.title},
@@ -1001,13 +1015,19 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
                                      {u"priority"_s, each.priority},
                                      {u"text"_s, each.text},
                                      // A ticked one need not have its day written.
-                                     {u"done"_s, *view == ToDoView::Done}});
+                                     {u"done"_s, each.checked || *view == ToDoView::Done},
+                                     {u"cancelled"_s, each.cancelled}});
         return found;
     }
     if (command == u"jot.search") {
         static const QRegularExpression marks(u"</?mark>"_s);
+        // Read as the app and jot search read it, saying what it cannot.
+        const std::optional<SearchQuery> query =
+            readSearch(args.value(u"query"_s).toString(), now.date(), error);
+        if (!query)
+            return std::nullopt;
         QJsonArray found;
-        for (const SearchHit &hit : m_index->search(args.value(u"query"_s).toString()))
+        for (const SearchHit &hit : m_index->search(*query))
             found.append(QJsonObject{{u"uri"_s, uriOf(hit.path)},
                                      {u"title"_s, hit.title},
                                      {u"snippet"_s, QString(hit.snippet).remove(marks)}});
@@ -1060,6 +1080,19 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
         return found;
     }
     *error = tr("jot lsp has no command %1").arg(command);
+    return std::nullopt;
+}
+
+std::optional<SearchQuery> LspServer::readSearch(const QString &text, const QDate &today,
+                                                 QString *error) const
+{
+    const SearchQuery query = parseSearch(text, today, m_index->propertyKeys());
+    if (query.problems.isEmpty())
+        return query;
+    QStringList said;
+    for (const SearchProblem &problem : query.problems)
+        said << tr("%1: %2").arg(text.mid(problem.start, problem.length), problem.message);
+    *error = said.join(u"; "_s);
     return std::nullopt;
 }
 

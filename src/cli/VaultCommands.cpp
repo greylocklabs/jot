@@ -307,8 +307,8 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
     const int level = priorityOf(priority);
     const bool none = priority.compare(u"none"_s, Qt::CaseInsensitive) == 0;
     if (!shown || (!priority.isEmpty() && level == 0 && !none)) {
-        m_err << tr("usage: jot tasks [search] [--view today|upcoming|anytime|all|done|inbox] "
-                    "[--tag name] [--priority p1|p2|p3|p4|none]")
+        m_err << tr("usage: jot todos [today|upcoming|anytime|all|done|inbox] [p1|p2|p3|p4|none] "
+                    "[search] [--tag name]")
               << "\n";
         return 2;
     }
@@ -664,6 +664,26 @@ int VaultCommands::importTodoist(bool dryRun, bool json)
     return 0;
 }
 
+QString readToDoWords(const QStringList &words, QString *view, QString *priority)
+{
+    QStringList rest = words;
+    if (!rest.isEmpty() && view->isEmpty() && toDoView(rest.first().toLower())) {
+        *view = rest.first().toLower();
+        rest.removeFirst();
+    }
+    if (priority->isEmpty()) {
+        for (qsizetype i = 0; i < rest.size(); ++i) {
+            const QString word = rest.at(i).toLower();
+            if (priorityOf(word) > 0 || word == u"none") {
+                *priority = word;
+                rest.removeAt(i);
+                break;
+            }
+        }
+    }
+    return rest.join(u' ');
+}
+
 QStringList negationsAsWords(const QStringList &arguments, const QList<QCommandLineOption> &options)
 {
     QStringList known;
@@ -690,7 +710,7 @@ QStringList negationsAsWords(const QStringList &arguments, const QList<QCommandL
             const QString name =
                 argument.mid(argument.startsWith(u"--") ? 2 : 1).section(u'=', 0, 0);
             if (known.contains(name) || argument.startsWith(u"--") ||
-                (command != u"search" && command != u"tasks")) {
+                (command != u"search" && command != u"tasks" && command != u"todos")) {
                 read << argument;
                 // Its value follows, unless it came with =.
                 if (withValues.contains(name) && !argument.contains(u'=') &&
