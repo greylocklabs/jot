@@ -1464,7 +1464,8 @@ void TestNoteEditor::asksWhichNoteAnAmbiguousLinkMeans()
     m_vault->setCurrent(u"Welcome.md"_s);
     QTRY_COMPARE(m_vault->ambiguousTargets(u"Ideas"_s).size(), 2);
     QQuickItem *body = find(u"body"_s);
-    body->setProperty("text", u"See [ideas](Ideas) and [again](Ideas).\n"_s);
+    body->setProperty("text", u"See [ideas](Ideas) and [again](Ideas), not `[code](Ideas)`.\n\n"
+                              u"```\n[fenced](Ideas)\n```\n"_s);
 
     // Following it asks which is meant, rather than guessing.
     QSignalSpy asked(m_vault.get(), &VaultController::linkAmbiguous);
@@ -1482,7 +1483,9 @@ void TestNoteEditor::asksWhichNoteAnAmbiguousLinkMeans()
     QCOMPARE(m_vault->current(), u"Recipes/Ideas.md"_s);
     m_vault->setCurrent(u"Welcome.md"_s);
     QTRY_VERIFY(find(u"body"_s)->property("text").toString().contains(
-        u"[ideas](Recipes/Ideas) and [again](Recipes/Ideas)"_s));
+        u"[ideas](Recipes/Ideas) and [again](Recipes/Ideas), not `[code](Ideas)`"_s));
+    // Code is left as written.
+    QVERIFY(find(u"body"_s)->property("text").toString().contains(u"[fenced](Ideas)"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

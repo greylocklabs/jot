@@ -378,33 +378,27 @@ int MarkdownStyler::retargetLinks(const QString &target, const QString &to)
     if (!m_document || !m_document->textDocument())
         return 0;
     QTextDocument *document = m_document->textDocument();
-    QList<std::pair<int, int>> spans;
-    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
-        for (const QRegularExpressionMatch &m :
-             MarkdownHighlighter::inlineLinkPattern().globalMatch(block.text())) {
-            QString written = m.captured(3);
-            int start = int(m.capturedStart(3));
-            int length = int(m.capturedLength(3));
-            if (written.startsWith(u'<')) {
-                written = written.mid(1, written.size() - 2);
-                ++start;
-                length -= 2;
-            }
-            if (written == target)
-                spans.append({block.position() + start, length});
-        }
-    }
-    if (spans.isEmpty())
+    // As links are rewritten anywhere: in prose only, never in code or front matter.
+    const QString text = document->toPlainText();
+    const QStringView body = splitFrontMatter(text).body;
+    int count = 0;
+    const QString rewritten = rewriteLinks(body, [&](const QString &raw) -> std::optional<QString> {
+        if (raw != target)
+            return std::nullopt;
+        ++count;
+        return to;
+    });
+    if (count == 0)
         return 0;
+    const markdownedit::Edit edit =
+        markdownedit::difference(text, text.first(body.data() - text.data()) + rewritten, 0, 0);
     QTextCursor cursor(document);
     cursor.beginEditBlock();
-    for (auto it = spans.crbegin(); it != spans.crend(); ++it) {
-        cursor.setPosition(it->first);
-        cursor.setPosition(it->first + it->second, QTextCursor::KeepAnchor);
-        cursor.insertText(to);
-    }
+    cursor.setPosition(int(edit.start));
+    cursor.setPosition(int(edit.end), QTextCursor::KeepAnchor);
+    cursor.insertText(edit.text);
     cursor.endEditBlock();
-    return int(spans.size());
+    return count;
 }
 
 void MarkdownStyler::findClosingFence()
