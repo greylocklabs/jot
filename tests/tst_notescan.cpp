@@ -400,6 +400,9 @@ void TestNoteScan::cyclesACheckbox()
     QCOMPARE(cycled(u"- [ ] Rope\n"_s), u"- [x] Rope @done 2026-11-30\n"_s);
     QCOMPARE(cycled(u"- [x] Rope @done 2026-11-29\n"_s), u"- [-] Rope @cancelled 2026-11-30\n"_s);
     QCOMPARE(cycled(u"- [-] Rope @cancelled 2026-11-29\n"_s), u"- [ ] Rope\n"_s);
+    // Cancelled in words, it is cancelled whatever its box says, and opens.
+    QCOMPARE(cycled(u"- [ ] Rope @cancelled 2026-11-29\n"_s), u"- [ ] Rope\n"_s);
+    QCOMPARE(cycled(u"- [x] Rope @cancelled 2026-11-29\n"_s), u"- [ ] Rope\n"_s);
     QVERIFY(cycled(u"Just words\n"_s).isEmpty());
     QCOMPARE(setTaskCycled(u"# Hi\n- [ ] Rope\n"_s, 2, u"Rope"_s, today),
              std::optional(u"# Hi\n- [x] Rope @done 2026-11-30\n"_s));

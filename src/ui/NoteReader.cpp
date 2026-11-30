@@ -323,6 +323,9 @@ void NoteReader::render()
 
     m_tasks.clear();
     for (const NoteScan::Task &task : scanNote(parts.body, firstLine).tasks) {
+        // One cancelled with no words is drawn with no box, as the reading text gives it none.
+        if (task.cancelled && task.text.trimmed().isEmpty())
+            continue;
         if (std::ranges::none_of(cutLines, [&](const auto &lines) {
                 return task.line >= lines.first && task.line < lines.second;
             }))

@@ -3799,7 +3799,7 @@ void TestNoteEditor::readsTheNoteWithLinksAndBoxesToTick()
     QString error;
     QVERIFY(notefile::write(
         m_root + u"/Reading.md"_s,
-        u"---\ntags: [demo]\n---\n# Today\n\n- [ ] Buy rope\n- [x] Patch the hull\n\nSee [Mara Vey](Ashfall/Characters/Mara%20Vey.md) and #ferry.\n\n> A quote.\n\n| Crossing | Fare |\n|---|---|\n| Dawn | 2 |\n\n```\nlet fare = 2\n```\n"_s,
+        u"---\ntags: [demo]\n---\n# Today\n\n- [ ] Buy rope\n- [x] Patch the hull\n- [-] \n\nSee [Mara Vey](Ashfall/Characters/Mara%20Vey.md) and #ferry.\n\n> A quote.\n\n| Crossing | Fare |\n|---|---|\n| Dawn | 2 |\n\n```\nlet fare = 2\n```\n"_s,
         &error));
     QTRY_VERIFY_WITH_TIMEOUT(m_vault->index()->note(u"Reading.md"_s), 3000);
     m_vault->setCurrent(u"Reading.md"_s);
@@ -3845,6 +3845,7 @@ void TestNoteEditor::readsTheNoteWithLinksAndBoxesToTick()
     QTextCursor struck(doc);
     struck.setPosition(hull + 1);
     QVERIFY(struck.charFormat().fontStrikeOut());
+    // An empty cancelled one beside them, drawn with no box, leaves the boxes clickable.
     // A click on the box moves it on: done to cancelled, then open again.
     const auto clickBox = [&](const QString &says) {
         const auto written = [&] {
@@ -3869,7 +3870,9 @@ void TestNoteEditor::readsTheNoteWithLinksAndBoxesToTick()
     };
     QVERIFY(clickBox(u"- [-] Patch the hull @cancelled "_s));
     QTRY_COMPARE(drawnBox(u"Patch the hull"_s), u"jot-task:cancelled"_s);
-    QVERIFY(!doc->toPlainText().contains(u"[-]"_s));
+    QVERIFY(!doc->findBlock(int(doc->toPlainText().indexOf(u"Patch the hull"_s)))
+                 .text()
+                 .contains(u"[-]"_s));
     QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
     QVERIFY(clickBox(u"- [ ] Patch the hull\n"_s));
     QTRY_COMPARE(drawnBox(u"Patch the hull"_s), u"jot-task:open"_s);

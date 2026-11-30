@@ -854,15 +854,17 @@ std::optional<TickEdit> cycledLineAt(QStringView note, qsizetype position, const
     if (end < 0)
         end = note.size();
     const QString line = note.sliced(start, end - start).toString();
-    static const QRegularExpression box(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX-])\])"_s);
+    static const QRegularExpression box(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX-])\]\s*(.*)$)"_s);
     const QRegularExpressionMatch m = box.match(line);
     if (!m.hasMatch())
         return std::nullopt;
+    // Cancelled by its box or in words, as the scan reads it, it opens again.
     const QChar mark = m.captured(1).front();
-    if (mark == u' ')
+    const bool cancelled = mark == u'-' || readTaskLine(m.captured(2)).cancelled;
+    if (mark == u' ' && !cancelled)
         return TickEdit{start, end, completedTaskLine(line, today)};
     const std::optional<QString> next =
-        mark == u'-' ? openedTaskLine(line) : cancelledTaskLine(line, today);
+        cancelled ? openedTaskLine(line) : cancelledTaskLine(line, today);
     if (!next)
         return std::nullopt;
     return TickEdit{start, end, *next};
