@@ -637,6 +637,10 @@ ApplicationWindow {
             Sidebar {
                 id: sidebar
 
+                // Notes or notebooks are chosen, not both, so one popup says how many.
+                onChosenNotebooksChanged: if (chosenNotebooks.length > 1)
+                                              noteList.chosen = []
+
                 z: columns.flyout ? 3 : 0
                 objectName: "sidebar"
                 onNoteMade: editor.editTitle()
@@ -685,6 +689,9 @@ ApplicationWindow {
             }
             NoteList {
                 id: noteList
+
+                onChosenChanged: if (chosen.length > 1)
+                                     sidebar.chosenNotebooks = []
 
                 onLeftList: sidebar.focusRows()
 
