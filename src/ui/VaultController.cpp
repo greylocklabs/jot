@@ -2052,6 +2052,14 @@ QVariantMap VaultController::tickedLineAt(const QString &text, int position) con
     return {{u"start"_s, int(edit.start)}, {u"end"_s, int(edit.end)}, {u"text"_s, edit.text}};
 }
 
+QVariantMap VaultController::openedLineAt(const QString &text, int position) const
+{
+    const std::optional<TickEdit> edit = jot::openedLineAt(text, position);
+    if (!edit)
+        return {};
+    return {{u"start"_s, int(edit->start)}, {u"end"_s, int(edit->end)}, {u"text"_s, edit->text}};
+}
+
 QVariantMap VaultController::cancelledLineAt(const QString &text, int position) const
 {
     const std::optional<TickEdit> edit = jot::cancelledLineAt(text, position, QDate::currentDate());

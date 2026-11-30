@@ -366,6 +366,19 @@ QDate nextOccurrence(const QString &rule, const QDate &from)
     return nextOn(from, int(weekdays.indexOf(step)) + 1);
 }
 
+std::optional<QString> openedTaskLine(const QString &line)
+{
+    static const QRegularExpression box(
+        uR"(^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX-](\]\s*)(.*?)(\r?)$)"_s);
+    const QRegularExpressionMatch m = box.match(line);
+    if (!m.hasMatch())
+        return std::nullopt;
+    QString words = withoutMarkers(m.captured(3), {TaskMarker::Done, TaskMarker::Cancelled});
+    while (words.endsWith(u' '))
+        words.chop(1);
+    return m.captured(1) + u' ' + m.captured(2) + words + m.captured(4);
+}
+
 std::optional<QString> cancelledTaskLine(const QString &line, const QDate &today)
 {
     static const QRegularExpression box(

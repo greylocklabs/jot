@@ -178,6 +178,10 @@ struct TickEdit
 /// as completedTaskLine() says: the next one above it when it repeats.
 [[nodiscard]] TickEdit tickedLineAt(QStringView note, qsizetype position, const QDate &today);
 
+/// The edit that opens again the checkbox on the line holding `position` in `note`, as
+/// openedTaskLine() says. Nothing when that line is no checkbox.
+[[nodiscard]] std::optional<TickEdit> openedLineAt(QStringView note, qsizetype position);
+
 /// The edit that cancels the checkbox on the line holding `position` in `note`, on `today`, or
 /// opens it again when it is cancelled, as cancelledTaskLine() says. Nothing when that line is
 /// no checkbox.

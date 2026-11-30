@@ -227,6 +227,12 @@ void TestTaskLine::cancels()
 {
     const QDate today(2026, 11, 29);
     // Cancelled today, in place of a done day; cancelled again, it is open.
+    // Opened again, it says neither when it was done nor when it was cancelled.
+    QCOMPARE(openedTaskLine(u"- [x] Buy rope @due 2026-10-28 @done 2026-10-29\r"_s),
+             std::optional(u"- [ ] Buy rope @due 2026-10-28\r"_s));
+    QCOMPARE(openedTaskLine(u"  1. [-] Fair @cancelled 2026-11-30"_s),
+             std::optional(u"  1. [ ] Fair"_s));
+    QCOMPARE(openedTaskLine(u"Just words"_s), std::nullopt);
     QCOMPARE(cancelledTaskLine(u"- [ ] Fair @due 2026-11-30"_s, today),
              u"- [-] Fair @due 2026-11-30 @cancelled 2026-11-29"_s);
     QCOMPARE(cancelledTaskLine(u"  - [x] Rope @done 2026-11-28\r"_s, today),

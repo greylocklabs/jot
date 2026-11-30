@@ -151,6 +151,7 @@ private Q_SLOTS:
     void removingARowOrColumnAsksWithATrashCan();
     void readsTheNoteWithLinksAndBoxesToTick();
     void readsDiagramsAsPictures();
+    void untickingAToDoForgetsItsDoneDay();
     void tickingARepeatingToDoWritesTheNext();
     void editsInViModes();
     void viClearsTheLineWhileInserting();
@@ -3970,6 +3971,30 @@ void TestNoteEditor::tickingARepeatingToDoWritesTheNext()
         body->property("text").toString(),
         u"- [ ] Water @daily @due %1\n- [x] Water @daily @due %2 @done %2\n"_s.arg(tomorrow, today),
         3000);
+}
+
+void TestNoteEditor::untickingAToDoForgetsItsDoneDay()
+{
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Chores.md"_s,
+                            u"- [x] Sweep @due 2026-11-01 @done 2026-11-02\n"_s, &error));
+    QTRY_VERIFY_WITH_TIMEOUT(m_vault->index()->note(u"Chores.md"_s), 3000);
+    m_vault->setCurrent(u"Chores.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    QPointF placed(-1, -1);
+    QTRY_VERIFY([&] {
+        const QPointF now = body->mapToScene(QPointF(0, 0));
+        const bool settled = now == placed;
+        placed = now;
+        return settled;
+    }());
+    QRectF mark;
+    QMetaObject::invokeMethod(body, "positionToRectangle", Q_RETURN_ARG(QRectF, mark),
+                              Q_ARG(int, 3));
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
+                      body->mapToScene(mark.center()).toPoint());
+    QTRY_COMPARE_WITH_TIMEOUT(body->property("text").toString(), u"- [ ] Sweep @due 2026-11-01\n"_s,
+                              3000);
 }
 
 void TestNoteEditor::writesInTheChosenFont()
