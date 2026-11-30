@@ -77,6 +77,8 @@ Other apps and the browser can call Jot with a `jot://` link:
 - `jot://capture?title=&url=&text=` opens quick add with the page's title linked to its address
   and the words chosen on it, to add to the inbox with Return.
 
+A browser asks the first time whether to open such a link with Jot.
+
 A bookmark whose address is this captures the page shown, as a web clipper with no extension:
 
 ```text
