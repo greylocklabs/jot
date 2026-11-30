@@ -81,6 +81,8 @@ Popup {
         ListView {
             id: results
 
+            objectName: "paletteResults"
+
             width: parent.width
             height: Math.min(contentHeight, Theme.listRowHeight * 12)
             clip: true

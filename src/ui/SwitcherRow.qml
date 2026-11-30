@@ -9,7 +9,8 @@ AbstractButton {
     property string detail
     property bool current: false
 
-    height: Theme.listRowHeight + Theme.space2
+    // A name too long for one line takes two, rather than being cut off.
+    height: Math.max(Theme.listRowHeight + Theme.space2, name.implicitHeight + 2 * Theme.space2)
     hoverEnabled: true
     Accessible.name: text
 
@@ -23,13 +24,17 @@ AbstractButton {
         Text {
             id: name
 
+            objectName: "switcherRowName"
             anchors {
                 left: parent.left
                 leftMargin: Theme.space4
+                right: detail.left
+                rightMargin: detail.text !== "" ? Theme.space4 : 0
                 verticalCenter: parent.verticalCenter
             }
-            width: Math.min(implicitWidth, parent.width * 0.6)
             text: row.text
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
             color: Theme.text
             font.family: Theme.fontFamily
@@ -37,13 +42,15 @@ AbstractButton {
             font.weight: Theme.weightStrong
         }
         Text {
+            id: detail
+
             anchors {
-                left: name.right
-                leftMargin: Theme.space4
                 right: parent.right
                 rightMargin: Theme.space4
                 verticalCenter: parent.verticalCenter
             }
+            // Keys are short; a folder's path gives way to the name past two fifths of the row.
+            width: Math.min(implicitWidth, parent.width * 0.4)
             horizontalAlignment: Text.AlignRight
             text: row.detail
             elide: Text.ElideLeft
