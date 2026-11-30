@@ -823,6 +823,16 @@ void TestLists::showsANoteOpenedFromElsewhere()
     QTRY_VERIFY(m_vault->currentText().contains(u"One more line."_s));
     QTest::qWait(200);
     QCOMPARE(m_vault->notes()->notebook(), u"Recipes"_s);
+    // A file the list never holds, as a note type's, leaves the list and its folds alone.
+    m_settings->setCollapsedNotebooks({u"Ashfall"_s});
+    m_vault->notebooks()->rebuild();
+    m_vault->setCurrent(u".jot/types/character.yaml"_s);
+    QTest::qWait(200);
+    QCOMPARE(m_vault->notes()->notebook(), u"Recipes"_s);
+    // A note the list holds already opens without unfolding anything.
+    m_vault->setCurrent(u"Recipes/Pancakes.md"_s);
+    QTest::qWait(200);
+    QVERIFY(m_settings->collapsedNotebooks().contains(u"Ashfall"_s));
 }
 
 void TestLists::notebookMenuMakesANotebookInside()
