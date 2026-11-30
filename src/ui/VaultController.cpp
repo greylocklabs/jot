@@ -2191,7 +2191,9 @@ void VaultController::revealCurrent()
     if (m_current.isEmpty() || m_showingTasks || m_showingTrash || !Vault::isListed(m_current) ||
         m_current.startsWith(u'.'))
         return;
-    if (m_notes.rowOf(m_current) >= 0)
+    // Shown in the list, or in the tag's view, it is in view already.
+    if (m_notes.rowOf(m_current) >= 0 ||
+        (!m_shownTag.isEmpty() && m_tagNotes.rowOf(m_current) >= 0))
         return;
     const QString folder = m_current.contains(u'/') ? m_current.section(u'/', 0, -2) : QString();
     // Each notebook above it unfolds, so its row shows.

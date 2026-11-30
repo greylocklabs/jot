@@ -829,6 +829,13 @@ void TestLists::showsANoteOpenedFromElsewhere()
     m_vault->setCurrent(u".jot/types/character.yaml"_s);
     QTest::qWait(200);
     QCOMPARE(m_vault->notes()->notebook(), u"Recipes"_s);
+    // A note in the tag's view, opened from it, leaves the tag's view up.
+    m_vault->setShownTag(u"cast"_s);
+    QTRY_VERIFY(m_vault->tagNotes()->rowOf(u"Ashfall/Characters/Soren.md"_s) >= 0);
+    m_vault->setCurrent(u"Ashfall/Characters/Soren.md"_s);
+    QTest::qWait(200);
+    QCOMPARE(m_vault->shownTag(), u"cast"_s);
+    m_vault->setShownTag(QString());
     // A note the list holds already opens without unfolding anything.
     m_vault->setCurrent(u"Recipes/Pancakes.md"_s);
     QTest::qWait(200);
