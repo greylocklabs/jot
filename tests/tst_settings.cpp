@@ -39,6 +39,7 @@ private Q_SLOTS:
     void keepsChosenShortcutsWithThePreferences();
     void keepsTheIndent();
     void keepsTextSizes();
+    void keepsTheLineWidth();
 };
 
 void TestSettings::startsWithDefaults()
@@ -491,6 +492,21 @@ void TestSettings::keepsTheIndent()
     QCOMPARE(Settings(path).indent(), u"2"_s);
     settings.reset();
     QCOMPARE(settings.indent(), u"tab"_s);
+}
+
+void TestSettings::keepsTheLineWidth()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(u"settings.ini"_s);
+    Settings settings(path);
+    // 120 characters unless chosen, 0 filling the window, and never less.
+    QCOMPARE(settings.lineWidth(), 120);
+    settings.setLineWidth(0);
+    QCOMPARE(settings.lineWidth(), 0);
+    settings.setLineWidth(-5);
+    QCOMPARE(settings.lineWidth(), 0);
+    settings.setLineWidth(100);
+    QCOMPARE(Settings(path).lineWidth(), 100);
 }
 
 void TestSettings::keepsTextSizes()

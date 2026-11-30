@@ -449,6 +449,7 @@ gitPull: merge # bring in what others pushed by merging; rebase when missing
 gitCommit: manual # commit only when asked; each sync commits when missing
 gitPush: manual # push only when asked; each sync pushes when missing
 syncEvery: 15 # minutes between automatic syncs; 0 syncs only when asked
+lineWidth: 120 # characters a line of a note holds; fill for the whole window
 ```
 
 - `format` is the vault's format number, as [Versioning](#versioning) says. One that is missing
@@ -483,6 +484,11 @@ syncEvery: 15 # minutes between automatic syncs; 0 syncs only when asked
 - `syncEvery` is the minutes between automatic syncs, for every kind of remote: 5 when missing.
   With 0, Jot syncs only when asked, with F5 or Sync now, and not when the vault opens or after
   an edit either.
+- `lineWidth` is how many characters a line of a note holds in the app before it wraps, for a
+  vault kept to a line length, and wins over each computer's own setting: a whole number, or
+  `fill` to use the window's width. Source mode holds exactly that many characters of the
+  monospace font; Styled and Read hold an ordinary line of prose that long. The window still
+  limits it. Each computer's setting, 120 by default, is used when it is missing.
 
 ## Versioning
 

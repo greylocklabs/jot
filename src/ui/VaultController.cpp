@@ -55,6 +55,8 @@ VaultController::VaultController(Settings &settings, QObject *parent)
     m_saveTimer.setInterval(m_saveDelay);
     connect(&m_saveTimer, &QTimer::timeout, this, &VaultController::saveNow);
     connect(&settings, &Settings::writingChanged, this, &VaultController::statsChanged);
+    connect(&settings, &Settings::lineWidthChanged, this, &VaultController::lineWidthChanged);
+    connect(this, &VaultController::openChanged, this, &VaultController::lineWidthChanged);
     connect(&settings, &Settings::autosaveChanged, this, [this] {
         if (m_settings.autosave())
             saveNow();
@@ -3807,7 +3809,20 @@ bool VaultController::setVaultSetting(const QString &key, const QVariant &value)
     }
     if (key.startsWith(u"git"_s) || key == u"syncEvery")
         m_sync.reloadOptions();
+    if (key == u"lineWidth")
+        Q_EMIT lineWidthChanged();
     return true;
+}
+
+int VaultController::lineWidth() const
+{
+    // `fill`, or a number of characters, as the vault says for everyone who opens it.
+    const QString own = m_vault ? m_vault->setting(u"lineWidth"_s).trimmed() : QString();
+    if (own.compare(u"fill"_s, Qt::CaseInsensitive) == 0)
+        return 0;
+    bool number = false;
+    const int characters = own.toInt(&number);
+    return number && characters >= 0 ? characters : m_settings.lineWidth();
 }
 
 QStringList VaultController::ignorePatterns() const

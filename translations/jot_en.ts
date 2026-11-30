@@ -3032,6 +3032,38 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Line width</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>80</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>100</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>120</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How many characters a line of a note holds before it wraps, measured in the note&apos;s own font and size. Source mode holds exactly that many; Styled and Read hold an ordinary line of that many.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For this notes folder, on every computer it is opened on:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>As above</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Indents</source>
         <translation type="unfinished"></translation>
     </message>

@@ -48,6 +48,7 @@ const QString kNoteFont = u"editor/font"_s;
 const QString kIndent = u"editor/indent"_s;
 const QString kTextScale = u"appearance/textScale"_s;
 const QString kNoteZoom = u"editor/zoom"_s;
+const QString kLineWidth = u"editor/lineWidth"_s;
 const QString kSidebarWidth = u"layout/sidebarWidth"_s;
 const QString kNoteListWidth = u"layout/noteListWidth"_s;
 const QString kViMode = u"keyboard/viMode"_s;
@@ -142,6 +143,7 @@ Settings::Settings(const QString &path, QObject *parent)
     if (!textScales().contains(m_textScale))
         m_textScale = 100;
     m_noteZoom = std::clamp(get(kNoteZoom, 100).toInt(), kMinNoteZoom, kMaxNoteZoom);
+    m_lineWidth = std::max(0, get(kLineWidth, 120).toInt());
     m_viMode = get(kViMode, false).toBool();
     m_developerMode = get(kDeveloperMode, false).toBool();
     m_verboseLogging = get(kVerboseLogging, false).toBool();
@@ -450,6 +452,16 @@ void Settings::setTextScale(int percent)
     m_textScale = percent;
     put(kTextScale, percent);
     Q_EMIT textScaleChanged();
+}
+
+void Settings::setLineWidth(int characters)
+{
+    characters = std::max(0, characters);
+    if (m_lineWidth == characters)
+        return;
+    m_lineWidth = characters;
+    put(kLineWidth, characters);
+    Q_EMIT lineWidthChanged();
 }
 
 void Settings::setNoteZoom(int percent)

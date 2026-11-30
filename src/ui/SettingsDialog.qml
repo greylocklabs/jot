@@ -674,6 +674,110 @@ Popup {
                 }
 
                 Section {
+                    id: lineWidthSection
+
+                    objectName: "lineWidthSection"
+                    title: qsTr("Line width")
+                    visible: root.tab === "writing"
+
+                    /// The open notes folder's own line width, as its .jot/vault.yaml says it, read
+                    /// again whenever the line width changes.
+                    readonly property string vaultLine: {
+                        Vault.lineWidth
+                        return Vault.isOpen ? Vault.vaultSetting("lineWidth").trim().toLowerCase() :
+                                              ""
+                    }
+                    readonly property var widths: [
+                        {
+                            "id": 80,
+                            "label": qsTr("80")
+                        },
+                        {
+                            "id": 100,
+                            "label": qsTr("100")
+                        },
+                        {
+                            "id": 120,
+                            "label": qsTr("120")
+                        },
+                        {
+                            "id": 0,
+                            "label": qsTr("The window")
+                        }
+                    ]
+
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: qsTr(
+                                  "How many characters a line of a note holds before it wraps, measured in the note's own font and size. Source mode holds exactly that many; Styled and Read hold an ordinary line of that many.")
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textSm
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: Theme.space2
+
+                        Repeater {
+                            model: lineWidthSection.widths
+
+                            PillButton {
+                                id: widthChoice
+                                required property var modelData
+                                objectName: "lineWidth-" + widthChoice.modelData.id
+                                label: widthChoice.modelData.label
+                                selected: Settings.lineWidth === widthChoice.modelData.id
+                                onClicked: Settings.lineWidth = widthChoice.modelData.id
+                            }
+                        }
+                    }
+                    Text {
+                        visible: Vault.isOpen
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: qsTr("For this notes folder, on every computer it is opened on:")
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textMd
+                    }
+                    Flow {
+                        id: vaultWidths
+
+                        visible: Vault.isOpen
+                        width: parent.width
+                        spacing: Theme.space2
+
+                        Repeater {
+                            model: [
+                                {
+                                    "id": "",
+                                    "label": qsTr("As above")
+                                }
+                            ].concat(lineWidthSection.widths.map(each => ({
+                                "id": each.id === 0 ? "fill" : String(each.id),
+                                "label": each.label
+                            })))
+
+                            PillButton {
+                                id: vaultChoice
+                                required property var modelData
+                                objectName: "vaultLineWidth-" + (vaultChoice.modelData.id || "app")
+                                enabled: Vault.writable
+                                label: vaultChoice.modelData.label
+                                selected: lineWidthSection.vaultLine === vaultChoice.modelData.id
+                                onClicked: Vault.setVaultSetting("lineWidth",
+                                                                 vaultChoice.modelData.id
+                                                                 === "fill" ? "fill" :
+                                                                              vaultChoice.modelData.id
+                                                                              === "" ? "" : Number(
+                                                                                           vaultChoice.modelData.id))
+                            }
+                        }
+                    }
+                }
+
+                Section {
                     title: qsTr("Indents")
                     visible: root.tab === "writing"
 
