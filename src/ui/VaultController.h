@@ -307,6 +307,9 @@ public:
     Q_INVOKABLE QString restoreTrashed(const QString &location);
     /// What the note at `location` in the trash says, to read before bringing it back.
     Q_INVOKABLE QString trashedText(const QString &location) const;
+    /// For an attachment in the trash at `location`, `{size, picture}`: its size as words, and
+    /// a URL to show it by when it is a picture. Empty for a note.
+    Q_INVOKABLE QVariantMap trashedAttachment(const QString &location) const;
     /// The title of the note at `location` in the trash.
     Q_INVOKABLE QString trashedTitle(const QString &location) const;
     /// Deletes the note at `location` in the trash, and its attachments, for good.

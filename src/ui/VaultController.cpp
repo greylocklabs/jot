@@ -2391,9 +2391,15 @@ void VaultController::showTrashed(const QString &location)
 QString VaultController::restoreTrashed(const QString &location)
 {
     bool gone = false;
+    const std::optional<TrashedNote> item = m_trash.item(location);
     const std::optional<QString> path = bringBack(location, &gone);
     if (!path)
         return {};
+    // An attachment goes back beside its note, and Trash stays open for the rest.
+    if (item && item->attachment) {
+        findUnlinkedAttachments();
+        return *path;
+    }
     setShowingTrash(false);
     setCurrent(*path);
     Change change;
@@ -2421,7 +2427,8 @@ std::optional<QString> VaultController::bringBack(const QString &location, bool 
         reloadTrash();
         return std::nullopt;
     }
-    m_index->update({*path});
+    if (!item->attachment)
+        m_index->update({*path});
     reloadModels();
     reloadTrash();
     // Back, though without what it says here.
@@ -2473,10 +2480,25 @@ void VaultController::expireTrash()
 
 QString VaultController::trashedText(const QString &location) const
 {
-    if (!m_trash.item(location))
+    const std::optional<TrashedNote> item = m_trash.item(location);
+    if (!item || item->attachment)
         return {};
     QString error;
     return notefile::read(location, &error).value_or(QString());
+}
+
+QVariantMap VaultController::trashedAttachment(const QString &location) const
+{
+    const std::optional<TrashedNote> item = m_trash.item(location);
+    if (!item || !item->attachment)
+        return {};
+    static const QStringList pictures = {u"png"_s,  u"jpg"_s, u"jpeg"_s, u"gif"_s,
+                                         u"webp"_s, u"svg"_s, u"bmp"_s};
+    const QFileInfo file(location);
+    return {{u"size"_s, sizeText(file.size())},
+            {u"picture"_s, pictures.contains(file.suffix().toLower())
+                               ? QUrl::fromLocalFile(location).toString()
+                               : QString()}};
 }
 
 QString VaultController::trashedTitle(const QString &location) const
