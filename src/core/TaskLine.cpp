@@ -371,7 +371,9 @@ QString readableWords(const QString &words)
     static const QRegularExpression link(uR"(!?\[([^\]]*)\]\([^)]*\))"_s);
     static const QRegularExpression autolink(uR"(<((?:https?|mailto):[^>\s]+)>)"_s);
     static const QRegularExpression code(uR"(`([^`]+)`)"_s);
-    static const QRegularExpression strong(uR"((\*\*|__)(?=\S)(.+?)(?<=\S)\1)"_s);
+    // `**` may sit inside a word, as Markdown reads it; `__` only around one.
+    static const QRegularExpression strongStars(uR"(\*\*(?=\S)(.+?)(?<=\S)\*\*)"_s);
+    static const QRegularExpression strongUnders(uR"((?<![\w\\])__(?=\S)(.+?)(?<=\S)__(?!\w))"_s);
     static const QRegularExpression stars(uR"((?<![\w*\\])\*(?=\S)(.+?)(?<=\S)\*(?![\w*]))"_s);
     static const QRegularExpression unders(uR"((?<![\w\\])_(?=\S)(.+?)(?<=\S)_(?!\w))"_s);
     static const QRegularExpression struck(uR"(~~(?=\S)(.+?)(?<=\S)~~)"_s);
@@ -381,7 +383,8 @@ QString readableWords(const QString &words)
     read.replace(link, u"\\1"_s);
     read.replace(autolink, u"\\1"_s);
     read.replace(code, u"\\1"_s);
-    read.replace(strong, u"\\2"_s);
+    read.replace(strongStars, u"\\1"_s);
+    read.replace(strongUnders, u"\\1"_s);
     for (const QRegularExpression *mark : {&stars, &unders, &struck, &marked})
         read.replace(*mark, u"\\1"_s);
     read.replace(escaped, u"\\1"_s);
