@@ -848,8 +848,16 @@ std::optional<QString> setTaskDone(const QString &note, int line, bool done, con
 
 QString withoutTags(const QString &words)
 {
+    // Found as the scan finds them: not in code spans or links, whose text stays.
+    QString masked = withoutCodeSpans(words);
+    for (const QRegularExpressionMatch &m : markdownPattern().globalMatch(masked))
+        masked.replace(m.capturedStart(), m.capturedLength(), QString(m.capturedLength(), u' '));
     QString out = words;
-    out.replace(tagPattern(), QString());
+    QList<QRegularExpressionMatch> tags;
+    for (const QRegularExpressionMatch &m : tagPattern().globalMatch(masked))
+        tags.prepend(m);
+    for (const QRegularExpressionMatch &m : std::as_const(tags))
+        out.remove(m.capturedStart(), m.capturedLength());
     static const QRegularExpression spaces(uR"(\s{2,})"_s);
     return out.replace(spaces, u" "_s).trimmed();
 }

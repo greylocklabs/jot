@@ -445,7 +445,16 @@ Rectangle {
                             id: where
 
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, whereRow.width)
+                            // A long note's name gives way to a "+ N more" chip, so it never
+                            // runs past the row.
+                            width: Math.min(implicitWidth, whereRow.width - (item.tags.length > 0
+                                                                             ? Vault.tasks.chipWidth(
+                                                                                   Vault.tasks.moreTags(
+                                                                                       item.tags.length),
+                                                                                   chipFont.font,
+                                                                                   Theme.space2)
+                                                                               + whereRow.spacing :
+                                                                               0))
                             visible: text !== ""
                             text: [item.repeats ? "🔁" : "", item.note !== "" && item.note
                                 !== item.ListView.section ? item.note : ""].filter(part => part
