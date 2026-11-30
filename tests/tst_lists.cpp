@@ -55,6 +55,7 @@ private Q_SLOTS:
     void opensNotesInTabsFromTheList();
     void showsANoteOpenedFromElsewhere();
     void notebookMenuMakesANotebookInside();
+    void aNotebookNameKeepsWhenClickedAway();
     void notebookMenuMakesADataFile();
     void trashAsksFirst();
     void trashShowsWhatWasDeletedAndBringsItBack();
@@ -851,6 +852,23 @@ void TestLists::notebookMenuMakesANotebookInside()
     type(u"Breads"_s);
     QTest::keyClick(m_window.get(), Qt::Key_Return);
     QTRY_VERIFY(QFileInfo(m_root + u"/Recipes/Breads"_s).isDir());
+}
+
+void TestLists::aNotebookNameKeepsWhenClickedAway()
+{
+    click(entry(u"Recipes"_s), Qt::RightButton);
+    QTRY_VERIFY(menuEntry(u"New notebook inside"_s));
+    click(menuEntry(u"New notebook inside"_s));
+    QTRY_COMPARE(m_sidebar->property("renamingPath").toString(), u"Recipes/New notebook"_s);
+    type(u"Cakes"_s);
+    // A click on the sidebar's empty space, which takes no focus from the field, keeps the name.
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
+    auto *sidebar = qobject_cast<QQuickItem *>(m_sidebar.get());
+    QTest::mouseClick(
+        m_window.get(), Qt::LeftButton, {},
+        sidebar->mapToScene({sidebar->width() / 2, sidebar->height() - 90}).toPoint());
+    QTRY_VERIFY(QFileInfo(m_root + u"/Recipes/Cakes"_s).isDir());
+    QCOMPARE(m_sidebar->property("renamingPath").toString(), QString());
 }
 
 void TestLists::notebookMenuMakesADataFile()
