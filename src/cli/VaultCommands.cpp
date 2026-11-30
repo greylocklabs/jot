@@ -344,7 +344,8 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
                                      {u"repeat"_s, each.repeat},
                                      {u"tags"_s, QJsonArray::fromStringList(each.tags)},
                                      {u"done"_s, each.done},
-                                     {u"checked"_s, each.checked}});
+                                     {u"checked"_s, each.checked},
+                                     {u"cancelled"_s, each.cancelled}});
         print(m_out, array);
         return 0;
     }
@@ -374,7 +375,10 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
             extra << (due < today ? m_paint.danger(each.due) : each.due);
         else if (!done && due.isValid() && each.due.size() > 10)
             extra << each.due.mid(11);
-        m_out << (done ? "  [x] " : "  [ ] ") << each.title
+        m_out << (each.cancelled ? "  [-] "
+                  : done         ? "  [x] "
+                                 : "  [ ] ")
+              << each.title
               << (extra.isEmpty() ? QString() : u"  "_s + m_paint.dim(extra.join(u"  "_s))) << "\n";
     }
     if (list.isEmpty())
