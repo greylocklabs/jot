@@ -66,6 +66,13 @@ class MarkdownStyler : public QObject
     /// Every callout folded until opened, as its key, those inside another fold among them, which
     /// unfolding all remembers open.
     Q_PROPERTY(QStringList closedCallouts READ closedCallouts NOTIFY foldsChanged)
+    /// The heading's section or list item focused on, by its key as in `folds`: only it shows,
+    /// as if it were the whole note. Empty for the whole note, and set empty when it is gone or
+    /// in Source mode.
+    Q_PROPERTY(QString focused READ focused WRITE setFocused NOTIFY focusChanged)
+    /// What is focused on, as `{key, start, end, trail}`: where it starts and ends, and the titles
+    /// of the headings it sits under followed by its own. Empty for the whole note.
+    Q_PROPERTY(QVariantMap focus READ focus NOTIFY focusChanged)
     /// The note's words and characters, front matter left out, as `{words, characters}`.
     Q_PROPERTY(QVariantMap count READ count NOTIFY imagesChanged)
     /// What Tab indents a line with, and Shift+Tab takes off: a tab or spaces.
@@ -140,6 +147,9 @@ public:
     void setFolded(const QStringList &folded);
     [[nodiscard]] QVariantList folds() const { return m_folds; }
     [[nodiscard]] QStringList closedCallouts() const { return m_closedCallouts; }
+    [[nodiscard]] QString focused() const { return m_focused; }
+    void setFocused(const QString &key);
+    [[nodiscard]] QVariantMap focus() const { return m_focus; }
     [[nodiscard]] QVariantList callouts() const;
     /// The heading whose folded section `position` is in, by its key, or empty.
     Q_INVOKABLE QString foldAt(int position) const;
@@ -261,6 +271,7 @@ Q_SIGNALS:
     void focusModeChanged();
     void foldCommentsChanged();
     void foldsChanged();
+    void focusChanged();
     void indentUnitChanged();
     void spellingChanged();
 
@@ -305,6 +316,8 @@ private:
     QStringList m_folded;
     QVariantList m_folds;
     QStringList m_closedCallouts;
+    QString m_focused;
+    QVariantMap m_focus;
     /// Each folded section, as `{key, start, end}` positions in the document.
     QList<std::tuple<QString, int, int>> m_foldRanges;
     QString m_indentUnit = QStringLiteral("\t");

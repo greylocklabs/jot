@@ -458,6 +458,31 @@ Rectangle {
             body.cursorPosition = heading.position
     }
 
+    /// Shows only the section or list item known by `key`, as if it were the whole note, with the
+    /// cursor in it.
+    function focusOn(key) {
+        if (root.readShown || Settings.sourceMode)
+            return false
+        styler.focused = key
+        const focus = styler.focus
+        if (focus.start === undefined)
+            return false
+        if (body.cursorPosition < focus.start || body.cursorPosition > focus.end)
+            body.cursorPosition = focus.start
+        body.forceActiveFocus()
+        return true
+    }
+
+    /// Focuses on the section or list item at the cursor, or shows the whole note again.
+    function toggleFocus() {
+        if (styler.focused !== "") {
+            styler.focused = ""
+            return true
+        }
+        const fold = foldAtCursor()
+        return fold ? focusOn(fold.key) : false
+    }
+
     /// The heading the cursor is under, as `{key, folded}`, or nothing, for vi's za.
     function foldAtCursor() {
         const at = root.readShown ? -1 : body.cursorPosition
@@ -687,8 +712,10 @@ Rectangle {
         // reloaded, stays where it was.
         const another = fresh
         fresh = false
-        if (another)
+        if (another) {
             root.folded = Vault.foldsOf(Vault.current)
+            styler.focused = ""
+        }
         const cursor = another ? Vault.openingCursor : Vault.movedCursor(body.text,
                                                                          body.cursorPosition)
 
@@ -871,6 +898,60 @@ Rectangle {
         onTrashRequested: trashConfirm.askForNote(Vault.current)
     }
 
+    // While a section is focused on, the note and the headings it sits under; a click shows the
+    // whole note again.
+    AbstractButton {
+        id: focusBar
+
+        objectName: "focusBar"
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: formatBar.visible ? formatBar.bottom : noteTabs.bottom
+        }
+        visible: styler.focus.start !== undefined && !root.readShown
+        height: visible ? implicitHeight : 0
+        padding: Theme.space2
+        leftPadding: Theme.space6
+        focusPolicy: Qt.NoFocus
+        Accessible.name: qsTr("Show the whole note")
+        onClicked: styler.focused = ""
+
+        HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+        }
+
+        background: Rectangle {
+            color: focusBar.hovered ? Theme.surfaceAlt : Theme.surface
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: Theme.hairline
+            }
+        }
+        contentItem: Row {
+            spacing: Theme.space2
+
+            Glyph {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "chevron-left"
+                color: Theme.textMuted
+            }
+            Text {
+                objectName: "focusTrail"
+                anchors.verticalCenter: parent.verticalCenter
+                width: focusBar.availableWidth - Theme.space7
+                elide: Text.ElideMiddle
+                textFormat: Text.PlainText
+                text: [Vault.currentTitle].concat(styler.focus.trail ?? []).join("  /  ")
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textSm
+            }
+        }
+    }
+
     Flickable {
         id: flick
 
@@ -879,7 +960,9 @@ Rectangle {
         anchors {
             left: parent.left
             right: outline.visible && !outline.floating ? outline.left : parent.right
-            top: formatBar.visible ? formatBar.bottom : noteTabs.bottom
+            top: focusBar.visible ? focusBar.bottom : formatBar.visible ? formatBar.bottom :
+                                                                          noteTabs.bottom
+
             bottom: wordCount.visible ? wordCount.top : statusLine.visible ? statusLine.top :
                                                                              parent.bottom
         }
@@ -1844,6 +1927,10 @@ Rectangle {
                 onSelectionStartChanged: root.keepOutOfFrontMatter()
                 onCursorPositionChanged: {
                     root.keepOutOfFrontMatter()
+                    // Going outside what is focused on shows the whole note again.
+                    if (styler.focus.start !== undefined && (cursorPosition < styler.focus.start
+                                                             || cursorPosition > styler.focus.end))
+                        styler.focused = ""
                     // Nothing typed or gone to stays out of sight.
                     if (!root.readShown)
                         root.unfoldAt(cursorPosition)
@@ -2299,6 +2386,7 @@ Rectangle {
                     room: page.x + page.leftPadding
 
                     onToggled: (key, fold) => root.setFold(key, fold)
+                    onFocusRequested: key => root.focusOn(key)
                 }
                 Repeater {
                     model: root.unfolded(styler.images).filter(each => !each.audio && !each.video

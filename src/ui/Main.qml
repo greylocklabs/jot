@@ -1059,6 +1059,7 @@ ApplicationWindow {
                     > 0
         case "setType":
         case "moveToNote":
+        case "focusSection":
         case "moveTicked":
         case "removeTicked":
         case "untickAll":
@@ -1176,6 +1177,9 @@ ApplicationWindow {
             break
         case "moveToNote":
             editor.startMove()
+            break
+        case "focusSection":
+            editor.toggleFocus()
             break
         case "moveTicked":
             Vault.moveTicked()

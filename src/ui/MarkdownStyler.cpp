@@ -17,6 +17,7 @@
 #include "jot/WritingStats.h"
 
 #include <Sonnet/Speller>
+#include <climits>
 
 #include <QDateTime>
 #include <QTextCursor>
@@ -832,6 +833,7 @@ void MarkdownStyler::applyFolds()
     QTextDocument *doc = m_document ? m_document->textDocument() : nullptr;
     QVariantList folds;
     QList<std::tuple<QString, int, int>> ranges;
+    QVariantMap focus;
     if (doc && m_highlighter) {
         const QString note = doc->toPlainText();
         const QStringView body = splitFrontMatter(note).body;
@@ -871,9 +873,37 @@ void MarkdownStyler::applyFolds()
                 m_closedCallouts.append(callout.key);
         }
         std::ranges::stable_sort(foldables, {}, &Foldable::line);
+        // The section or list item focused on, shown as if it were the whole note, with the
+        // headings it sits under for the bar above it.
+        if (!m_focused.isEmpty() && !m_sourceMode) {
+            const auto found = std::ranges::find(foldables, m_focused, &Foldable::key);
+            if (found != foldables.end()) {
+                QStringList trail;
+                int below = 7;
+                for (qsizetype i = headings.size() - 1; i >= 0; --i) {
+                    const Heading &heading = headings.at(i);
+                    if (offset + heading.position >= found->line || heading.nested ||
+                        heading.level >= below)
+                        continue;
+                    trail.prepend(heading.text);
+                    below = heading.level;
+                }
+                const QString own = found->list ? found->key.mid(2) : found->key;
+                trail.append(own);
+                focus = {{u"key"_s, found->key},
+                         {u"start"_s, found->line},
+                         {u"end"_s, found->end},
+                         {u"trail"_s, trail}};
+            }
+        }
+        const int focusStart = focus.isEmpty() ? 0 : focus.value(u"start"_s).toInt();
+        const int focusEnd = focus.isEmpty() ? INT_MAX : focus.value(u"end"_s).toInt();
         for (const Foldable &each : std::as_const(foldables)) {
             // One folded away with another has no arrow of its own, as the reader draws.
             if (!ranges.isEmpty() && each.line < std::get<2>(ranges.last()))
+                continue;
+            // Nor has one outside what is focused on.
+            if (each.line < focusStart || each.line >= focusEnd)
                 continue;
             // A callout folded until opened is remembered when open.
             const bool folded = !m_sourceMode && m_folded.contains(each.key) != each.closed;
@@ -893,12 +923,16 @@ void MarkdownStyler::applyFolds()
         // Whole lines go, so a section's last line break stays with the line after it.
         QList<QTextBlock> changed;
         for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
-            // The front matter, while the properties show it, is hidden as a fold is.
+            // The front matter, while the properties show it, is hidden as a fold is, and so is
+            // everything outside what is focused on.
             const bool hidden = (m_hideFrontMatter && block.position() < m_bodyStart) ||
-                                std::ranges::any_of(ranges, [&](const auto &range) {
-                                    return block.position() >= std::get<1>(range) &&
-                                           block.position() < std::get<2>(range);
-                                });
+                                block.position() < focusStart || block.position() >= focusEnd ||
+                                std::ranges::any_of(
+                                    ranges,
+                                    [&](const auto &range) {
+                                        return block.position() >= std::get<1>(range) &&
+                                               block.position() < std::get<2>(range);
+                                    });
             if (block.isVisible() == hidden) {
                 block.setVisible(!hidden);
                 changed.append(block);
@@ -910,11 +944,28 @@ void MarkdownStyler::applyFolds()
         if (!changed.isEmpty())
             redrawAll();
     }
+    if (focus != m_focus) {
+        m_focus = focus;
+        // What was focused on is gone, as when its heading was deleted.
+        if (focus.isEmpty())
+            m_focused.clear();
+        Q_EMIT focusChanged();
+    }
     if (folds == m_folds && ranges == m_foldRanges)
         return;
     m_folds = folds;
     m_foldRanges = ranges;
     Q_EMIT foldsChanged();
+}
+
+void MarkdownStyler::setFocused(const QString &key)
+{
+    if (m_focused == key)
+        return;
+    m_focused = key;
+    applyFolds();
+    // Lines shown or hidden move what is drawn over them.
+    Q_EMIT imagesChanged();
 }
 
 QVariantMap MarkdownStyler::sectionAt(int position) const

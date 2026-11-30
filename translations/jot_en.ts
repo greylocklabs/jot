@@ -1146,6 +1146,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Show the whole note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5242,6 +5246,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Move the section or selection to another note...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Focus on the section or list item at the cursor, or show the whole note</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
