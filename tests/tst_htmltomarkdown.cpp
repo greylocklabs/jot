@@ -19,7 +19,7 @@ private Q_SLOTS:
 void TestHtmlToMarkdown::writesAPageAsMarkdown()
 {
     const QString html =
-        u"<h2>Packing <b>list</b></h2><p>Bring <b>rope</b>, <i>a lamp</i> and "
+        u"<h2>Packing<br><b>list</b></h2><p>Bring <b>rope</b>, <i>a lamp</i> and "
         u"<a href=\"https://example.org/oil\">some <b>oil</b></a>; not <code>gas*</code> or "
         u"<del>fuel</del>.</p><ul><li>one</li><li>two<ul><li>nested</li></ul></li></ul>"
         u"<ol><li>first</li><li>second</li></ol><blockquote><p>Said so.</p></blockquote>"
@@ -35,9 +35,9 @@ void TestHtmlToMarkdown::writesAPageAsMarkdown()
 void TestHtmlToMarkdown::writesTablesAndCode()
 {
     const QString html = u"<table><tr><th>Name</th><th>Note</th></tr>"
-                         u"<tr><td>Mara</td><td>a | b</td></tr></table>"
+                         u"<tr><td>Mara</td><td>a | b<br>c</td></tr></table>"
                          u"<pre>int x = 1;\nreturn *x;</pre>"_s;
-    QCOMPARE(htmlToMarkdown(html), u"| Name | Note |\n| --- | --- |\n| Mara | a \\| b |\n\n"
+    QCOMPARE(htmlToMarkdown(html), u"| Name | Note |\n| --- | --- |\n| Mara | a \\| b c |\n\n"
                                    u"```\nint x = 1;\nreturn *x;\n```"_s);
 }
 

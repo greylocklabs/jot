@@ -70,8 +70,9 @@ QString inlineMarkdown(const QTextBlock &block, bool inTable, bool heading = fal
                 piece = u"![](%1)"_s.arg(source);
         } else {
             QString text = fragment.text();
-            // A line break within a block is a hard break in Markdown.
-            text.replace(QChar::LineSeparator, u"\\\n"_s);
+            // A line break within a block is a hard break in Markdown, but a space in a table's
+            // cell or a heading, which must stay on one line.
+            text.replace(QChar::LineSeparator, inTable || heading ? u" "_s : u"\\\n"_s);
             text.replace(QChar::Nbsp, u' ');
             if (isCode(format)) {
                 piece = wrapped(text, u"`"_s);
