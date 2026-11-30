@@ -834,7 +834,7 @@ std::optional<Edit> moveBlock(const QString &text, qsizetype from, qsizetype to,
     const qsizetype moved = up ? start : start + swapped.size() - joined(block).size();
     const qsizetype shift = moved - lines.starts.at(block.first);
     // A selection that ran to the start of the line after it may now run past the text's end.
-    const qsizetype last = start + swapped.size();
+    const qsizetype last = text.size() + swapped.size() - (end - start);
     Edit edit{start, end, swapped, std::min(from + shift, last), std::min(to + shift, last)};
     return edit;
 }
