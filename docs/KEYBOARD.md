@@ -1,7 +1,9 @@
 # Keyboard
 
-- **Keyboard shortcuts**, in the help menu, lists every shortcut: click one and press the new
-  keys. Changed ones are kept in `settings.ini` under `[keys]`; see [SETTINGS.md](SETTINGS.md).
+- **Keyboard shortcuts**, in the help menu, lists every shortcut, with a search box for a name
+  or a key: click one and press the new keys. A key another action has is refused, with Move it
+  here to take it from that action. Changed ones are kept in `settings.ini` under `[keys]`; see
+  [SETTINGS.md](SETTINGS.md).
 - **The command palette**, Ctrl+Shift+P, finds any command by name, with its keys beside it.
 - **Ctrl+P** opens any note by a few letters of its title, an alias or its notebook.
 - **From anywhere**: Settings, Keyboard, can give quick add, or any command, a key that works
