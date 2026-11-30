@@ -1899,12 +1899,30 @@ Rectangle {
                         event.accepted = true
                         return
                     }
+                    // Ctrl+Shift+V pastes the plain text, as written.
+                    if (event.key === Qt.Key_V && event.modifiers === (Qt.ControlModifier
+                                                                       | Qt.ShiftModifier)) {
+                        if (!readOnly)
+                            paste()
+                        event.accepted = true
+                        return
+                    }
                     if (!event.matches(StandardKey.Paste))
                         return
-                    // An image on the clipboard becomes an attachment; anything else pastes as text.
+                    // An image on the clipboard becomes an attachment; a web page's text comes in
+                    // as Markdown, and a web address over words links them; anything else
+                    // pastes as text.
                     const markdown = Vault.pasteImage()
-                    if (markdown === "")
+                    if (markdown === "") {
+                        const pasted = Vault.pasteText(selectedText)
+                        if (pasted.text === undefined || readOnly)
+                            return
+                        const start = selectionStart
+                        styler.replace(start, selectionEnd, pasted.text)
+                        cursorPosition = start + pasted.text.length
+                        event.accepted = true
                         return
+                    }
                     insertBlock(cursorPosition, markdown)
                     event.accepted = true
                 }

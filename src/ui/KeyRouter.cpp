@@ -202,7 +202,10 @@ QList<KeyAction> KeyRouter::actions()
         act(u"tableRow"_s, tr("New table row, or end the table"), note, {u"Return"_s}),
         act(u"linkTarget"_s, tr("Link to a note, chosen as you type"), note, {u"]("_s}),
         act(u"follow"_s, tr("Follow a link"), note, {u"Ctrl+Click"_s}),
-        act(u"pasteImage"_s, tr("Paste an image"), note, {int(K::Paste)}),
+        act(u"pasteImage"_s,
+            tr("Paste an image, a web page's text as Markdown, or a link over the selection"), note,
+            {int(K::Paste)}),
+        act(u"pastePlain"_s, tr("Paste as plain text"), note, {u"Ctrl+Shift+V"_s}),
 
         act(u"left"_s, tr("Left"), note, {}, u"h"_s),
         act(u"down"_s, tr("Down a line"), note, {}, u"j"_s),

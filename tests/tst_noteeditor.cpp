@@ -16,6 +16,7 @@
 #include <QImage>
 #include <QInputMethodEvent>
 #include <QLocale>
+#include <QMimeData>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -88,6 +89,7 @@ private Q_SLOTS:
     void foldsCallouts();
     void drawsFootnotes();
     void movesBlocksWithAltArrows();
+    void pastesWebPagesAsMarkdown();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1255,6 +1257,36 @@ void TestNoteEditor::movesBlocksWithAltArrows()
     body->setProperty("cursorPosition", 3);
     QTest::keyClick(m_window.get(), Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier);
     QTRY_VERIFY(body->property("text").toString().startsWith(u"### Plan"_s));
+}
+
+void TestNoteEditor::pastesWebPagesAsMarkdown()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    body->forceActiveFocus();
+    body->setProperty("text", QString());
+    const auto copy = [](const QString &html, const QString &plain) {
+        auto *data = new QMimeData;
+        data->setHtml(html);
+        data->setText(plain);
+        QGuiApplication::clipboard()->setMimeData(data);
+    };
+    copy(u"<p>Bring <b>rope</b> and <a href=\"https://example.org\">oil</a>.</p>"_s,
+         u"Bring rope and oil."_s);
+    QTest::keyClick(m_window.get(), Qt::Key_V, Qt::ControlModifier);
+    QTRY_COMPARE(body->property("text").toString(),
+                 u"Bring **rope** and [oil](https://example.org)."_s);
+    // Ctrl+Shift+V pastes the plain text.
+    body->setProperty("text", QString());
+    QTest::keyClick(m_window.get(), Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier);
+    QTRY_COMPARE(body->property("text").toString(), u"Bring rope and oil."_s);
+    // A web address over words links them.
+    body->setProperty("text", u"See the site."_s);
+    QVERIFY(QMetaObject::invokeMethod(body, "select", Q_ARG(int, 4), Q_ARG(int, 12)));
+    QGuiApplication::clipboard()->setText(u"https://example.org/ferry"_s);
+    QTest::keyClick(m_window.get(), Qt::Key_V, Qt::ControlModifier);
+    QTRY_COMPARE(body->property("text").toString(),
+                 u"See [the site](https://example.org/ferry)."_s);
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

@@ -163,6 +163,8 @@ Comments show in the margin when the window has room for them.
 
 ## The rest
 
+- Pasting from a web page or a document writes its formatting as Markdown, and Ctrl+Shift+V
+  pastes the plain text. Pasting a web address over selected words links them to it.
 - `:fox` and the start of an emoji's name offers emoji to put in.
 - `${toc}` on a line of its own lists the note's headings there.
 - `[^1]` marks a footnote, written below as `[^1]: The note.`, and `^[The note.]` holds one in

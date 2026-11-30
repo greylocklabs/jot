@@ -42,6 +42,8 @@ qt_add_qml_module(jotui
         NoteListModel.cpp
         NoteReader.h
         NoteReader.cpp
+        HtmlToMarkdown.h
+        HtmlToMarkdown.cpp
         SwitcherModel.h
         SwitcherModel.cpp
         TagModel.h
