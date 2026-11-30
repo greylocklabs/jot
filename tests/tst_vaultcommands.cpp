@@ -285,6 +285,23 @@ void TestVaultCommands::changesToDos()
     QCOMPARE(run([](auto &c) { return c.changeTask(u"rm"_s, u"rope"_s, {}, false); }), 0);
     QVERIFY(!read().contains(u"rope"_s));
     QCOMPARE(run([](auto &c) { return c.changeTask(u"frob"_s, u"x"_s, {}, false); }), 2);
+    // Words left unquoted are not taken as fewer words.
+    QCOMPARE(run([](auto &c) { return c.changeTask(u"tick"_s, u"call"_s, u"soren"_s, false); }), 2);
+    // A place outside the vault, or in Jot's own folder, is not a note's.
+    for (const QString &outside : {u"../Outside.md"_s, u".jot/Inside.md"_s}) {
+        QFile file(m_vault->absolute(outside));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("- [ ] Keep me\n");
+        file.close();
+        QCOMPARE(run([&outside](auto &c) {
+                     return c.changeTask(u"rm"_s, outside + u":1"_s, {}, false);
+                 }),
+                 1);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("- [ ] Keep me\n"));
+        file.close();
+        QVERIFY(file.remove());
+    }
 }
 
 void TestVaultCommands::showsANoteByTitleAliasOrPath()

@@ -4854,6 +4854,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>jot: %1 is not a note in the vault</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>jot: no to-do says %1</source>
         <translation type="unfinished"></translation>
     </message>
