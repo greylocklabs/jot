@@ -2457,34 +2457,32 @@ bool VaultController::deleteTask(const QString &path, int line, const QString &t
 
 bool VaultController::undo()
 {
-    if (m_undo.isEmpty())
-        return false;
-    Change change = m_undo.takeLast();
-    bool stale = false;
-    m_applying = true;
-    const bool done = apply(change, true, &stale);
-    m_applying = false;
-    if (done)
-        m_redo.append(change);
-    else if (!stale)
-        m_undo.append(change);
-    Q_EMIT historyChanged();
-    return done;
+    return step(true);
 }
 
 bool VaultController::redo()
 {
-    if (m_redo.isEmpty())
+    return step(false);
+}
+
+bool VaultController::step(bool back)
+{
+    QList<Change> &from = back ? m_undo : m_redo;
+    QList<Change> &to = back ? m_redo : m_undo;
+    if (from.isEmpty())
         return false;
-    Change change = m_redo.takeLast();
+    Change change = from.takeLast();
     bool stale = false;
+    std::optional<Change> partly;
     m_applying = true;
-    const bool done = apply(change, false, &stale);
+    const bool done = apply(change, back, &stale, &partly);
     m_applying = false;
+    if (partly)
+        to.append(*partly);
     if (done)
-        m_undo.append(change);
+        to.append(change);
     else if (!stale)
-        m_redo.append(change);
+        from.append(change);
     Q_EMIT historyChanged();
     return done;
 }
@@ -2522,7 +2520,7 @@ QString VaultController::redoTrashes() const
     return Vault::titleFromPath(m_redo.last().path);
 }
 
-bool VaultController::apply(Change &change, bool back, bool *stale)
+bool VaultController::apply(Change &change, bool back, bool *stale, std::optional<Change> *partly)
 {
     if (change.kind == Change::Kind::Text) {
         return back ? replaceTaskText(change.path, change.after, change.before, stale)
@@ -2531,13 +2529,44 @@ bool VaultController::apply(Change &change, bool back, bool *stale)
     if (change.kind == Change::Kind::Rename)
         return moveRenamed(change, back, stale);
     if (change.kind == Change::Kind::Group) {
-        // Taken back last first, done again in order; one that cannot be stops the rest.
-        for (qsizetype i = 0; i < change.parts.size(); ++i) {
-            Change &part = change.parts[back ? change.parts.size() - 1 - i : i];
-            if (!apply(part, back, stale))
-                return false;
+        // Taken back last first, done again in order. A part moved or gone since is dropped, as
+        // a change on its own would be; one that fails otherwise stops the rest, kept to retry.
+        const qsizetype count = change.parts.size();
+        QList<bool> done(count, false);
+        QList<bool> dropped(count, false);
+        bool failed = false;
+        for (qsizetype i = 0; i < count && !failed; ++i) {
+            const qsizetype at = back ? count - 1 - i : i;
+            bool partStale = false;
+            done[at] = apply(change.parts[at], back, &partStale);
+            dropped[at] = !done[at] && partStale;
+            failed = !done[at] && !partStale;
         }
-        return true;
+        QList<Change> applied;
+        QList<Change> left;
+        for (qsizetype at = 0; at < count; ++at) {
+            if (done[at])
+                applied.append(change.parts[at]);
+            else if (!dropped[at])
+                left.append(change.parts[at]);
+        }
+        const auto group = [&change](QList<Change> parts) {
+            Change made = change;
+            made.path = parts.first().path;
+            made.parts = std::move(parts);
+            return made;
+        };
+        if (!failed) {
+            *stale = applied.isEmpty();
+            if (*stale)
+                return false;
+            change = group(std::move(applied));
+            return true;
+        }
+        if (!applied.isEmpty() && partly)
+            *partly = group(std::move(applied));
+        change = group(std::move(left));
+        return false;
     }
     if (change.kind == Change::Kind::Move || change.kind == Change::Kind::MoveNotebook) {
         const QString from = back ? change.path : change.location;
