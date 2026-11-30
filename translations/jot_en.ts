@@ -5413,10 +5413,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>On to the next character typed, marking those further on</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Back to the character typed, marking those further back</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5550,6 +5546,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Next match</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On to the next character typed, in either case, marking those further on</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -161,6 +161,7 @@ private Q_SLOTS:
     void keepsOneCursorAcrossViModes();
     void formatsWithTheShortcutsChosen();
     void jumpsToACharacterInVi();
+    void jumpsToEitherCaseInVi();
     void flashesWhatViYanks();
     void takesTextInputOnlyInInsertMode();
     void staysQuickAndStillInALongNote();
@@ -5002,6 +5003,38 @@ void TestNoteEditor::flashesWhatViYanks()
     QVERIFY(flashed(3));
     QTRY_VERIFY_WITH_TIMEOUT(!flashed(3), 2000);
     m_settings->setViMode(false);
+}
+
+void TestNoteEditor::jumpsToEitherCaseInVi()
+{
+    m_settings->setViMode(true);
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *vi = body->findChild<QObject *>(u"vi"_s);
+    body->forceActiveFocus();
+    body->setProperty("text", u"say Bye to bob and BERT"_s);
+    body->setProperty("cursorPosition", 0);
+    const auto at = [body] { return body->property("cursorPosition").toInt(); };
+    const auto type = [this](const QString &keys) {
+        for (const QChar c : keys)
+            QTest::keyClick(m_window.get(), c.toLatin1(),
+                            c.isUpper() ? Qt::ShiftModifier : Qt::NoModifier);
+    };
+    const auto matches = [vi] {
+        QList<int> found;
+        for (const QVariant &match : vi->property("matches").toList())
+            found.append(match.toInt());
+        return found;
+    };
+    // fb goes to the next b or B, and every one after it shows as a place to go on to.
+    type(u"fb"_s);
+    QCOMPARE(at(), 4);
+    QCOMPARE(matches(), (QList<int>{11, 13, 19}));
+    type(u";"_s);
+    QCOMPARE(at(), 11);
+    // An operator takes it the same way: dfB deletes to the b after it.
+    type(u"dfB"_s);
+    QCOMPARE(body->property("text").toString(), u"say Bye to  and BERT"_s);
 }
 
 void TestNoteEditor::jumpsToACharacterInVi()
