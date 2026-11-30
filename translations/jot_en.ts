@@ -2555,10 +2555,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>usage: jot check file...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>usage: jot rename &lt;note or notebook&gt; &lt;new name&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4986,6 +4982,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>jot: could not start %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No note or file at %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every link reaches a note or file.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

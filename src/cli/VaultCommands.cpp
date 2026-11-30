@@ -26,6 +26,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSysInfo>
+#include <QUrl>
 
 #include <algorithm>
 
@@ -868,6 +869,32 @@ int VaultCommands::open(const QString &name, const QString &program, const Launc
         return 1;
     }
     return 0;
+}
+
+int VaultCommands::checkLinks(bool json)
+{
+    QJsonArray found;
+    int count = 0;
+    for (const NoteLink &link : m_index.unresolved()) {
+        // Hidden notes, as templates, may hold links meant to be filled in.
+        if (m_index.isHidden(link.source))
+            continue;
+        ++count;
+        const QString missing = QUrl::fromPercentEncoding(link.raw.section(u'#', 0, 0).toUtf8());
+        if (json)
+            found.append(QJsonObject{{u"path"_s, link.source},
+                                     {u"line"_s, link.line},
+                                     {u"link"_s, link.raw},
+                                     {u"message"_s, tr("No note or file at %1").arg(missing)}});
+        else
+            m_out << link.source << ':' << link.line << ": "
+                  << tr("No note or file at %1").arg(missing) << "\n";
+    }
+    if (json)
+        print(m_out, found);
+    else if (count == 0)
+        m_out << tr("Every link reaches a note or file.") << "\n";
+    return count == 0 ? 0 : 1;
 }
 
 int VaultCommands::listTags(bool json)

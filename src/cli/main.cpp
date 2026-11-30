@@ -80,8 +80,8 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"history"_s, u"A note's past versions; with a number, print that one, or --restore it"_s},
     {u"tags"_s, u"Every tag, with how many notes have it"_s},
     {u"sync"_s, u"Sync the vault once with where the app syncs it to"_s},
-    {u"check"_s,
-     u"Check data files, and each against its <name>.schema.json: jot check data/*.json"_s},
+    {u"check"_s, u"Find links that reach nothing; or check data files, each against its "
+                 u"<name>.schema.json: jot check data/*.json"_s},
     {u"import"_s, u"Bring notes in from Joplin, or tasks from Todoist; --dry-run first to see"_s},
     {u"logs"_s, u"Show, follow (-f) or open (--open) the log files"_s},
     {u"doctor"_s, u"Details for a bug report; --report opens a new issue"_s},
@@ -509,18 +509,14 @@ int main(int argc, char *argv[])
 
     if (command == u"completions" && args.size() == 2)
         return runCompletions(args.at(1));
-    if (command == u"check") {
-        if (args.size() < 2) {
-            err << QObject::tr("usage: jot check file...") << "\n";
-            return 2;
-        }
+    // With files, it checks those; with none, the vault's links.
+    if (command == u"check" && args.size() >= 2)
         return runCheck(args.mid(1), parser.isSet(jsonOption));
-    }
 
     static const QStringList kVaultCommands = {
-        u"status"_s, u"ls"_s,    u"search"_s, u"new"_s,   u"show"_s,   u"open"_s,
-        u"tasks"_s,  u"todos"_s, u"tags"_s,   u"daily"_s, u"rename"_s, u"import"_s,
-        u"add"_s,    u"sync"_s,  u"todo"_s,   u"rm"_s,    u"trash"_s,  u"history"_s};
+        u"status"_s, u"ls"_s,    u"search"_s, u"new"_s,    u"show"_s,   u"open"_s, u"tasks"_s,
+        u"todos"_s,  u"tags"_s,  u"daily"_s,  u"rename"_s, u"import"_s, u"add"_s,  u"sync"_s,
+        u"todo"_s,   u"check"_s, u"rm"_s,     u"trash"_s,  u"history"_s};
     if (kVaultCommands.contains(command)) {
         std::optional<OpenVault> open = openVault(parser.value(vaultOption));
         if (!open)
@@ -572,6 +568,8 @@ int main(int argc, char *argv[])
         }
         if (command == u"tags")
             return commands.listTags(json);
+        if (command == u"check")
+            return commands.checkLinks(json);
         if (command == u"add")
             return commands.addTask(rest, json);
         if (command == u"sync")
