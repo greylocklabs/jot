@@ -80,6 +80,10 @@ class MarkdownStyler : public QObject
     Q_PROPERTY(QString indentUnit MEMBER m_indentUnit NOTIFY indentUnitChanged)
     /// The Markdown shown as written, without live preview.
     Q_PROPERTY(bool sourceMode READ sourceMode WRITE setSourceMode NOTIFY sourceModeChanged)
+    /// The cursor's line drawn as any other, its pictures shown, as while the cursor only moves
+    /// to stay in view of a scroll.
+    Q_PROPERTY(bool cursorLineDrawn READ cursorLineDrawn WRITE setCursorLineDrawn NOTIFY
+                   cursorLineDrawnChanged)
     /// Everything but the paragraph the cursor is in faded.
     Q_PROPERTY(bool focusMode READ focusMode WRITE setFocusMode NOTIFY focusModeChanged)
     /// CriticMarkup comments folded away for the margin to show, but on the cursor's line.
@@ -173,6 +177,8 @@ public:
     [[nodiscard]] QVariantList frontMatterProblems() const { return m_frontMatterProblems; }
     [[nodiscard]] bool sourceMode() const { return m_sourceMode; }
     void setSourceMode(bool source);
+    [[nodiscard]] bool cursorLineDrawn() const { return m_cursorLineDrawn; }
+    void setCursorLineDrawn(bool drawn);
     [[nodiscard]] bool focusMode() const { return m_focusMode; }
     void setFocusMode(bool focus);
     [[nodiscard]] bool foldComments() const { return m_foldComments; }
@@ -279,6 +285,7 @@ Q_SIGNALS:
     void closingFenceChanged();
     void sourceModeChanged();
     void focusModeChanged();
+    void cursorLineDrawnChanged();
     void foldCommentsChanged();
     void foldsChanged();
     void focusChanged();
@@ -322,6 +329,7 @@ private:
     int m_bodyStart = 0;
     bool m_hideFrontMatter = false;
     bool m_focusMode = false;
+    bool m_cursorLineDrawn = false;
     bool m_foldComments = false;
     QStringList m_folded;
     QVariantList m_folds;

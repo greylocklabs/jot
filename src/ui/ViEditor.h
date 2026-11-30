@@ -77,6 +77,8 @@ public:
 Q_SIGNALS:
     /// Escape in normal mode: the keyboard is done with the note.
     void leaveRequested();
+    /// The cursor is about to move only to stay in view of a scroll.
+    void followingView();
     /// The text from `start` to `end` was yanked, to flash it.
     void yanked(int start, int end);
     /// `:` in normal mode, or Space when `:` is the leader: a command is to be typed.

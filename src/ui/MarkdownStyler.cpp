@@ -143,6 +143,7 @@ void MarkdownStyler::setDocument(QQuickTextDocument *document)
         applyLook();
         m_highlighter->setSourceMode(m_sourceMode);
         m_highlighter->setCursorPosition(m_cursorPosition);
+        m_highlighter->setCursorLineDrawn(m_cursorLineDrawn);
         m_highlighter->setFocusMode(m_focusMode);
         m_highlighter->setFoldComments(m_foldComments);
         applySpelling();
@@ -788,6 +789,17 @@ void MarkdownStyler::setFocusMode(bool focus)
     if (m_highlighter)
         m_highlighter->setFocusMode(focus);
     Q_EMIT focusModeChanged();
+}
+
+void MarkdownStyler::setCursorLineDrawn(bool drawn)
+{
+    if (m_cursorLineDrawn == drawn)
+        return;
+    m_cursorLineDrawn = drawn;
+    if (m_highlighter)
+        m_highlighter->setCursorLineDrawn(drawn);
+    Q_EMIT cursorLineDrawnChanged();
+    scheduleImages();
 }
 
 void MarkdownStyler::setCursorPosition(int position)

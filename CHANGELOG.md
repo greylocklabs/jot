@@ -100,6 +100,7 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 - Unticking a to-do takes away the day it was said done.
 - A note with nothing to fold no longer keeps the fold arrows of the note opened before it.
+- In vi mode, scrolling past a picture, video or diagram no longer flips it to its link and back.
 
 ## 0.8.5 - 2026-11-29
 
