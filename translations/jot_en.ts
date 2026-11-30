@@ -4886,6 +4886,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>jot: no note or notebook called exactly %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1 is in the trash; jot trash restore brings it back</source>
         <translation type="unfinished"></translation>
     </message>

@@ -784,6 +784,14 @@ void TestLsp::ticksToDosAndTheirParents()
                 .value(u"message"_s)
                 .toString()
                 .contains(u"newer Jot"_s));
+    // Nor is a note moved to the trash.
+    QVERIFY(command(run, u"jot.trash"_s, {{u"uri"_s, uri(u"Welcome.md"_s)}})
+                .value(u"error"_s)
+                .toObject()
+                .value(u"message"_s)
+                .toString()
+                .contains(u"newer Jot"_s));
+    QVERIFY(QFileInfo::exists(m_root + u"/Welcome.md"_s));
     QVERIFY(settings.open(QIODevice::WriteOnly));
     settings.write("format: 1\n");
     settings.close();
@@ -861,6 +869,10 @@ void TestLsp::listsForThePlugin()
     QVERIFY2(!trashed.value(u"result"_s).toObject().value(u"trash"_s).toString().isEmpty(),
              QJsonDocument(trashed).toJson().constData());
     QVERIFY(!gone.exists());
+    // Only a note: not Jot's own files, nor a data file.
+    QVERIFY(
+        command(run, u"jot.trash"_s, {{u"uri"_s, uri(u".jot/vault.yaml"_s)}}).contains(u"error"_s));
+    QVERIFY(QFileInfo::exists(m_root + u"/.jot/vault.yaml"_s));
     QVERIFY(titles(u"jot.tags"_s, {{u"tag"_s, u"ashfall"_s}}).contains(u"Pitch"_s));
     QStringList tags;
     for (const QJsonValue &each : command(run, u"jot.tags"_s, {}).value(u"result"_s).toArray())
