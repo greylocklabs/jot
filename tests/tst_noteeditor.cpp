@@ -1385,6 +1385,13 @@ void TestNoteEditor::focusesOnASection()
     QQuickItem *bar = find(u"focusBar"_s);
     QTRY_VERIFY(bar->isVisible());
 
+    // Going to its end, where the next hidden line starts, ends the focus.
+    body->setProperty("cursorPosition", focus.value(u"end"_s).toInt());
+    QTRY_VERIFY(shown(u"about B"_s));
+    body->setProperty("cursorPosition", int(text.indexOf(u"under A1")));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "toggleFocus", Q_RETURN_ARG(QVariant, done)));
+    QTRY_VERIFY(!shown(u"about B"_s));
+
     // Clicking the bar shows the whole note again.
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
                       bar->mapToScene({bar->width() / 2, bar->height() / 2}).toPoint());
@@ -1399,6 +1406,27 @@ void TestNoteEditor::focusesOnASection()
              (QStringList{u"A"_s, u"A1"_s, u"item"_s}));
     body->setProperty("cursorPosition", 0);
     QTRY_VERIFY(shown(u"under A1"_s));
+
+    // Ctrl+click on a fold arrow focuses on its section and leaves the fold as it is.
+    const auto arrowFor = [&](const QString &key) -> QQuickItem * {
+        QQuickItem *found = nullptr;
+        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+            if (!found && item->objectName() == u"foldArrow"_s &&
+                item->parentItem()->property("fold").toMap().value(u"key"_s) == key)
+                found = item;
+            for (QQuickItem *child : item->childItems())
+                look(child);
+        };
+        look(qobject_cast<QQuickItem *>(m_editor.get()));
+        return found;
+    };
+    QQuickItem *arrow = nullptr;
+    QTRY_VERIFY((arrow = arrowFor(u"A1"_s)));
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, Qt::ControlModifier,
+                      arrow->mapToScene({arrow->width() / 2, arrow->height() / 2}).toPoint());
+    QTRY_COMPARE(styler->property("focused").toString(), u"A1"_s);
+    QVERIFY(!m_editor->property("folded").toStringList().contains(u"A1"_s));
+    QVERIFY(shown(u"under A1"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

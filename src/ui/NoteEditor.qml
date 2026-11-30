@@ -458,6 +458,13 @@ Rectangle {
             body.cursorPosition = heading.position
     }
 
+    /// Whether `position` is in what is focused on: its end is the start of a hidden line, unless
+    /// it is the note's end.
+    function inFocus(position) {
+        const focus = styler.focus
+        return position >= focus.start && (position < focus.end || focus.end >= body.length)
+    }
+
     /// Shows only the section or list item known by `key`, as if it were the whole note, with the
     /// cursor in it.
     function focusOn(key) {
@@ -467,7 +474,7 @@ Rectangle {
         const focus = styler.focus
         if (focus.start === undefined)
             return false
-        if (body.cursorPosition < focus.start || body.cursorPosition > focus.end)
+        if (!inFocus(body.cursorPosition))
             body.cursorPosition = focus.start
         body.forceActiveFocus()
         return true
@@ -1928,8 +1935,7 @@ Rectangle {
                 onCursorPositionChanged: {
                     root.keepOutOfFrontMatter()
                     // Going outside what is focused on shows the whole note again.
-                    if (styler.focus.start !== undefined && (cursorPosition < styler.focus.start
-                                                             || cursorPosition > styler.focus.end))
+                    if (styler.focus.start !== undefined && !root.inFocus(cursorPosition))
                         styler.focused = ""
                     // Nothing typed or gone to stays out of sight.
                     if (!root.readShown)
