@@ -2786,8 +2786,12 @@ bool VaultController::follow(const QString &target)
         return true;
     saveNow();
     QString error;
+    // A day's daily note, as a day link names it, is made as Today's note is, from its template.
+    const QDate day = QDate::fromString(name, Qt::ISODate);
     const std::optional<QString> created =
-        m_vault->createNote(folder, name, QDateTime::currentDateTimeUtc(), &error);
+        isDailyNote(*wanted) && *wanted == dailyNotePath(*m_vault, day)
+            ? makeDailyNote(*m_vault, day, QDateTime(day, QTime::currentTime()), &error)
+            : m_vault->createNote(folder, name, QDateTime::currentDateTimeUtc(), &error);
     if (!created)
         return false;
     m_index->update({*created});
