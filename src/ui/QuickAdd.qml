@@ -10,6 +10,12 @@ Popup {
 
     readonly property var task: Vault.readQuickTask(input.text)
 
+    /// Opens with `text` to add, as a jot://capture link brings; nothing is added until Return.
+    function openWith(text) {
+        input.text = text
+        open()
+    }
+
     function add() {
         if (root.task.title === "" || !Vault.addQuickTask(input.text))
             return

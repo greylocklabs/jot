@@ -62,6 +62,18 @@ jot import todoist --dry-run     # what importing your Todoist tasks would do
 
 `--json` gives scripts the same, and the shell completions know your notebooks and notes.
 
+Other apps and the browser can call Jot with a `jot://` link:
+
+- `jot://open?vault=<folder>&note=<path or title>` opens a note, as `jot open` does.
+- `jot://capture?title=&url=&text=` opens quick add with the page's title linked to its address
+  and the words chosen on it, to add to the inbox with Return.
+
+A bookmark whose address is this captures the page shown, as a web clipper with no extension:
+
+```text
+javascript:location.href='jot://capture?title='+encodeURIComponent(document.title)+'&url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent(getSelection())
+```
+
 ## Settings
 
 Preferences live in `$XDG_CONFIG_HOME/jot/settings.ini`, which can be copied or synced to another

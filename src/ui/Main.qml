@@ -1151,6 +1151,12 @@ ApplicationWindow {
         return true
     }
 
+    /// Opens quick add with `text`, as a jot://capture link asks.
+    function capture(text) {
+        if (can("quickAdd"))
+            quickAdd.openWith(text)
+    }
+
     /// Does what the keyboard or the command palette asked for, by KeyRouter's action id.
     function run(id) {
         if (!can(id))

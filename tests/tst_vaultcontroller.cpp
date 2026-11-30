@@ -114,6 +114,7 @@ private Q_SLOTS:
     void listsBacklinksAndMentions();
     void listsOpenToDosThatLinkHere();
     void stepsThroughDailyNotes();
+    void findsANoteByPathOrTitle();
     void previewsWhatALinkLeadsTo();
     void suggestsFrontMatterKeysAndValues();
     void listsAndTicksWhatIsLeftToDo();
@@ -2816,6 +2817,17 @@ void TestVaultController::stepsThroughDailyNotes()
     QFile made(m_root + u"/Daily/2026-12-04.md"_s);
     QVERIFY(made.open(QIODevice::ReadOnly));
     QVERIFY(made.readAll().contains("## Plans"));
+}
+
+void TestVaultController::findsANoteByPathOrTitle()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    // As a jot://open link names it: a path from the top, a title, or an alias.
+    QCOMPARE(m_vault->notePathFor(u"Recipes/Pancakes.md"_s), u"Recipes/Pancakes.md"_s);
+    QCOMPARE(m_vault->notePathFor(u"Recipes/Pancakes"_s), u"Recipes/Pancakes.md"_s);
+    QCOMPARE(m_vault->notePathFor(u"pancakes"_s), u"Recipes/Pancakes.md"_s);
+    QCOMPARE(m_vault->notePathFor(u"Mara Vey"_s), u"Ashfall/Characters/Mara Vey.md"_s);
+    QCOMPARE(m_vault->notePathFor(u"Nothing called this"_s), QString());
 }
 
 void TestVaultController::suggestsFrontMatterKeysAndValues()
