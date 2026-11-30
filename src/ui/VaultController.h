@@ -803,6 +803,8 @@ private:
     Settings &m_settings;
     std::unique_ptr<Vault> m_vault;
     std::unique_ptr<VaultIndex> m_index;
+    /// Each template's `slash:` name, with the modification time it was read at.
+    mutable QHash<QString, std::pair<qint64, QString>> m_templateSlash;
     std::unique_ptr<VaultWatcher> m_watcher;
     NoteTypes m_types;
     /// The starter types set aside for a first sync, and the types kept, by id.

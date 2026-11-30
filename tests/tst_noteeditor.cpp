@@ -1529,12 +1529,26 @@ void TestNoteEditor::runsSlashCommands()
     QTest::keyClick(m_window.get(), Qt::Key_Tab);
     QTRY_COMPARE(body->property("text").toString(), u"- [ ] Pack "_s);
 
-    // Inside a word it stays a slash.
+    // Inside a word, code, math or front matter it stays a slash.
     body->setProperty("text", QString());
     type(u"and/or"_s);
     QTest::qWait(50);
     QVERIFY(offered().isEmpty());
     QCOMPARE(body->property("text").toString(), u"and/or"_s);
+    for (const QString &around : {u"```\ncd X\n```\n"_s, u"Sum $a X b$ here.\n"_s}) {
+        body->setProperty("text", QString(around).replace(u"X"_s, QString()));
+        body->setProperty("cursorPosition", int(around.indexOf(u'X')));
+        type(u"/t"_s);
+        QTest::qWait(50);
+        QVERIFY2(offered().isEmpty(), qPrintable(around));
+    }
+    // The cursor never rests in hidden front matter, so the styler is asked there directly.
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    body->setProperty("text", u"---\nkey: a /t\n---\nText\n"_s);
+    QVariantMap slash;
+    QVERIFY(QMetaObject::invokeMethod(styler, "slashAt", Q_RETURN_ARG(QVariantMap, slash),
+                                      Q_ARG(int, 13)));
+    QVERIFY(slash.isEmpty());
 
     // A template, by the name its slash key gives it, is filled in at the cursor.
     body->setProperty("text", QString());

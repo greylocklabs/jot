@@ -911,13 +911,23 @@ QVariantList VaultController::templates() const
     for (const NoteInfo &note : m_index->notesIn(jot::templatesFolder(*m_vault))) {
         if (Vault::isDataFile(note.path))
             continue;
-        QString error;
-        const std::optional<QString> text = notefile::read(m_vault->absolute(note.path), &error);
-        const QString slash =
-            text ? readFrontMatter(splitFrontMatter(*text).frontMatter).value(u"slash"_s).toString()
-                 : QString();
-        found << QVariantMap{
-            {u"path"_s, note.path}, {u"title"_s, note.title}, {u"slash"_s, slash.trimmed()}};
+        // Read once for each version of the file, as the editor asks each time `/` is typed.
+        QString slash;
+        if (const auto known = m_templateSlash.constFind(note.path);
+            known != m_templateSlash.cend() && known->first == note.modified) {
+            slash = known->second;
+        } else {
+            QString error;
+            const std::optional<QString> text =
+                notefile::read(m_vault->absolute(note.path), &error);
+            slash = text ? readFrontMatter(splitFrontMatter(*text).frontMatter)
+                               .value(u"slash"_s)
+                               .toString()
+                               .trimmed()
+                         : QString();
+            m_templateSlash.insert(note.path, {note.modified, slash});
+        }
+        found << QVariantMap{{u"path"_s, note.path}, {u"title"_s, note.title}, {u"slash"_s, slash}};
     }
     std::ranges::sort(found, [](const QVariant &a, const QVariant &b) {
         return a.toMap()
@@ -937,7 +947,13 @@ QString VaultController::templateBody(const QString &path) const
     if (!pattern)
         return {};
     const QString filled = fillTemplate(*pattern, currentTitle(), QDateTime::currentDateTime());
-    return splitFrontMatter(filled).body.toString().trimmed();
+    // As written, but for the line breaks at its ends.
+    QString body = splitFrontMatter(filled).body.toString();
+    while (body.startsWith(u'\n') || body.startsWith(u'\r'))
+        body.remove(0, 1);
+    while (body.endsWith(u'\n') || body.endsWith(u'\r'))
+        body.chop(1);
+    return body;
 }
 
 QString VaultController::dailyNoteLink() const

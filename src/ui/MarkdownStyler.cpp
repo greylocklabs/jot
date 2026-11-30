@@ -520,6 +520,11 @@ QVariantMap MarkdownStyler::slashAt(int position) const
     const std::optional<SlashQuery> query = jot::slashAt(block.text(), position - block.position());
     if (!query)
         return {};
+    // Nor inside math within a line.
+    for (const auto &[start, end] : inlineMath(block.text())) {
+        if (query->start >= start && query->start < end)
+            return {};
+    }
     return {{u"start"_s, block.position() + int(query->start)}, {u"text"_s, query->text}};
 }
 
