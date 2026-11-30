@@ -1,6 +1,7 @@
 #include "MarkdownStyler.h"
 #include "MathRenderer.h"
 
+#include "jot/ImageSize.h"
 #include "jot/TaskLine.h"
 
 #include "MarkdownHighlighter.h"
@@ -349,6 +350,20 @@ void MarkdownStyler::replace(int start, int end, const QString &text)
     cursor.setPosition(start);
     cursor.setPosition(end, QTextCursor::KeepAnchor);
     cursor.insertText(text);
+}
+
+bool MarkdownStyler::resizeImage(int position, int width)
+{
+    if (!m_document || !m_document->textDocument() || width <= 0)
+        return false;
+    static const QRegularExpression picture(uR"(^\s*!\[([^\]]*)\]\()"_s);
+    const QTextBlock block = m_document->textDocument()->findBlock(position);
+    const QRegularExpressionMatch m = picture.match(block.text());
+    if (!m.hasMatch())
+        return false;
+    const int start = block.position() + int(m.capturedStart(1));
+    replace(start, start + int(m.capturedLength(1)), withImageWidth(m.captured(1), width));
+    return true;
 }
 
 void MarkdownStyler::findClosingFence()

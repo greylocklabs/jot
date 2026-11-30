@@ -98,6 +98,8 @@ add_library(jotcore STATIC
     TodoistImport.cpp
     jot/WebVideo.h
     WebVideo.cpp
+    jot/ImageSize.h
+    ImageSize.cpp
     jot/QuickAdd.h
     QuickAdd.cpp
     jot/Rename.h

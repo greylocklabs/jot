@@ -197,6 +197,9 @@ public:
 
     /// Puts `text` in place of what is from `start` to `end`, as one step to undo.
     Q_INVOKABLE void replace(int start, int end, const QString &text);
+    /// Gives the picture on the line at `position` a width of `width` in its alt text, as `|300`,
+    /// as one step to undo. False when that line is no picture.
+    Q_INVOKABLE bool resizeImage(int position, int width);
     /// The line, from 0, `position` is on.
     Q_INVOKABLE int lineAt(int position) const;
     [[nodiscard]] int closingFence() const { return m_closingFence; }
