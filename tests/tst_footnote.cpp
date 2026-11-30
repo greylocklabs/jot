@@ -26,6 +26,12 @@ void TestFootnote::findsMarksOutsideCode()
     QVERIFY(refs.at(1).isInline());
     QCOMPARE(refs.at(1).text, u"Oil, [not] gas."_s);
     QCOMPARE(refs.at(2).label, u"Two"_s);
+    // A mark inside an inline note is that note's text.
+    const QList<FootnoteRef> nested = footnoteRefs(u"See^[as [^a] says] here"_s);
+    QCOMPARE(nested.size(), 1);
+    QVERIFY(nested.first().isInline());
+    QCOMPARE(footnotesForReading(u"See^[as [^a] says].\n\n[^a]: A.\n"_s),
+             u"See[1](jot-footnote:1).\n\n\n---\n\n1. as [^a] says\n"_s);
     // A definition's own label is not a mark, though one in its text is.
     const QList<FootnoteRef> inDefinition = footnoteRefs(u"[^1]: See [^2]."_s);
     QCOMPARE(inDefinition.size(), 1);

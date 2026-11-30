@@ -80,6 +80,14 @@ QList<FootnoteRef> footnoteRefs(QStringView line)
         at = end - 1;
     }
     std::ranges::sort(refs, {}, &FootnoteRef::start);
+    // A mark inside another, as `[^a]` inside an inline note, is that note's text.
+    qsizetype end = 0;
+    refs.removeIf([&end](const FootnoteRef &ref) {
+        if (ref.start < end)
+            return true;
+        end = ref.end;
+        return false;
+    });
     return refs;
 }
 
