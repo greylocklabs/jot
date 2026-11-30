@@ -39,6 +39,9 @@ class NoteReader : public QObject
     /// draw a bar down its left; each level's text starts `quoteIndent` further in.
     Q_PROPERTY(QVariantList quoteRuns READ quoteRuns NOTIFY quoteRunsChanged)
     Q_PROPERTY(qreal quoteIndent READ quoteIndent CONSTANT)
+    /// The callouts' titles, as `{position, line, end, kind, color, room, before}`, for their
+    /// icons, which go in the room before `position`.
+    Q_PROPERTY(QVariantList callouts READ callouts NOTIFY calloutsChanged)
     /// The headings folded away, as headingKeys() names them, which are left out of the drawing.
     Q_PROPERTY(QStringList folded READ folded WRITE setFolded NOTIFY foldsChanged)
     /// The drawn headings that have something under them to fold, as `{key, position, end,
@@ -72,6 +75,7 @@ public:
     [[nodiscard]] QStringList folded() const { return m_folded; }
     void setFolded(const QStringList &folded);
     [[nodiscard]] QVariantList folds() const { return m_folds; }
+    [[nodiscard]] QVariantList callouts() const { return m_callouts; }
 
     /// Where `needle` is in the note as drawn, as each match's start, as the find bar asks.
     Q_INVOKABLE QVariantList findAll(const QString &needle, bool matchCase, bool wholeWords) const;
@@ -103,6 +107,7 @@ Q_SIGNALS:
     void quoteRunsChanged();
     void foundChanged();
     void foldsChanged();
+    void calloutsChanged();
 
 private:
     void schedule();
@@ -140,6 +145,7 @@ private:
     /// Folded list items Read found no drawn item for, so shows unfolded.
     QStringList m_unplaced;
     QVariantList m_folds;
+    QVariantList m_callouts;
     /// The body as drawn, folded sections left out, and for each of its headings as
     /// headingsOf() finds them in the whole body, whether it was left out with one.
     QString m_shown;

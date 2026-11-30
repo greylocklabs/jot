@@ -12,6 +12,8 @@ class TestMarkdownEdit : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void makesCallouts_data();
+    void makesCallouts();
     void wrapsAndUnwraps_data();
     void wrapsAndUnwraps();
     void stylesLines_data();
@@ -191,6 +193,24 @@ void TestMarkdownEdit::fencesCode()
     QFETCH(QString, after);
     const Marked in = unmark(before);
     QCOMPARE(applied(in.text, codeBlock(in.text, in.from, in.to)), after);
+}
+
+void TestMarkdownEdit::makesCallouts_data()
+{
+    QTest::addColumn<QString>("before");
+    QTest::addColumn<QString>("after");
+    QTest::newRow("empty line") << u"a\n|\nb"_s << u"a\n> [!NOTE]\n> |\nb"_s;
+    QTest::newRow("a line") << u"Pack the |rope"_s << u"> [!NOTE]\n> Pack the rope|"_s;
+    QTest::newRow("lines") << u"[one\n\ntwo]"_s << u"> [!NOTE]\n> one\n>\n> two|"_s;
+    QTest::newRow("a quote") << u"> |said"_s << u"> [!NOTE]\n> said|"_s;
+}
+
+void TestMarkdownEdit::makesCallouts()
+{
+    QFETCH(QString, before);
+    QFETCH(QString, after);
+    const Marked in = unmark(before);
+    QCOMPARE(applied(in.text, callout(in.text, in.from, in.to)), after);
 }
 
 // An empty `after` means Return is left to break the line as usual.

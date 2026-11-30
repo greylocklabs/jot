@@ -596,6 +596,26 @@ Edit codeBlock(const QString &text, qsizetype from, qsizetype to)
     return difference(text, changed, from + 4, to + 4);
 }
 
+Edit callout(const QString &text, qsizetype from, qsizetype to)
+{
+    from = std::clamp<qsizetype>(from, 0, text.size());
+    to = std::clamp<qsizetype>(to, 0, text.size());
+    if (from > to)
+        std::swap(from, to);
+    const qsizetype last = to > from && to == lineStartOf(text, to) ? to - 1 : to;
+    const qsizetype first = lineStartOf(text, from);
+    const qsizetype end = lineEndOf(text, last);
+    QStringList lines = text.mid(first, end - first).split(u'\n');
+    for (QString &line : lines)
+        line = line.trimmed().startsWith(u'>') ? line : (line.isEmpty() ? u">"_s : u"> "_s + line);
+    if (lines.size() == 1 && lines.first() == u">")
+        lines.first() = u"> "_s;
+    const QString block = u"> [!NOTE]\n"_s + lines.join(u'\n');
+    const QString changed = text.left(first) + block + text.mid(end);
+    const qsizetype cursor = first + block.size();
+    return difference(text, changed, cursor, cursor);
+}
+
 std::optional<Edit> continueList(const QString &text, qsizetype from, qsizetype to)
 {
     from = std::clamp<qsizetype>(from, 0, text.size());

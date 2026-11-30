@@ -100,6 +100,8 @@ add_library(jotcore STATIC
     WebVideo.cpp
     jot/ImageSize.h
     ImageSize.cpp
+    jot/Callout.h
+    Callout.cpp
     jot/QuickAdd.h
     QuickAdd.cpp
     jot/Rename.h

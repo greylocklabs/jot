@@ -127,6 +127,7 @@ qt_add_qml_module(jotui
         PillButton.qml
         PropertiesPanel.qml
         QuoteBars.qml
+        CalloutIcons.qml
         QuickAdd.qml
         TaskSchedule.qml
         QuickSwitcher.qml

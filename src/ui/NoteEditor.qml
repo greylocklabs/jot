@@ -1327,6 +1327,10 @@ Rectangle {
                     runs: reading.quoteRuns
                     indent: reading.quoteIndent
                 }
+                CalloutIcons {
+                    view: reader
+                    callouts: reading.callouts
+                }
                 FoundMarks {
                     view: reader
                     matches: reading.found
@@ -2246,6 +2250,13 @@ Rectangle {
                             }
                         }
                     }
+                }
+
+                CalloutIcons {
+                    view: body
+                    callouts: styler.callouts
+                    tick: body.layoutTick
+                    editing: true
                 }
 
                 // A sound embedded on a line of its own plays there.

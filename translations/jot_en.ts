@@ -468,6 +468,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Callout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Table, or line up the one here</source>
         <translation type="unfinished"></translation>
     </message>

@@ -5,6 +5,7 @@
 #include "ThemeController.h"
 #include "VaultController.h"
 
+#include "jot/Callout.h"
 #include "jot/Diagram.h"
 #include "jot/FrontMatter.h"
 #include "jot/ImageSize.h"
@@ -263,11 +264,12 @@ void NoteReader::render()
         from = end;
     }
     m_shown += parts.body.sliced(from);
-    QString markdown = readingMarkdown(m_shown, [this, &theme](const QString &tex, bool display) {
-        const MathRenderer::Drawn drawn =
-            MathRenderer::instance().draw(tex, display, m_pixelSize, theme.text(), pixelRatio());
-        return drawn.ok() ? QUrl::fromLocalFile(drawn.path).toString() : QString();
-    });
+    QString markdown = readingMarkdown(
+        calloutsForReading(m_shown), [this, &theme](const QString &tex, bool display) {
+            const MathRenderer::Drawn drawn = MathRenderer::instance().draw(
+                tex, display, m_pixelSize, theme.text(), pixelRatio());
+            return drawn.ok() ? QUrl::fromLocalFile(drawn.path).toString() : QString();
+        });
     markdown = drawDiagrams(markdown, theme.diagramStyle(m_fontFamily, m_pixelSize));
     doc->setUndoRedoEnabled(false);
     // Image names resolve beside the note, as files, rather than inside the app's resources,
@@ -359,10 +361,10 @@ void NoteReader::findLines(QStringView body, int firstLine,
     QTextDocument *doc = m_document ? m_document->textDocument() : nullptr;
     if (!doc)
         return;
-    // A line's words as drawn: without its quote, heading, list and checkbox marks, emphasis,
-    // brackets and links' addresses.
+    // A line's words as drawn: without its quote, callout, heading, list and checkbox marks,
+    // emphasis, brackets and links' addresses.
     static const QRegularExpression lead(
-        uR"(^\s*(?:>\s*)*(?:#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?)"_s);
+        uR"(^\s*(?:>\s*)*(?:\[![\w-]+\][-+]?\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?)"_s);
     static const QRegularExpression address(uR"(\]\([^)]*\))"_s);
     static const QRegularExpression marks(uR"([*_~`\[\]<>|#]|\$+)"_s);
     const auto plain = [](QString text) { return text.remove(marks).simplified().toLower(); };
@@ -549,6 +551,50 @@ void NoteReader::style()
             span.mergeCharFormat(run);
         }
     }
+    // A callout's first line drawn as its title in its color, with room before it for the icon
+    // the view lays there; its bar takes the color too.
+    QHash<int, std::pair<int, CalloutKind>> headers;
+    QVariantList callouts;
+    static const QRegularExpression marker(uR"(^\[!([A-Za-z][\w-]*)\][-+]?[ \t]*)"_s);
+    const qreal room = MarkdownHighlighter::calloutIconRoom(m_pixelSize);
+    for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+        const int level = quoteLevel(block);
+        // The paragraph that keeps a callout apart from a quote after it takes no room.
+        if (level == 0 && block.text() == QString(kCalloutEnd)) {
+            QTextBlockFormat none;
+            none.setLineHeight(0, QTextBlockFormat::FixedHeight);
+            none.setTopMargin(0);
+            none.setBottomMargin(0);
+            QTextCursor(block).mergeBlockFormat(none);
+            continue;
+        }
+        const QRegularExpressionMatch m =
+            level > 0 && !isCode(block) ? marker.match(block.text()) : QRegularExpressionMatch();
+        if (!m.hasMatch())
+            continue;
+        const std::optional<Callout> callout = readCallout(u"> "_s + block.text());
+        if (!callout)
+            continue;
+        QTextCursor span(block);
+        span.setPosition(block.position() + int(m.capturedLength()), QTextCursor::KeepAnchor);
+        span.insertText(callout->title.isEmpty() ? callout->shownTitle() : QString());
+        const QColor color = calloutColor(theme.spec(), callout->kind);
+        QTextCharFormat title;
+        title.setForeground(color);
+        title.setFontWeight(theme.weightBold());
+        QTextCursor whole(block);
+        whole.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        whole.mergeCharFormat(title);
+        QTextBlockFormat indent;
+        indent.setTextIndent(room);
+        QTextCursor(block).mergeBlockFormat(indent);
+        headers.insert(block.blockNumber(), {level, callout->kind});
+        callouts.append(QVariantMap{{u"block"_s, block.blockNumber()},
+                                    {u"kind"_s, calloutKindName(callout->kind)},
+                                    {u"color"_s, color},
+                                    {u"room"_s, room},
+                                    {u"before"_s, true}});
+    }
     // Quotes a step in for each level, past the bar the view draws, rather than Qt's wide indent.
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
         if (const int level = quoteLevel(block); level > 0 && !isCode(block)) {
@@ -597,17 +643,41 @@ void NoteReader::style()
         for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
             if (quoteLevel(block) < level)
                 continue;
+            const auto header = [&](const QTextBlock &at) {
+                const auto found = headers.constFind(at.blockNumber());
+                return found != headers.cend() && found->first == level
+                           ? std::optional<CalloutKind>(found->second)
+                           : std::nullopt;
+            };
             const QTextBlock first = block;
-            while (block.next().isValid() && quoteLevel(block.next()) >= level)
+            // A callout's bar ends where the next callout at its level starts.
+            while (block.next().isValid() && quoteLevel(block.next()) >= level &&
+                   !header(block.next()))
                 block = block.next();
-            quotes.append(QVariantMap{{u"start"_s, first.position()},
-                                      {u"end"_s, block.position() + block.length() - 1},
-                                      {u"level"_s, level}});
+            QVariantMap run{{u"start"_s, first.position()},
+                            {u"end"_s, block.position() + block.length() - 1},
+                            {u"level"_s, level}};
+            if (const std::optional<CalloutKind> kind = header(first))
+                run.insert(u"color"_s, calloutColor(theme.spec(), *kind));
+            quotes.append(run);
         }
     }
     if (quotes != m_quoteRuns) {
         m_quoteRuns = quotes;
         Q_EMIT quoteRunsChanged();
+    }
+    // Placed once the blocks have their final positions.
+    for (QVariant &each : callouts) {
+        QVariantMap map = each.toMap();
+        const QTextBlock block = doc->findBlockByNumber(map.take(u"block"_s).toInt());
+        map.insert(u"position"_s, block.position());
+        map.insert(u"line"_s, block.position());
+        map.insert(u"end"_s, block.position() + block.length() - 1);
+        each = map;
+    }
+    if (callouts != m_callouts) {
+        m_callouts = callouts;
+        Q_EMIT calloutsChanged();
     }
     // Tables in the theme's borders, close around their cells.
     for (QTextFrame *frame : doc->rootFrame()->childFrames()) {

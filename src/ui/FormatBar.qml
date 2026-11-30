@@ -197,6 +197,12 @@ Rectangle {
             tip: qsTr("Quote")
         }
         FormatButton {
+            objectName: "calloutButton"
+            glyph: "flag"
+            format: "callout"
+            tip: qsTr("Callout")
+        }
+        FormatButton {
             glyph: "table"
             format: "table"
             tip: qsTr("Table, or line up the one here")

@@ -3,6 +3,7 @@
 #include "CodeHighlighter.h"
 #include "MathRenderer.h"
 
+#include "jot/Callout.h"
 #include "jot/Diagram.h"
 #include "jot/FrontMatter.h"
 #include "jot/ImageSize.h"
@@ -274,6 +275,70 @@ void MarkdownHighlighter::reserve(const QString &text, int at, int height)
     setFormat(at, 1, tall);
     mark(0, at);
     mark(at + 1, int(text.size()) - at - 1);
+}
+
+bool MarkdownHighlighter::calloutLine(const QString &text)
+{
+    const std::optional<Callout> callout = readCallout(text);
+    const int depth = quoteDepth(text);
+    std::optional<std::pair<CalloutKind, int>> in = calloutOf(previousBlockState());
+    if (callout)
+        in = std::pair{callout->kind, callout->depth};
+    else if (in && depth < in->second)
+        in.reset();
+    if (!in)
+        return false;
+    setCurrentBlockState(calloutState(in->first, in->second));
+    const QColor color = m_look.callouts.at(size_t(in->first));
+    QTextCharFormat bar;
+    bar.setForeground(color);
+    bar.setFontWeight(m_look.boldWeight);
+    static const QRegularExpression marks(uR"(^(\s*>\s?)+)"_s);
+    merge(0, int(marks.match(text).capturedLength()), bar);
+    if (!callout)
+        return true;
+
+    // The first line shows its icon, laid over the room kept here, then its title.
+    QTextCharFormat title;
+    title.setForeground(color);
+    title.setFontWeight(m_look.boldWeight);
+    const int start = int(callout->markerStart);
+    const int end = int(callout->markerEnd);
+    if (m_cursorHere) {
+        mark(start, end - start);
+        merge(start + 2, int(callout->type.size()), title);
+        merge(int(callout->titleStart), int(text.size() - callout->titleStart), title);
+        return true;
+    }
+    const auto keepRoom = [&](int at, int length) {
+        QFont font;
+        if (!m_look.family.isEmpty())
+            font.setFamily(m_look.family);
+        font.setPixelSize(m_look.pixelSize);
+        const qreal natural = QFontMetricsF(font).horizontalAdvance(text.mid(at, length));
+        QTextCharFormat room;
+        room.setForeground(Qt::transparent);
+        room.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+        room.setFontLetterSpacing((calloutIconRoom(m_look.pixelSize) - natural) / length);
+        merge(at, length, room);
+    };
+    if (callout->title.isEmpty()) {
+        // `[!` keeps the room, and the type shows as the title.
+        keepRoom(start, 2);
+        QTextCharFormat named = title;
+        named.setFontCapitalization(QFont::Capitalize);
+        merge(start + 2, int(callout->type.size()), named);
+        mark(start + 2 + int(callout->type.size()), end - start - 2 - int(callout->type.size()));
+    } else {
+        keepRoom(start, int(callout->titleStart) - start);
+        merge(int(callout->titleStart), int(text.size() - callout->titleStart), title);
+    }
+    return true;
+}
+
+qreal MarkdownHighlighter::calloutIconRoom(int pixelSize)
+{
+    return pixelSize * 1.5;
 }
 
 bool MarkdownHighlighter::contentsLine(const QString &text)
@@ -784,7 +849,14 @@ void MarkdownHighlighter::styleBlock(const QString &text)
             merge(0, int(text.size()), faint);
             return;
         }
-    } else if (const QRegularExpressionMatch m = quote.match(text); m.hasMatch()) {
+    } else if (const QRegularExpressionMatch m = quote.match(text);
+               m.hasMatch() && calloutLine(text)) {
+        from = text.size();
+        if (const std::optional<Callout> callout = readCallout(text); !callout)
+            from = int(m.capturedLength());
+        else if (!callout->title.isEmpty())
+            from = int(callout->titleStart);
+    } else if (m.hasMatch()) {
         QTextCharFormat format;
         format.setForeground(m_look.muted);
         format.setFontItalic(true);

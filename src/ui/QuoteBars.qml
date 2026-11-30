@@ -38,6 +38,6 @@ Repeater {
         width: Theme.space2
         height: lastLine.y + lastLine.height - y
         radius: width / 2
-        color: Theme.border
+        color: run.color ?? Theme.border
     }
 }

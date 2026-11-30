@@ -72,6 +72,9 @@ class MarkdownStyler : public QObject
     Q_PROPERTY(bool foldComments READ foldComments WRITE setFoldComments NOTIFY foldCommentsChanged)
     /// The CriticMarkup comments, as `{position, text}` with where each `{>>` is.
     Q_PROPERTY(QVariantList comments READ comments NOTIFY imagesChanged)
+    /// The callouts' first lines, as `{position, kind, color}`: where the icon goes, before the
+    /// title, and which of note, tip, important, warning or caution it is.
+    Q_PROPERTY(QVariantList callouts READ callouts NOTIFY imagesChanged)
     /// Words the dictionary does not know are underlined.
     Q_PROPERTY(bool spellcheck READ spellcheck WRITE setSpellcheck NOTIFY spellingChanged)
     /// The dictionary's language, such as "en_US"; the desktop's when empty.
@@ -129,6 +132,7 @@ public:
     [[nodiscard]] QStringList folded() const { return m_folded; }
     void setFolded(const QStringList &folded);
     [[nodiscard]] QVariantList folds() const { return m_folds; }
+    [[nodiscard]] QVariantList callouts() const;
     /// The heading whose folded section `position` is in, by its key, or empty.
     Q_INVOKABLE QString foldAt(int position) const;
     /// The line of the text, from 1, that `position` is on.
@@ -166,8 +170,8 @@ public:
 
     /// Formats the text from `from` to `to` as one step to undo, and gives the selection
     /// after as `{start, end}`. `action` is bold, italic, strike, code, link, codeblock,
-    /// bullet, numbered, task, quote, h1, h2 or h3. In tables and lists, newline, indent and
-    /// outdent do what Return, Tab and Shift+Tab do there, and give nothing elsewhere so the
+    /// bullet, numbered, task, quote, callout, h1, h2 or h3. In tables and lists, newline, indent
+    /// and outdent do what Return, Tab and Shift+Tab do there, and give nothing elsewhere so the
     /// key does its usual. table inserts a table, or lines up the one at the cursor. linkTarget
     /// puts the target in `argument`, "target\nwords", in the link being typed, closes it, and
     /// gives it the words when it has none.

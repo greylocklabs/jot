@@ -1,6 +1,7 @@
 #include "MarkdownStyler.h"
 #include "MathRenderer.h"
 
+#include "jot/Callout.h"
 #include "jot/ImageSize.h"
 #include "jot/TaskLine.h"
 
@@ -614,6 +615,8 @@ QVariantMap MarkdownStyler::format(const QString &action, int from, int to, cons
         step(link(working, from, to));
     } else if (action == u"codeblock") {
         step(codeBlock(working, from, to));
+    } else if (action == u"callout") {
+        step(callout(working, from, to));
     } else {
         return {};
     }
@@ -984,6 +987,27 @@ QVariantList MarkdownStyler::images() const
     return images;
 }
 
+QVariantList MarkdownStyler::callouts() const
+{
+    QVariantList callouts;
+    if (!m_document || !m_document->textDocument() || !m_highlighter)
+        return callouts;
+    for (QTextBlock block = m_document->textDocument()->begin(); block.isValid();
+         block = block.next()) {
+        if (!block.isVisible() || !MarkdownHighlighter::calloutOf(block.userState()))
+            continue;
+        if (const std::optional<Callout> callout = readCallout(block.text()))
+            callouts.append(QVariantMap{
+                {u"position"_s, block.position() + int(callout->markerStart)},
+                {u"line"_s, block.position()},
+                {u"end"_s, block.position() + block.length() - 1},
+                {u"kind"_s, calloutKindName(callout->kind)},
+                {u"color"_s, calloutColor(ThemeController::instance()->spec(), callout->kind)},
+                {u"room"_s, MarkdownHighlighter::calloutIconRoom(m_pixelSize)}});
+    }
+    return callouts;
+}
+
 void MarkdownStyler::applyLook()
 {
     if (!m_highlighter)
@@ -1007,6 +1031,8 @@ void MarkdownStyler::applyLook()
     look.imageWidth = m_width;
     look.imageHeight = theme.imageHeight();
     look.diagram = theme.diagramStyle(look.family, m_pixelSize);
+    for (int kind = 0; kind < int(look.callouts.size()); ++kind)
+        look.callouts.at(size_t(kind)) = calloutColor(theme.spec(), CalloutKind(kind));
     m_highlighter->setLook(look);
     scheduleImages();
 }
