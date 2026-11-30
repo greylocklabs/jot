@@ -224,6 +224,8 @@ void TestMarkdownEdit::movesBlocks_data()
     QTest::newRow("paragraph past code with a blank line")
         << u"Text|\n\n```\na\n\nb\n```"_s << false << u"```\na\n\nb\n```\n\nText|"_s;
     QTest::newRow("selection") << u"a\n[b\nc]\nd"_s << false << u"a\nd\n[b\nc]"_s;
+    QTest::newRow("selection of whole lines onto the last")
+        << u"a\n[b\n]c"_s << false << u"a\nc\n[b]"_s;
     QTest::newRow("not into front matter") << u"---\nk: v\n---\nText|"_s << true << QString();
 }
 
