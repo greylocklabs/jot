@@ -651,6 +651,19 @@ Popup {
                 }
 
                 Section {
+                    title: qsTr("Daily notes")
+                    visible: root.tab === "writing"
+
+                    Toggle {
+                        objectName: "openTodayAtStart"
+                        width: parent.width
+                        text: qsTr("Open today's note when Jot starts")
+                        checked: Settings.openTodayAtStart
+                        onToggled: Settings.openTodayAtStart = checked
+                    }
+                }
+
+                Section {
                     title: qsTr("Saving")
                     visible: root.tab === "writing"
 

@@ -3148,6 +3148,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Daily notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open today&apos;s note when Jot starts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Saving</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5217,6 +5225,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The daily note before this one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The daily note after this one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add a to-do to the inbox</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6093,6 +6109,18 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Could not make today&apos;s note: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>tomorrow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>yesterday</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

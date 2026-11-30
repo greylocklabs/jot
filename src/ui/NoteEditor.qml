@@ -1845,7 +1845,9 @@ Rectangle {
                         return
                     }
                     Vault.linkSuggestions.query = query.text
-                    linkPopup.items = Vault.linkSuggestions.suggestions(8)
+                    // Days, as Today or next friday, link to their daily notes, made or not.
+                    linkPopup.items = Vault.daySuggestions(query.text).concat(
+                                Vault.linkSuggestions.suggestions(8))
                     linkPopup.highlighted = 0
                 }
 

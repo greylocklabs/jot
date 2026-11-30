@@ -56,9 +56,10 @@ row or a paragraph. Shift+Alt+Left and Right raise or lower a heading.
 
 Links are plain Markdown, so other editors follow them too. A link to a note that does not exist
 yet makes it when followed. An embed shows a picture, or plays a sound or a video, in place.
-Typing `](` after a link's words, or pressing Ctrl+K, offers the notes to link to. A size after
-`|` in a picture's alt text, as `|300`, `|300x200` or `|50%`, sets how large it shows, and
-dragging its corner writes one.
+Typing `](` after a link's words, or pressing Ctrl+K, offers the notes to link to, and days
+such as today or next friday, which link to their daily notes whether or not they are made yet.
+A size after `|` in a picture's alt text, as `|300`, `|300x200` or `|50%`, sets how large it
+shows, and dragging its corner writes one.
 
 ## Tags
 

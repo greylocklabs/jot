@@ -182,6 +182,9 @@ int main(int argc, char *argv[])
             vault.setShowingTrash(true);
     } else {
         vault.openLast();
+        // Today's note first, when Settings asks for it.
+        if (settings.openTodayAtStart() && vault.isOpen())
+            vault.openDailyNote();
     }
 
     // Closing the window can leave Jot running in the tray, so reminders still come.

@@ -113,6 +113,7 @@ private Q_SLOTS:
     void attachesDroppedFilesAndPastedImages();
     void listsBacklinksAndMentions();
     void listsOpenToDosThatLinkHere();
+    void stepsThroughDailyNotes();
     void previewsWhatALinkLeadsTo();
     void suggestsFrontMatterKeysAndValues();
     void listsAndTicksWhatIsLeftToDo();
@@ -2765,6 +2766,44 @@ void TestVaultController::listsOpenToDosThatLinkHere()
                                  column(links, "task").first()));
     QTRY_COMPARE_WITH_TIMEOUT(links.toDos(), 0, 3000);
     QCOMPARE(links.linked(), linked + 1);
+}
+
+void TestVaultController::stepsThroughDailyNotes()
+{
+    QVERIFY(QDir().mkpath(m_root + u"/Daily"_s));
+    for (const char *day : {"2026-11-24", "2026-11-27", "2026-11-30"}) {
+        QFile note(m_root + u"/Daily/"_s + QLatin1String(day) + u".md"_s);
+        QVERIFY(note.open(QIODevice::WriteOnly));
+        note.write("A day.\n");
+    }
+    QVERIFY(m_vault->openPath(m_root));
+    m_vault->setToday(QDate(2026, 11, 30));
+    QVERIFY(m_vault->isDailyNote(u"Daily/2026-11-27.md"_s));
+    QVERIFY(!m_vault->isDailyNote(u"Daily/Plans.md"_s));
+    QVERIFY(!m_vault->isDailyNote(u"Notes/2026-11-27.md"_s));
+
+    // Before and after, past the days with no note.
+    m_vault->setCurrent(u"Daily/2026-11-27.md"_s);
+    QVERIFY(m_vault->openNextDailyNote(-1));
+    QCOMPARE(m_vault->current(), u"Daily/2026-11-24.md"_s);
+    QVERIFY(!m_vault->openNextDailyNote(-1));
+    QVERIFY(m_vault->openNextDailyNote(1));
+    QVERIFY(m_vault->openNextDailyNote(1));
+    QCOMPARE(m_vault->current(), u"Daily/2026-11-30.md"_s);
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QVERIFY(!m_vault->openNextDailyNote(1));
+
+    // Days to link to, by name or as quick add reads them.
+    const auto days = [this](const QString &typed) {
+        QStringList found;
+        for (const QVariant &each : m_vault->daySuggestions(typed))
+            found.append(each.toMap().value(u"path"_s).toString());
+        return found;
+    };
+    QCOMPARE(days({}), (QStringList{u"Daily/2026-11-30.md"_s, u"Daily/2026-12-01.md"_s}));
+    QCOMPARE(days(u"tom"_s), QStringList{u"Daily/2026-12-01.md"_s});
+    QCOMPARE(days(u"next friday"_s), QStringList{u"Daily/2026-12-04.md"_s});
+    QVERIFY(days(u"Pancakes"_s).isEmpty());
 }
 
 void TestVaultController::suggestsFrontMatterKeysAndValues()
