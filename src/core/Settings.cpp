@@ -78,7 +78,7 @@ const QStringList kLocalKeys{kVaultPath,       kCollapsedNotebooks, kCollapsedTa
 
 bool isLocal(const QString &key)
 {
-    return kLocalKeys.contains(key) || key.startsWith(u"sync/"_s);
+    return kLocalKeys.contains(key) || key.startsWith(u"sync/"_s) || key.startsWith(u"sidebar/"_s);
 }
 
 /// A saved width within its bounds; 0 stays 0, the theme's own.

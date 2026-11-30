@@ -40,6 +40,7 @@ private Q_SLOTS:
     void keepsTheIndent();
     void keepsTextSizes();
     void keepsTheLineWidth();
+    void keepsEachVaultsFoldedSidebarHere();
     void keepsDailyAndMoveChoices();
 };
 
@@ -522,6 +523,21 @@ void TestSettings::keepsDailyAndMoveChoices()
     settings.setMoveLeavesLink(false);
     QVERIFY(Settings(path).openTodayAtStart());
     QVERIFY(!Settings(path).moveLeavesLink());
+}
+
+void TestSettings::keepsEachVaultsFoldedSidebarHere()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(u"settings.ini"_s);
+    Settings settings(path);
+    settings.setFoldedSidebar(u"/home/me/Notes"_s, {u"tags"_s});
+    QCOMPARE(Settings(path).foldedSidebar(u"/home/me/Notes"_s), QStringList{u"tags"_s});
+    QVERIFY(Settings(path).foldedSidebar(u"/home/me/Other"_s).isEmpty());
+    // Tied to this computer's folders, it is kept in local.ini, not in the settings to copy.
+    QSettings shared(path, QSettings::IniFormat);
+    QVERIFY(shared.allKeys().filter(u"sidebar"_s).isEmpty());
+    QSettings local(dir.filePath(u"local.ini"_s), QSettings::IniFormat);
+    QCOMPARE(local.allKeys().filter(u"sidebar"_s).size(), 1);
 }
 
 void TestSettings::keepsTextSizes()
