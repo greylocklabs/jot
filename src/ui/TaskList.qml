@@ -50,6 +50,7 @@ Rectangle {
         taskMenu.wording = row.wording
         taskMenu.words = row.title
         taskMenu.done = row.done
+        taskMenu.cancelled = row.cancelled
         taskMenu.priority = row.priority
         taskMenu.popup(row, x, y)
     }
@@ -292,6 +293,7 @@ Rectangle {
             required property bool overdue
             required property bool repeats
             required property bool done
+            required property bool cancelled
             required property int priority
             required property string wording
 
@@ -372,7 +374,8 @@ Rectangle {
                             width: parent.width - Theme.space2
                             height: width
                             visible: item.done
-                            name: "check"
+                            // A cancelled one is crossed out rather than ticked.
+                            name: item.cancelled ? "minimize" : "check"
                             color: Theme.accentText
                         }
                     }
@@ -399,6 +402,7 @@ Rectangle {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.textBase
                         font.weight: Theme.weightStrong
+                        font.strikeout: item.cancelled
                     }
                     // Where it is written, unless the heading says so, and whether it repeats.
                     Text {
@@ -477,6 +481,7 @@ Rectangle {
         /// Its words, without the markers.
         property string words
         property bool done
+        property bool cancelled
         property int priority
 
         MenuEntry {
@@ -490,6 +495,12 @@ Rectangle {
             enabled: Vault.writable
             onTriggered: Vault.setTaskDone(taskMenu.path, taskMenu.line, !taskMenu.done,
                                            taskMenu.wording)
+        }
+        MenuEntry {
+            objectName: "taskCancel"
+            text: taskMenu.cancelled ? qsTr("Open again") : qsTr("Cancel")
+            enabled: Vault.writable && (taskMenu.cancelled || !taskMenu.done)
+            onTriggered: Vault.setTaskCancelled(taskMenu.path, taskMenu.line, taskMenu.wording)
         }
         MenuEntry {
             text: qsTr("Set date and repeat...")

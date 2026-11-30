@@ -125,9 +125,21 @@ QDateTime createdOf(const NoteInfo &note)
 
 ToDo toDoOf(const NoteTask &task, const QString &title, const QDateTime &created)
 {
-    return {task.path,      task.line,         task.parts.title,    title,
-            task.parts.due, task.parts.repeat, task.parts.priority, scanNote(task.parts.title).tags,
-            task.text,      created,           task.parts.done,     task.done};
+    const bool cancelled = task.cancelled || task.parts.cancelled;
+    // A cancelled one is listed with the done ones by the day it was cancelled.
+    return {task.path,
+            task.line,
+            task.parts.title,
+            title,
+            task.parts.due,
+            task.parts.repeat,
+            task.parts.priority,
+            scanNote(task.parts.title).tags,
+            task.text,
+            created,
+            cancelled ? task.parts.cancelledOn : task.parts.done,
+            task.done,
+            cancelled};
 }
 
 } // namespace

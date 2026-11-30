@@ -79,6 +79,7 @@ after it, each starting with `@`:
 - [ ] Water the plants @weekly @due 2026-11-02
 - [ ] Review the budget @every 2 weeks on monday @due 2026-11-02
 - [x] Pay rent @monthly @due 2026-11-01 @done 2026-11-01
+- [-] Book the ferry @cancelled 2026-11-03
 ```
 
 - `@due` and a date is when it is due, with a time after it if it has one. Other ways of saying
@@ -91,6 +92,9 @@ after it, each starting with `@`:
 - `@done` and a date is when it was done. Jot writes it when you tick a to-do, and `@done
 yesterday`, a weekday, or `@done` alone (today) are written as their dates, the to-do ticked,
   once you leave the line.
+- `[-]` and `@cancelled` with a date mark one that will not be done: it leaves the lists without
+  counting as done. "Cancel the to-do" in the right-click menu writes both, and clicking its box
+  opens it again.
 
 Typing `@` on a to-do offers all of these. Quick add, Ctrl+Shift+A, takes a to-do as you would
 say it, such as `call Soren tomorrow 3pm p1 #calls`, and Ctrl+Shift+D sets the day of the to-do

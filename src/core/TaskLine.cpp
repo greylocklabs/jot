@@ -63,20 +63,23 @@ QList<TaskMarker> taskMarkers(QStringView text)
             if (!rule.isEmpty())
                 found.append(
                     {TaskMarker::Repeat, start, ends.last(), u"every "_s + rule.join(u' ')});
-        } else if (name == u"due" || name == u"done") {
+        } else if (name == u"due" || name == u"done" || name == u"cancelled") {
             const QRegularExpressionMatch date = day.matchView(text.sliced(m.capturedEnd()));
             const bool due = name == u"due";
+            const TaskMarker::Kind kind = due               ? TaskMarker::Due
+                                          : name == u"done" ? TaskMarker::Done
+                                                            : TaskMarker::Cancelled;
             if (!date.hasMatch() || !QDate::fromString(date.captured(1), Qt::ISODate).isValid()) {
-                // Done, with no day said, is still done.
+                // Done or cancelled, with no day said, still is.
                 if (!due)
-                    found.append({TaskMarker::Done, start, m.capturedEnd(), {}});
+                    found.append({kind, start, m.capturedEnd(), {}});
                 continue;
             }
-            // A time goes with a due day; a done one is the day alone.
+            // A time goes with a due day; a done or cancelled one is the day alone.
             const QString time = due ? date.captured(2) : QString();
             const qsizetype end =
                 m.capturedEnd() + (due ? date.capturedEnd() : date.capturedEnd(1));
-            found.append({due ? TaskMarker::Due : TaskMarker::Done, start, end,
+            found.append({kind, start, end,
                           time.isEmpty()
                               ? date.captured(1)
                               : u"%1T%2"_s.arg(date.captured(1), time.rightJustified(5, u'0'))});
@@ -94,6 +97,12 @@ TaskLine readTaskLine(const QString &text)
                 line.priority = marker.value.toInt();
             continue;
         }
+        if (marker.kind == TaskMarker::Cancelled) {
+            line.cancelled = true;
+            if (line.cancelledOn.isEmpty())
+                line.cancelledOn = marker.value;
+            continue;
+        }
         QString &value = marker.kind == TaskMarker::Due      ? line.due
                          : marker.kind == TaskMarker::Repeat ? line.repeat
                                                              : line.done;
@@ -101,7 +110,7 @@ TaskLine readTaskLine(const QString &text)
             value = marker.value;
     }
     line.title = withoutMarkers(text, {TaskMarker::Due, TaskMarker::Repeat, TaskMarker::Done,
-                                       TaskMarker::Priority})
+                                       TaskMarker::Cancelled, TaskMarker::Priority})
                      .simplified();
     return line;
 }
@@ -161,6 +170,11 @@ QString doneMarker(const QDate &day)
     return u"@done "_s + day.toString(Qt::ISODate);
 }
 
+QString cancelledMarker(const QDate &day)
+{
+    return u"@cancelled "_s + day.toString(Qt::ISODate);
+}
+
 QString priorityMarker(int priority)
 {
     return priority >= 1 && priority <= 4 ? u"@p"_s + QString::number(priority) : QString();
@@ -186,7 +200,7 @@ int priorityOf(const QString &name)
 
 std::optional<QString> tidiedTaskLine(const QString &line, const QDate &today)
 {
-    static const QRegularExpression box(uR"(^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\].*)$)"_s);
+    static const QRegularExpression box(uR"(^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX-])(\].*)$)"_s);
     const QRegularExpressionMatch m = box.match(line);
     if (!m.hasMatch())
         return std::nullopt;
@@ -267,6 +281,19 @@ std::optional<QString> tidiedTaskLine(const QString &line, const QDate &today)
         text[m.capturedEnd(1)] = u'x';
         changed = true;
     }
+    // Said cancelled with no day, it is cancelled today, and its box says so.
+    static const QRegularExpression cancelled(
+        uR"((?:^|(?<=\s))@cancelled(?!\s+\d{4}-\d{2}-\d{2})(?=\s|$))"_s,
+        QRegularExpression::CaseInsensitiveOption);
+    if (const QRegularExpressionMatch said = cancelled.match(text, m.capturedStart(3));
+        said.hasMatch()) {
+        text.replace(said.capturedStart(), said.capturedLength(), cancelledMarker(today));
+        changed = true;
+    }
+    if (m.captured(2) != u"-" && readTaskLine(text.mid(m.capturedStart(3) + 1)).cancelled) {
+        text[m.capturedEnd(1)] = u'-';
+        changed = true;
+    }
     return changed ? std::optional(text) : std::nullopt;
 }
 
@@ -338,17 +365,38 @@ QDate nextOccurrence(const QString &rule, const QDate &from)
     return nextOn(from, int(weekdays.indexOf(step)) + 1);
 }
 
+std::optional<QString> cancelledTaskLine(const QString &line, const QDate &today)
+{
+    static const QRegularExpression box(
+        uR"(^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX-])(\]\s*)(.*?)(\r?)$)"_s);
+    const QRegularExpressionMatch m = box.match(line);
+    if (!m.hasMatch())
+        return std::nullopt;
+    const QString text = m.captured(4);
+    // Cancelled already, it is open again; otherwise cancelled today, in place of any day it
+    // was said done or cancelled before.
+    if (m.captured(2) == u"-" || readTaskLine(text).cancelled) {
+        QString words = withoutMarkers(text, {TaskMarker::Cancelled});
+        return m.captured(1) + u' ' + m.captured(3) + words + m.captured(5);
+    }
+    QString words = withoutMarkers(text, {TaskMarker::Done, TaskMarker::Cancelled});
+    while (words.endsWith(u' '))
+        words.chop(1);
+    return m.captured(1) + u'-' + m.captured(3) + words + u' ' + cancelledMarker(today) +
+           m.captured(5);
+}
+
 QString completedTaskLine(const QString &line, const QDate &today)
 {
     static const QRegularExpression box(
-        uR"(^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX](\]\s*)(.*?)(\r?)$)"_s);
+        uR"(^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX-](\]\s*)(.*?)(\r?)$)"_s);
     const QRegularExpressionMatch m = box.match(line);
     if (!m.hasMatch())
         return line;
     const QString text = m.captured(3);
     const QString ending = m.captured(4);
-    // Ticked with the day it was done, in place of any it said before.
-    QString words = withoutMarkers(text, {TaskMarker::Done});
+    // Ticked with the day it was done, in place of any it said before, and no longer cancelled.
+    QString words = withoutMarkers(text, {TaskMarker::Done, TaskMarker::Cancelled});
     while (words.endsWith(u' '))
         words.chop(1);
     const QString completed =

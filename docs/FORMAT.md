@@ -241,6 +241,7 @@ A checkbox says more about itself in plain words on its own line, each starting 
 - [ ] Water the plants @weekly @due 2026-10-30
 - [ ] Review the budget @every 2 weeks on monday @due 2026-11-02
 - [x] Pay rent @monthly @due 2026-10-01 @done 2026-10-01
+- [-] Book the ferry @cancelled 2026-10-03
 ```
 
 - `@due` and a date is when it is due. A time after the date, `14:00`, `T14:00` or `9:30`, is in
@@ -260,9 +261,14 @@ A checkbox says more about itself in plain words on its own line, each starting 
   `11-14-2026` with the month first), are written as dates when the cursor leaves the line, and a
   to-do said done is ticked.
 - `@p1` to `@p4` is its priority: urgent, high, medium or low. One without any has none.
+- `[-]` as its box, or `@cancelled` and a date, says a to-do will not be done: it leaves the lists
+  of open to-dos without counting as done, and is listed with the done ones. Cancelling one in
+  Jot writes both, in place of any `@done`; cancelling it again opens it. `@cancelled` alone is
+  written as today's date when the cursor leaves the line.
 - A checkbox that does not repeat is only ticked or unticked; a `@done` already there stays.
 - Markers are found case aside, each at the start of a word, so `hello@example.org` is no marker.
-  `@due` and `@done` without a valid date, and any other `@word`, are just words.
+  `@due`, `@done` and `@cancelled` without a valid date, and any other `@word`, are just words,
+  but for `@done` and `@cancelled` alone, as above.
 - `#tags` work as they do anywhere in a note.
 
 Quick add appends a checkbox to the note `inbox:` names in `.jot/vault.yaml`, `Inbox.md` at the top

@@ -404,6 +404,9 @@ public:
     /// `text`: `{start, end, text}`, the line's stretch and what replaces it, with the next one
     /// above it when it repeats.
     Q_INVOKABLE QVariantMap tickedLineAt(const QString &text, int position) const;
+    /// The edit that cancels the to-do on the line at `position` in `text`, or opens it again
+    /// when it is cancelled, as `{start, end, text}`; empty when that line is no to-do.
+    Q_INVOKABLE QVariantMap cancelledLineAt(const QString &text, int position) const;
     /// Adds the to-do `typed` says to the inbox note, making the note if need be.
     Q_INVOKABLE bool addQuickTask(const QString &typed);
     /// Where the editor's cursor at `cursor` in `shown`, the text it has, belongs in the note
@@ -421,6 +424,9 @@ public:
     Q_INVOKABLE QVariantMap preview(const QString &target) const;
     /// Ticks or unticks the task on `line` of the note at `path`, in its file or, for the
     /// note shown, in the editor's text.
+    /// Cancels the to-do on `line` of the note at `path`, or opens it again when it is
+    /// cancelled, found as setTaskDone() finds it.
+    Q_INVOKABLE bool setTaskCancelled(const QString &path, int line, const QString &task = {});
     Q_INVOKABLE bool setTaskDone(const QString &path, int line, bool done,
                                  const QString &text = {});
     /// Puts `now` in place of the words of the checkbox on `line` of the note at `path`, which

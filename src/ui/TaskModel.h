@@ -49,6 +49,7 @@ public:
         GroupRole,
         /// It is done.
         DoneRole,
+        CancelledRole,
         /// 1 urgent to 4 low, or 0 for none.
         PriorityRole,
         /// What the day popup starts from: the checkbox's words as written, markers and all.

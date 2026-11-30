@@ -167,6 +167,7 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     case OverdueRole: return !done && due.isValid() && due < m_today;
     case RepeatsRole: return !row.repeat.isEmpty();
     case DoneRole: return done;
+    case CancelledRole: return row.cancelled;
     case PriorityRole: return row.priority;
     case WordingRole: return row.text;
     case GroupRole:
@@ -203,10 +204,10 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
 
 QHash<int, QByteArray> TaskModel::roleNames() const
 {
-    return {{PathRole, "path"},         {TitleRole, "title"},    {NoteRole, "note"},
-            {LineRole, "line"},         {DueRole, "due"},        {OverdueRole, "overdue"},
-            {RepeatsRole, "repeats"},   {GroupRole, "group"},    {DoneRole, "done"},
-            {PriorityRole, "priority"}, {WordingRole, "wording"}};
+    return {{PathRole, "path"},           {TitleRole, "title"},       {NoteRole, "note"},
+            {LineRole, "line"},           {DueRole, "due"},           {OverdueRole, "overdue"},
+            {RepeatsRole, "repeats"},     {GroupRole, "group"},       {DoneRole, "done"},
+            {CancelledRole, "cancelled"}, {PriorityRole, "priority"}, {WordingRole, "wording"}};
 }
 
 } // namespace jot

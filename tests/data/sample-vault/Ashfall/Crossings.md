@@ -17,6 +17,7 @@ timetable is in [crossings.csv](Records/crossings.csv).
 - [x] Match the ledger to [Mara Vey](Characters/Mara%20Vey.md)'s voice
 - [ ] Fares for act two #ashfall/act-two @due 2026-10-27 @p2
 - [ ] Ask playtesters about the stranger @p4
+- [-] Recast the tinker as a smuggler @cancelled 2026-10-26
 
 ## Fare rule
 

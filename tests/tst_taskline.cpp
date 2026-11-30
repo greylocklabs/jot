@@ -10,6 +10,7 @@ class TestTaskLine : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void cancels();
     void reads_data();
     void reads();
     void findsWhereMarkersAre();
@@ -220,6 +221,28 @@ void TestTaskLine::writesTheNextOneWhenDone()
              u"- [x] Huge @every 400000000 weeks @due 2000-01-01 @done 2026-10-28"_s);
     QCOMPARE(completedTaskLine(u"- [ ] Moon @every full moon @due 2026-10-28"_s, today),
              u"- [x] Moon @every full moon @due 2026-10-28 @done 2026-10-28"_s);
+}
+
+void TestTaskLine::cancels()
+{
+    const QDate today(2026, 11, 29);
+    // Cancelled today, in place of a done day; cancelled again, it is open.
+    QCOMPARE(cancelledTaskLine(u"- [ ] Fair @due 2026-11-30"_s, today),
+             u"- [-] Fair @due 2026-11-30 @cancelled 2026-11-29"_s);
+    QCOMPARE(cancelledTaskLine(u"  - [x] Rope @done 2026-11-28\r"_s, today),
+             u"  - [-] Rope @cancelled 2026-11-29\r"_s);
+    QCOMPARE(cancelledTaskLine(u"- [-] Fair @cancelled 2026-11-29"_s, today), u"- [ ] Fair"_s);
+    QVERIFY(!cancelledTaskLine(u"- Fair"_s, today));
+    const TaskLine read = readTaskLine(u"Fair @cancelled 2026-11-29 #outing"_s);
+    QVERIFY(read.cancelled);
+    QCOMPARE(read.cancelledOn, u"2026-11-29"_s);
+    QCOMPARE(read.title, u"Fair #outing"_s);
+    // Said in words, it is dated and its box says so.
+    QCOMPARE(tidiedTaskLine(u"- [ ] Fair @cancelled"_s, today),
+             std::optional<QString>(u"- [-] Fair @cancelled 2026-11-29"_s));
+    // Ticked, it is done and no longer cancelled.
+    QCOMPARE(completedTaskLine(u"- [-] Fair @cancelled 2026-11-28"_s, today),
+             u"- [x] Fair @done 2026-11-29"_s);
 }
 
 QTEST_GUILESS_MAIN(TestTaskLine)

@@ -12,11 +12,12 @@ namespace jot {
 /// One of a to-do's markers, the plain words after its box that say when it is due, how it
 /// repeats and when it was done: `@due 2026-10-29`, with a time after it if it has one
 /// (`@due 2026-10-29 14:00`), `@daily`, `@weekly`, `@monthly`, `@yearly`, `@weekdays` or
-/// `@every 2 weeks on monday`, `@done 2026-10-28` (or `@done` alone, with no day), and its
-/// priority, `@p1` (urgent) to `@p4` (low). Each starts a word, case aside.
+/// `@every 2 weeks on monday`, `@done 2026-10-28` (or `@done` alone, with no day), its
+/// priority, `@p1` (urgent) to `@p4` (low), and `@cancelled 2026-11-29` for one that will not be
+/// done. Each starts a word, case aside.
 struct TaskMarker
 {
-    enum Kind { Due, Repeat, Done, Priority };
+    enum Kind { Due, Repeat, Done, Priority, Cancelled };
     Kind kind = Due;
     /// Where it is in the to-do's text, from its @ to the end of its value.
     qsizetype start = 0;
@@ -46,6 +47,9 @@ struct TaskLine
     QString done;
     /// 1 urgent, 2 high, 3 medium, 4 low; 0 for none.
     int priority = 0;
+    /// Said cancelled with `@cancelled`, and the day it was, if it says.
+    bool cancelled = false;
+    QString cancelledOn{};
 
     bool operator==(const TaskLine &) const = default;
 };
@@ -60,6 +64,8 @@ struct TaskLine
 [[nodiscard]] QString dueMarker(const QString &due);
 /// `@done 2026-10-28`.
 [[nodiscard]] QString doneMarker(const QDate &day);
+/// `@cancelled 2026-11-29`.
+[[nodiscard]] QString cancelledMarker(const QDate &day);
 /// `@p1` for 1, urgent, to `@p4` for 4, low; empty for none.
 [[nodiscard]] QString priorityMarker(int priority);
 /// What a priority is called: Urgent, High, Medium or Low, or None for 0.
@@ -97,5 +103,10 @@ struct MarkerSuggestion
 /// A whole checkbox line, `- [ ] …`, ticked done on `today`, which it says with `@done`. When it
 /// repeats and is due, the next one goes above it, unticked and due on its next day after today.
 [[nodiscard]] QString completedTaskLine(const QString &line, const QDate &today);
+
+/// A whole checkbox line, `- [ ] …`, cancelled on `today`: its box `[-]`, with `@cancelled` and
+/// the day in place of any day it was said done. One cancelled already is opened again, its box
+/// empty and its `@cancelled` gone. Nothing when the line is no checkbox.
+[[nodiscard]] std::optional<QString> cancelledTaskLine(const QString &line, const QDate &today);
 
 } // namespace jot

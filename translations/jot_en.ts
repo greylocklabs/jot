@@ -1294,6 +1294,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Cancel to-do</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open to-do again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Move selection to note...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4081,6 +4089,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Open again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Set date and repeat...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5482,6 +5498,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>The to-do&apos;s day and repeat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel the to-do, or open it again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
