@@ -70,8 +70,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   `settings.ini` and `local.ini`, linked from Settings, Developer.
 
 - Attachments no note links to anymore, as a recording whose line was deleted, show as a broom
-  in the title bar. Hovering lists them; clicking offers to move them to Jot's trash, with Undo.
-  `jot check` lists them too.
+  in the title bar. Hovering lists them; clicking offers to move them to Jot's trash, with Undo,
+  and Trash lists them to bring back later. `jot check` lists them too.
 - In Tasks, a to-do's tags show as chips beside its note's name, those that do not fit as
   "+ N more", and its words show as they read, without Markdown's marks.
 - Opening a note from a link, the switcher or a search shows it in the sidebar and the note list.
