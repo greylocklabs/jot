@@ -240,6 +240,11 @@ void TestTaskLine::cancels()
     // Said in words, it is dated and its box says so.
     QCOMPARE(tidiedTaskLine(u"- [ ] Fair @cancelled"_s, today),
              std::optional<QString>(u"- [-] Fair @cancelled 2026-11-29"_s));
+    // Typing @ offers it.
+    QVERIFY(
+        std::ranges::any_of(markerSuggestions(u"ca"_s, today), [](const MarkerSuggestion &each) {
+            return each.text == u"@cancelled 2026-11-29"_s;
+        }));
     // Ticked, it is done and no longer cancelled.
     QCOMPARE(completedTaskLine(u"- [-] Fair @cancelled 2026-11-28"_s, today),
              u"- [x] Fair @done 2026-11-29"_s);

@@ -624,8 +624,7 @@ QString readingMarkdown(QStringView original,
             // Cancelled by its box or in words, read from the line as written, as the scan
             // reads it, code spans and all.
             const bool cancelled =
-                box.captured(1) == u"-" ||
-                readTaskLine(line.mid(box.capturedStart(2), box.capturedLength(2))).cancelled;
+                box.captured(1) == u"-" || readTaskLine(line.mid(box.capturedStart(2))).cancelled;
             if (cancelled && box.capturedLength(2) > 0) {
                 changes.append(
                     {box.capturedStart(1) - 1, from - box.capturedStart(1) + 1, u"~~"_s});

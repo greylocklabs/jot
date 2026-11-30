@@ -2329,6 +2329,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Will not be done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Urgent priority</source>
         <translation type="unfinished"></translation>
     </message>
