@@ -912,6 +912,8 @@ void TestDialogs::changesAShortcutByPressingIt()
     QTRY_VERIFY(find(content, u"moveKey"_s));
     QCOMPARE(help->property("moving").toMap().value(u"from"_s).toString(), u"goTo"_s);
     QTest::keyClick(&window, Qt::Key_Q);
+    // Another key, as here one that only types, takes the offer away.
+    QTRY_VERIFY(!find(content, u"moveKey"_s));
     QTRY_VERIFY2(message().contains(u"Ctrl or Alt"_s), qPrintable(message()));
     QVERIFY(!m_settings->keys().contains(u"newNote"_s));
     // Escape keeps the old shortcut and the popup open; Backspace leaves none.
@@ -926,6 +928,7 @@ void TestDialogs::changesAShortcutByPressingIt()
     // Moved, the key leaves Go to a note for the one being set.
     click(u"keys_newNote"_s);
     QTest::keyClick(&window, Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier);
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
     click(u"moveKey"_s);
     QTRY_COMPARE(m_settings->keys().value(u"newNote"_s).toString(), u"Ctrl+Shift+G"_s);
     QVERIFY(!m_settings->keys().value(u"goTo"_s).toString().contains(u"Ctrl+Shift+G"_s));

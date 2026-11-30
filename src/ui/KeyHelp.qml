@@ -32,6 +32,7 @@ Popup {
     /// Starts listening for the new shortcut of `id`.
     function record(id) {
         message = ""
+        moving = null
         recording = id
         recorder.forceActiveFocus()
     }
@@ -39,6 +40,8 @@ Popup {
     /// Takes a key press as the shortcut being recorded, when it can be one.
     function take(event) {
         event.accepted = true
+        // Any other key than Move it here's own answer leaves the offer behind.
+        moving = null
         if (event.key === Qt.Key_Escape) {
             recording = ""
             message = ""
