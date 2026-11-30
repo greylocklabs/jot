@@ -116,6 +116,9 @@ Rules:
   `key: value` or list item, and a value of the wrong kind for a key above.
 - When Jot changes a key, it rewrites only that key's lines, so comments, order and quoting in the
   rest of the front matter survive.
+- When Jot gives a note front matter, as a new, daily or imported note, it leaves one blank line
+  between the closing fence and the body. A blank line already there is kept, and none is added to
+  front matter Jot only changes. The app hides that line along with the front matter.
 - Jot writes `created` once, when you make a note or import one, because file times do not survive
   copies and sync. A note without it shows the file's modification time.
 - Jot writes `created` in UTC, ending in `Z`.

@@ -189,7 +189,7 @@ void TestVaultCommands::makesNotesWithAPipedBody()
     const QString text =
         *notefile::read(m_vault->absolute(u"Ashfall/Ferry checklist.md"_s), &error);
     QVERIFY(text.startsWith(u"---\ncreated: "_s));
-    QVERIFY(text.endsWith(u"---\nBring a lantern.\n"_s));
+    QVERIFY(text.endsWith(u"---\n\nBring a lantern.\n"_s));
     QCOMPARE(m_index->search(u"lantern"_s).size(), 1);
     QCOMPARE(run([](auto &c) { return c.create(u"  "_s, {}, {}, false); }), 2);
     // A notebook outside the vault is refused before anything is written.

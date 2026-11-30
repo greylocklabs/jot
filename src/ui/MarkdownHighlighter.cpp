@@ -652,6 +652,15 @@ void MarkdownHighlighter::styleBlock(const QString &text)
         return;
     }
 
+    // The closing line of front matter kept its gap for the line after it being blank or not;
+    // when that has changed, it is styled again.
+    if (const QTextBlock before = currentBlock().previous(); before.isValid()) {
+        if (const auto *end = dynamic_cast<const FrontMatterEnd *>(before.userData());
+            end && end->blankAfter != text.trimmed().isEmpty())
+            QMetaObject::invokeMethod(
+                this, [this, before] { rehighlightBlock(before); }, Qt::QueuedConnection);
+    }
+
     QTextCharFormat faint;
     faint.setForeground(m_look.faint);
     QTextCharFormat code;
@@ -670,7 +679,22 @@ void MarkdownHighlighter::styleBlock(const QString &text)
         // Its closing line, away from the cursor, keeps room for the fence the editor draws at
         // its top and a gap below it before the note, as written once the cursor is on it.
         if (closing && !m_cursorHere) {
-            reserve(text, int(text.indexOf(trimmed)), m_look.pixelSize * 5 / 2);
+            // A blank line after it, as Jot writes one, is part of that gap rather than a line
+            // of its own at the top of the note.
+            const QTextBlock after = currentBlock().next();
+            const bool blankAfter = after.isValid() && after.text().trimmed().isEmpty();
+            int gap = m_look.pixelSize * 5 / 2;
+            if (blankAfter) {
+                QFont font;
+                if (!m_look.family.isEmpty())
+                    font.setFamily(m_look.family);
+                font.setPixelSize(m_look.pixelSize);
+                gap = std::max(m_look.pixelSize / 2, gap - int(QFontMetricsF(font).height()));
+            }
+            auto *end = new FrontMatterEnd;
+            end->blankAfter = blankAfter;
+            setCurrentBlockUserData(end);
+            reserve(text, int(text.indexOf(trimmed)), gap);
             return;
         }
         QTextCharFormat yaml = faint;

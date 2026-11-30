@@ -90,7 +90,8 @@ class MarkdownStyler : public QObject
     /// property's kind, "type", or for a key the type does not name "text", "list" or "nested";
     /// `value` is text, a list's items joined with commas and a link without its brackets.
     Q_PROPERTY(QVariantList properties READ properties NOTIFY frontMatterChanged)
-    /// Where the note's body starts, after its front matter, or 0 without any.
+    /// Where the note's body starts, after its front matter and a blank line right after it, or 0
+    /// without front matter.
     Q_PROPERTY(int bodyStart READ bodyStart NOTIFY frontMatterChanged)
     /// Hides the front matter's lines, which the properties show instead.
     Q_PROPERTY(bool hideFrontMatter READ hideFrontMatter WRITE setHideFrontMatter NOTIFY

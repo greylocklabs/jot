@@ -145,7 +145,7 @@ void TestFrontMatter::keepsABlockListABlockList()
 void TestFrontMatter::givesFrontMatterToANoteWithout()
 {
     QCOMPARE(jot::setFrontMatterKey(u"# Hi\n"_s, u"task"_s, u"open"_s),
-             u"---\ntask: open\n---\n# Hi\n"_s);
+             u"---\ntask: open\n---\n\n# Hi\n"_s);
     QCOMPARE(jot::setFrontMatterKey(u"# Hi\n"_s, u"task"_s, QVariant()), u"# Hi\n"_s);
 }
 
@@ -154,7 +154,7 @@ void TestFrontMatter::keepsLineEndingsAndTheByteOrderMark()
     QCOMPARE(jot::setFrontMatterKey(u"﻿---\r\na: 1\r\n---\r\nBody\r\n"_s, u"b"_s, u"2"_s),
              u"﻿---\r\na: 1\r\nb: 2\r\n---\r\nBody\r\n"_s);
     QCOMPARE(jot::setFrontMatterKey(u"﻿Body\r\n"_s, u"b"_s, u"2"_s),
-             u"﻿---\r\nb: 2\r\n---\r\nBody\r\n"_s);
+             u"﻿---\r\nb: 2\r\n---\r\n\r\nBody\r\n"_s);
 }
 
 void TestFrontMatter::quotesOnlyWhatNeedsIt_data()
@@ -192,7 +192,8 @@ void TestFrontMatter::valuesSurviveARoundTrip()
     for (qsizetype i = 0; i < awkward.size(); ++i)
         QCOMPARE(values.value(u"k%1"_s.arg(i)).toString(), awkward.at(i));
     QCOMPARE(values.value(u"list"_s).toStringList(), awkward);
-    QCOMPARE(jot::splitFrontMatter(note).body.toString(), u"Body\n"_s);
+    // Set apart from the front matter Jot gave it by a blank line.
+    QCOMPARE(jot::splitFrontMatter(note).body.toString(), u"\nBody\n"_s);
 }
 
 void TestFrontMatter::findsWhatIsWrong()

@@ -222,7 +222,7 @@ void TestVault::createdNotesCarryTheirDateAndTitle()
     QVERIFY2(plain, qPrintable(error));
     QCOMPARE(*plain, u"Inbox/Ideas.md"_s);
     QCOMPARE(notefile::read(m_vault->absolute(*plain), &error),
-             std::optional(u"---\ncreated: 2026-10-14T15:30:00Z\n---\n"_s));
+             std::optional(u"---\ncreated: 2026-10-14T15:30:00Z\n---\n\n"_s));
 
     const std::optional<QString> awkward = m_vault->createNote({}, u"Q&A: Mara"_s, when, &error);
     QVERIFY(awkward);

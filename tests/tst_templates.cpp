@@ -41,9 +41,10 @@ void TestTemplates::joinsTheTemplatesFrontMatter()
 {
     const QString made = u"---\ncreated: 2026-11-08T14:05:00Z\n---\n"_s;
     // The new note's own keys win; the template's others come along, lists and all.
-    QCOMPARE(noteFromTemplate(made, u"---\ncreated: never\ntags:\n  - daily\ntask: \"\"\n---\n"
-                                    "# Today\n"_s),
-             u"---\ncreated: 2026-11-08T14:05:00Z\ntags:\n  - daily\ntask: \"\"\n---\n# Today\n"_s);
+    QCOMPARE(
+        noteFromTemplate(made, u"---\ncreated: never\ntags:\n  - daily\ntask: \"\"\n---\n"
+                               "# Today\n"_s),
+        u"---\ncreated: 2026-11-08T14:05:00Z\ntags:\n  - daily\ntask: \"\"\n---\n\n# Today\n"_s);
     QCOMPARE(noteFromTemplate(made, u"Just text\n"_s), made + u"Just text\n"_s);
 }
 
