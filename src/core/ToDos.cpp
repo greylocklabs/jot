@@ -281,4 +281,15 @@ QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const
     return found;
 }
 
+QList<ToDo> searchToDosIn(const VaultIndex &index, const SearchQuery &query, ToDoView view,
+                          const QDate &today, const QString &tag, std::optional<int> priority,
+                          const QString &inbox)
+{
+    QList<ToDo> list =
+        pickToDos(searchToDos(index, query, today), view, today, tag, priority, inbox);
+    if (view != ToDoView::Done)
+        sortToDos(list, toDoSort(query.sort).value_or(ToDoSort::Due), false);
+    return list;
+}
+
 } // namespace jot

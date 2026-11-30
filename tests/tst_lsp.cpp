@@ -830,6 +830,10 @@ void TestLsp::listsForThePlugin()
                  .isEmpty());
     QVERIFY(titles(u"jot.todos"_s, {{u"query"_s, u"fares"_s}, {u"tag"_s, u"#cast"_s}}).isEmpty());
     QVERIFY(command(run, u"jot.todos"_s, {{u"query"_s, u"due:soonish"_s}}).contains(u"error"_s));
+    // In the order the search asks for, not soonest due first.
+    QCOMPARE(titles(u"jot.todos"_s, {{u"query"_s, u"act sort:title"_s}}),
+             (QStringList{u"decide what he wants by act two"_s,
+                          u"Fares for act two #ashfall/act-two"_s}));
     QVERIFY(titles(u"jot.tags"_s, {{u"tag"_s, u"ashfall"_s}}).contains(u"Pitch"_s));
     QStringList tags;
     for (const QJsonValue &each : command(run, u"jot.tags"_s, {}).value(u"result"_s).toArray())

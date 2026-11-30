@@ -119,5 +119,11 @@ void sortToDos(QList<ToDo> &list, ToDoSort sort, bool descending);
 /// other keys are the note's. Ordered as its `sort:` says, soonest due first otherwise.
 [[nodiscard]] QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query,
                                       const QDate &today);
+/// Those searchToDos() finds that pickToDos() gives for `view` and the rest, still in the
+/// query's order, or most recently done first for ToDoView::Done.
+[[nodiscard]] QList<ToDo> searchToDosIn(const VaultIndex &index, const SearchQuery &query,
+                                        ToDoView view, const QDate &today, const QString &tag = {},
+                                        std::optional<int> priority = std::nullopt,
+                                        const QString &inbox = {});
 
 } // namespace jot
