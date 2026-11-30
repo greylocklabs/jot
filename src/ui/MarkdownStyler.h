@@ -151,6 +151,9 @@ public:
     [[nodiscard]] QString focused() const { return m_focused; }
     void setFocused(const QString &key);
     [[nodiscard]] QVariantMap focus() const { return m_focus; }
+    /// Whether `position` is in what is focused on, as edits since it was last worked out have
+    /// moved it; true with nothing focused on.
+    Q_INVOKABLE bool inFocus(int position) const;
     [[nodiscard]] QVariantList callouts() const;
     /// The heading whose folded section `position` is in, by its key, or empty.
     Q_INVOKABLE QString foldAt(int position) const;
@@ -321,6 +324,8 @@ private:
     QVariantMap m_focus;
     /// The focused line's start, which edits move along, to find it by when its words change.
     QTextCursor m_focusAnchor;
+    /// Where the focused section ends, which edits before it move along.
+    QTextCursor m_focusEnd;
     /// Each folded section, as `{key, start, end}` positions in the document.
     QList<std::tuple<QString, int, int>> m_foldRanges;
     QString m_indentUnit = QStringLiteral("\t");

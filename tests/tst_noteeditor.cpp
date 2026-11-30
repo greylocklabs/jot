@@ -1394,6 +1394,18 @@ void TestNoteEditor::focusesOnASection()
     QTest::keyClick(m_window.get(), Qt::Key_Backspace);
     QTRY_COMPARE(styler->property("focused").toString(), u"A1"_s);
 
+    // Typing at the end of its last line, or a new line there, keeps the focus.
+    body->setProperty("cursorPosition",
+                      int(body->property("text").toString().indexOf(u"under A1")) + 8);
+    QTest::keyClick(m_window.get(), Qt::Key_Y);
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    QTest::qWait(100);
+    QCOMPARE(styler->property("focused").toString(), u"A1"_s);
+    QVERIFY(!shown(u"about B"_s));
+    QTest::keyClick(m_window.get(), Qt::Key_Backspace);
+    QTest::keyClick(m_window.get(), Qt::Key_Backspace);
+    QTRY_VERIFY(body->property("text").toString() == text);
+
     // Going to its end, where the next hidden line starts, ends the focus.
     body->setProperty("cursorPosition", focus.value(u"end"_s).toInt());
     QTRY_VERIFY(shown(u"about B"_s));
