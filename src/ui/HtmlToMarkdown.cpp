@@ -36,13 +36,13 @@ bool isCode(const QTextCharFormat &format)
 }
 
 /// `text` between `mark`s, the spaces at its ends kept outside, as emphasis must hug words.
-/// Where a hard break goes while a block is written, so emphasis stays clear of it and one at
-/// the block's end can be dropped.
-constexpr QChar kBreak(0xE000);
+/// A hard break while a block is written, as Qt reads <br>, so emphasis stays clear of it and
+/// one at the block's end can be dropped. QChar::isSpace() counts it.
+constexpr QChar kBreak = QChar::LineSeparator;
 
 bool isOuter(QChar c)
 {
-    return c.isSpace() || c == kBreak;
+    return c.isSpace();
 }
 
 QString wrapped(const QString &text, const QString &mark)
@@ -91,7 +91,8 @@ QString inlineMarkdown(const QTextBlock &block, bool inTable, bool heading = fal
                 piece = escaped(text);
                 // A line break within a block is a hard break in Markdown, but a space in a
                 // table's cell or a heading, which must stay on one line.
-                piece.replace(QChar::LineSeparator, inTable || heading ? QChar(u' ') : kBreak);
+                if (inTable || heading)
+                    piece.replace(kBreak, u' ');
                 if (inTable)
                     piece.replace(u'|', u"\\|"_s);
                 if (format.fontStrikeOut())
