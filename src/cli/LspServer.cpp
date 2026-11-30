@@ -1071,8 +1071,14 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
     if (command == u"jot.trash") {
         // A note moved to the vault's trash, as the app and jot rm do, so it can come back.
         const std::optional<QString> path = pathOf(args.value(u"uri"_s).toString());
-        if (!path || !QFileInfo(m_vault->absolute(*path)).isFile()) {
+        if (!path || !Vault::isListed(*path) || Vault::isDataFile(*path) ||
+            path->startsWith(u'.') || path->contains(u"/."_s) ||
+            !QFileInfo(m_vault->absolute(*path)).isFile()) {
             *error = tr("That is not a note in the vault");
+            return std::nullopt;
+        }
+        if (!m_vault->writable()) {
+            *error = tr("This vault is from a newer Jot, so this one only reads it");
             return std::nullopt;
         }
         QStringList sharing = m_index->sourcesLinkingInto(Vault::assetsFolderFor(*path));
