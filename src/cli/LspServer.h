@@ -1,5 +1,6 @@
 #pragma once
 
+#include "jot/SearchQuery.h"
 #include "jot/Vault.h"
 #include "jot/VaultIndex.h"
 #include "jot/VaultWatcher.h"
@@ -75,6 +76,9 @@ private:
     /// with `error` saying why, when it cannot.
     std::optional<QJsonValue> execute(const QJsonObject &params, QString *error);
     std::optional<QJsonValue> follow(const QJsonObject &where, QString *error);
+    /// `text` as a search, or nothing with `error` saying what it could not read.
+    [[nodiscard]] std::optional<SearchQuery> readSearch(const QString &text, const QDate &today,
+                                                        QString *error) const;
     std::optional<QJsonValue> toggle(const QJsonObject &where, QString *error);
     /// Makes a to-do list's changes in the notes they come from: words, ticks and removals by
     /// each to-do's place and words, and new ones added to the inbox. One edit for every note,

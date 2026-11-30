@@ -244,6 +244,17 @@ void TestVaultCommands::listsWhatIsLeftToDo()
         QCOMPARE(each[u"priority"_s].toInt(), 0);
     QCOMPARE(run([](auto &c) { return c.listTasks(false, u"all"_s, {}, u"urgent"_s); }), 2);
     QCOMPARE(run([](auto &c) { return c.listTasks(false, u"later"_s); }), 2);
+    // The words :Jot todos takes: a view first, a priority, and the rest a search.
+    QString view;
+    QString priority;
+    QCOMPARE(cli::readToDoWords({u"today"_s, u"#calls"_s, u"p1"_s, u"soren"_s}, &view, &priority),
+             u"#calls soren"_s);
+    QCOMPARE(view, u"today"_s);
+    QCOMPARE(priority, u"p1"_s);
+    view = u"all"_s;
+    priority.clear();
+    QCOMPARE(cli::readToDoWords({u"today"_s}, &view, &priority), u"today"_s);
+    QCOMPARE(view, u"all"_s);
     // Or those a search finds, which the options narrow.
     QCOMPARE(run([](auto &c) { return c.listTasks(true, {}, {}, {}, u"soren OR mara"_s); }), 0);
     QCOMPARE(json().array().size(), 2);

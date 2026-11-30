@@ -4801,6 +4801,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>usage: jot todos [today|upcoming|anytime|all|done|inbox] [p1|p2|p3|p4|none] [search] [--tag name]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No day written</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4826,10 +4830,6 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>usage: jot ls [notebook] [--order [-]updated|created|title]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>usage: jot tasks [search] [--view today|upcoming|anytime|all|done|inbox] [--tag name] [--priority p1|p2|p3|p4|none]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6637,6 +6637,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>jot lsp has no command %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

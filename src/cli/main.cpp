@@ -64,8 +64,9 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"new"_s, u"Make a note: jot new \"Idea\"; its body is read from a pipe"_s},
     {u"show"_s, u"Print a note, by its title, an alias or its path"_s},
     {u"open"_s, u"Open a note in the app"_s},
-    {u"tasks"_s, u"What is left to do: --view today, upcoming, anytime, all, done or inbox, or "
-                 u"those a search finds: jot tasks due:..friday p:1"_s},
+    {u"todos"_s, u"What is left to do: today, upcoming, anytime, all, done or inbox, a #tag, "
+                 u"p1 to p4, or those a search finds: jot todos today #calls due:..friday"_s},
+    {u"tasks"_s, u"The same as todos"_s},
     {u"add"_s, u"Add a to-do to the inbox: jot add \"call Soren tomorrow 3pm @minutes\""_s},
     {u"tags"_s, u"Every tag, with how many notes have it"_s},
     {u"sync"_s, u"Sync the vault once with where the app syncs it to"_s},
@@ -503,9 +504,9 @@ int main(int argc, char *argv[])
         return runCheck(args.mid(1), parser.isSet(jsonOption));
     }
 
-    static const QStringList kVaultCommands = {u"status"_s, u"ls"_s,   u"search"_s, u"new"_s,
-                                               u"show"_s,   u"open"_s, u"tasks"_s,  u"tags"_s,
-                                               u"import"_s, u"add"_s,  u"sync"_s};
+    static const QStringList kVaultCommands = {u"status"_s, u"ls"_s,     u"search"_s, u"new"_s,
+                                               u"show"_s,   u"open"_s,   u"tasks"_s,  u"todos"_s,
+                                               u"tags"_s,   u"import"_s, u"add"_s,    u"sync"_s};
     if (kVaultCommands.contains(command)) {
         std::optional<OpenVault> open = openVault(parser.value(vaultOption));
         if (!open)
@@ -522,9 +523,13 @@ int main(int argc, char *argv[])
             return commands.search(rest, json);
         if (command == u"show")
             return commands.show(rest);
-        if (command == u"tasks")
-            return commands.listTasks(json, parser.value(viewOption), parser.value(tagOption),
-                                      parser.value(priorityOption), rest);
+        if (command == u"todos" || command == u"tasks") {
+            // The same words :Jot todos takes: a view first, a priority, and the rest a search.
+            QString view = parser.value(viewOption);
+            QString priority = parser.value(priorityOption);
+            const QString query = cli::readToDoWords(args.mid(1), &view, &priority);
+            return commands.listTasks(json, view, parser.value(tagOption), priority, query);
+        }
         if (command == u"tags")
             return commands.listTags(json);
         if (command == u"add")
