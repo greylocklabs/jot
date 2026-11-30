@@ -17,7 +17,7 @@ class TaskModel : public QAbstractListModel
     QML_ELEMENT
     QML_UNCREATABLE("Given by Vault")
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
-    /// "today", "upcoming", "anytime", "all", "done" or "inbox".
+    /// "today", "upcoming", "anytime", "all", "done", "cancelled" or "inbox".
     Q_PROPERTY(QString view READ view WRITE setView NOTIFY filterChanged)
     /// Only to-dos with this #tag or one nested in it, when set.
     Q_PROPERTY(QString tag READ tag WRITE setTag NOTIFY filterChanged)

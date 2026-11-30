@@ -119,12 +119,12 @@ void TaskModel::relist()
         none ? QList<ToDo>()
         : searching
             ? searchToDos(*m_index, parseSearch(m_query, m_today, m_index->propertyKeys()), m_today)
-        : view == ToDoView::Done
+        : view == ToDoView::Done || view == ToDoView::Cancelled
             ? toDos(*m_index, view, m_today, m_tag,
                     m_priority < 0 ? std::nullopt : std::optional(m_priority))
             : pickToDos(open, view, m_today, m_tag,
                         m_priority < 0 ? std::nullopt : std::optional(m_priority), inbox);
-    if (m_view != u"done" && !searching)
+    if (m_view != u"done" && m_view != u"cancelled" && !searching)
         sortToDos(m_rows, m_sort, m_descending);
     m_todayCount = int(pickToDos(open, ToDoView::Today, m_today).size());
     m_inboxCount = int(pickToDos(open, ToDoView::Inbox, m_today, {}, std::nullopt, inbox).size());
@@ -148,7 +148,7 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     const QLocale locale;
     // A search lists open and done ones together.
     const bool searching = !m_query.trimmed().isEmpty();
-    const bool done = searching ? row.checked : m_view == u"done";
+    const bool done = searching ? row.checked : m_view == u"done" || m_view == u"cancelled";
     switch (role) {
     case PathRole: return row.path;
     case TitleRole: return row.title;

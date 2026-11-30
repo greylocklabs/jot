@@ -63,6 +63,8 @@ enum class ToDoView {
     All,
     /// Those done, most recently first.
     Done,
+    /// Those cancelled, most recently first.
+    Cancelled,
     /// The open ones in the inbox note, where quick add puts them, due or not.
     Inbox,
 };
@@ -90,8 +92,8 @@ void sortToDos(QList<ToDo> &list, ToDoSort sort, bool descending);
 /// on a day without a time. Invalid when it is not due.
 [[nodiscard]] QDateTime reminderAt(const ToDo &todo, const QTime &allDay);
 
-/// The view a name gives, "today", "upcoming", "anytime", "all", "done" or "inbox", or nothing
-/// for another.
+/// The view a name gives, "today", "upcoming", "anytime", "all", "done", "cancelled" or "inbox", or
+/// nothing for another.
 [[nodiscard]] std::optional<ToDoView> toDoView(const QString &name);
 
 /// The to-dos in `view` as of `today`, with `tag` or one nested in it when it is given, and of
@@ -120,7 +122,7 @@ void sortToDos(QList<ToDo> &list, ToDoSort sort, bool descending);
 [[nodiscard]] QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query,
                                       const QDate &today);
 /// Those searchToDos() finds that pickToDos() gives for `view` and the rest, still in the
-/// query's order, or most recently done first for ToDoView::Done.
+/// query's order, or most recently finished first for ToDoView::Done and Cancelled.
 [[nodiscard]] QList<ToDo> searchToDosIn(const VaultIndex &index, const SearchQuery &query,
                                         ToDoView view, const QDate &today, const QString &tag = {},
                                         std::optional<int> priority = std::nullopt,

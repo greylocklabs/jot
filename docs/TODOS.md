@@ -16,7 +16,7 @@ will not be done. Clicking a box in a note moves it on: open, done, cancelled, o
 ## Views
 
 Tasks, in the sidebar, gathers the to-dos of every note: Today (with what is overdue), Upcoming,
-Anytime, All, Done, and the Inbox, where quick add puts them. Each can narrow to a priority, and
+Anytime, All, Done, Cancelled, and the Inbox, where quick add puts them. Each can narrow to a priority, and
 the search box finds to-dos as well as notes, as `due:..friday NOT #home`. Under each note, its
 backlinks list the to-dos that link to it.
 

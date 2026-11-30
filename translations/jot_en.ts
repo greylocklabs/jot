@@ -4169,6 +4169,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not to be done, most recently cancelled first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Inbox</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4950,6 +4958,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Nothing done yet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing cancelled.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

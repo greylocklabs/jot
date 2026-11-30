@@ -109,6 +109,8 @@ std::optional<ToDoView> toDoView(const QString &name)
         return ToDoView::All;
     if (name == u"done")
         return ToDoView::Done;
+    if (name == u"cancelled")
+        return ToDoView::Cancelled;
     if (name == u"inbox")
         return ToDoView::Inbox;
     return std::nullopt;
@@ -126,7 +128,7 @@ QDateTime createdOf(const NoteInfo &note)
 ToDo toDoOf(const NoteTask &task, const QString &title, const QDateTime &created)
 {
     const bool cancelled = task.cancelled || task.parts.cancelled;
-    // A cancelled one is listed with the done ones by the day it was cancelled.
+    // A cancelled one is finished too, on the day it was cancelled, and listed on its own.
     return {task.path,
             task.line,
             task.parts.title,
@@ -176,11 +178,12 @@ QList<ToDo> gatherToDos(const VaultIndex &index, bool done)
 QList<ToDo> pickToDos(const QList<ToDo> &all, ToDoView view, const QDate &today, const QString &tag,
                       std::optional<int> priority, const QString &inbox)
 {
-    const bool done = view == ToDoView::Done;
+    const bool done = view == ToDoView::Done || view == ToDoView::Cancelled;
     QList<ToDo> shown;
     for (const ToDo &each : all) {
         const QDate due = each.dueDate();
-        const bool wanted = view == ToDoView::All || done ||
+        const bool wanted = view == ToDoView::All || (view == ToDoView::Done && !each.cancelled) ||
+                            (view == ToDoView::Cancelled && each.cancelled) ||
                             (view == ToDoView::Today && due.isValid() && due <= today) ||
                             (view == ToDoView::Upcoming && due.isValid() && due > today) ||
                             (view == ToDoView::Anytime && !due.isValid()) ||
@@ -210,7 +213,8 @@ QList<ToDo> pickToDos(const QList<ToDo> &all, ToDoView view, const QDate &today,
 QList<ToDo> toDos(const VaultIndex &index, ToDoView view, const QDate &today, const QString &tag,
                   std::optional<int> priority)
 {
-    return pickToDos(gatherToDos(index, view == ToDoView::Done), view, today, tag, priority,
+    const bool finished = view == ToDoView::Done || view == ToDoView::Cancelled;
+    return pickToDos(gatherToDos(index, finished), view, today, tag, priority,
                      inboxPath(index.vault()));
 }
 
@@ -287,7 +291,7 @@ QList<ToDo> searchToDosIn(const VaultIndex &index, const SearchQuery &query, ToD
 {
     QList<ToDo> list =
         pickToDos(searchToDos(index, query, today), view, today, tag, priority, inbox);
-    if (view != ToDoView::Done)
+    if (view != ToDoView::Done && view != ToDoView::Cancelled)
         sortToDos(list, toDoSort(query.sort).value_or(ToDoSort::Due), false);
     return list;
 }
