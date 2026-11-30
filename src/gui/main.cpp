@@ -1,4 +1,5 @@
 #include "DesktopTextScale.h"
+#include "MediaLog.h"
 #include "QuickCapture.h"
 #include "ReleaseInfo.h"
 #include "SettingsForeign.h"
@@ -136,8 +137,12 @@ int main(int argc, char *argv[])
     jot::SettingsForeign::s_instance = &settings;
     // Debug lines on request, from the developer settings.
     greylock::logfile::setDebug(settings.verboseLogging());
-    QObject::connect(&settings, &jot::Settings::developerChanged, &settings,
-                     [&settings] { greylock::logfile::setDebug(settings.verboseLogging()); });
+    QObject::connect(&settings, &jot::Settings::developerChanged, &settings, [&settings] {
+        greylock::logfile::setDebug(settings.verboseLogging());
+        jot::quietMediaLog(settings.verboseLogging());
+    });
+    // FFmpeg's own chatter, before any note with media opens.
+    jot::quietMediaLog(settings.verboseLogging());
     jot::QuickCapture capture;
     jot::QuickCapture::s_instance = &capture;
     jot::VaultController vault(settings);
