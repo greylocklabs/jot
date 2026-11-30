@@ -9,7 +9,11 @@ import QtQuick.Controls
 Column {
     id: root
 
-    visible: Vault.backlinks.toDos + Vault.backlinks.linked + Vault.backlinks.unlinked > 0
+    /// Put away, as while one section of the note is focused on.
+    property bool putAway: false
+
+    visible: !putAway && Vault.backlinks.toDos + Vault.backlinks.linked + Vault.backlinks.unlinked
+             > 0
     spacing: Theme.space2
 
     // Folds the list under it, open to begin with. One with nothing under it does not fold.
