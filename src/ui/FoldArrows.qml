@@ -5,7 +5,9 @@ import QtQuick.Controls
 
 /// An arrow left of each heading of a TextEdit that has something under it, which folds that
 /// away or shows it again. It shows while the pointer is on the heading's line, and always on a
-/// folded one, which also marks that text is hidden after it.
+/// folded one, which also marks that text is hidden after it. Where the margin has no room for
+/// it, as when the window is just wide enough for the lists beside the note, it shows at the
+/// start of the heading instead, rather than under whatever is beside the note.
 Repeater {
     id: root
 
@@ -15,6 +17,10 @@ Repeater {
     required property var folds
     /// How far left of the text the arrow sits, clear of anything else in the margin.
     property real inset: Theme.space2
+    /// The least it may sit left of the text, as when line numbers are there.
+    property real clearance: 2
+    /// How far the view's visible margin reaches left of the text.
+    property real room: inset + Theme.smallGlyphSize + Theme.space3
 
     /// The heading named `key` should be folded, or shown again.
     signal toggled(string key, bool fold)
@@ -49,8 +55,11 @@ Repeater {
         AbstractButton {
             id: arrow
 
+            /// The margin has room for it, if not quite as far out as it would like.
+            readonly property bool outside: root.room - width >= root.clearance
+
             objectName: "foldArrow"
-            x: -width - root.inset
+            x: outside ? -width - Math.min(root.inset, root.room - width) : 0
             y: (line.start.height - height) / 2
             width: Theme.smallGlyphSize + Theme.space3
             height: Theme.smallGlyphSize + Theme.space3
@@ -72,7 +81,12 @@ Repeater {
                 implicitWidth: Theme.smallGlyphSize
                 implicitHeight: Theme.smallGlyphSize
             }
-            background: null
+            // Inside the text, it hides the heading's first letters it is over, so it reads.
+            background: Rectangle {
+                visible: !arrow.outside
+                radius: Theme.radiusSm
+                color: Theme.bg
+            }
         }
 
         // Marks that something is folded away under the heading; a click shows it again.

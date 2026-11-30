@@ -1334,6 +1334,7 @@ Rectangle {
                 FoldArrows {
                     view: reader
                     folds: reading.folds
+                    room: page.x + page.leftPadding
                     onToggled: (key, fold) => root.setFold(key, fold)
                 }
                 // A sound embedded on a line of its own plays there, as in the editor.
@@ -2154,6 +2155,9 @@ Rectangle {
                     folds: !root.dataFile && !Settings.sourceMode ? styler.folds : []
                     inset: gutter.visible ? gutter.width + Theme.space4 + Theme.space2 :
                                             Theme.space2
+
+                    clearance: gutter.visible ? gutter.width + Theme.space4 + 2 : 2
+                    room: page.x + page.leftPadding
 
                     onToggled: (key, fold) => root.setFold(key, fold)
                 }

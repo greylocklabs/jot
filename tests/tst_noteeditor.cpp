@@ -91,6 +91,7 @@ private Q_SLOTS:
     void readingFindsSelectsAndCopies();
     void readingTakesViKeys();
     void foldsHeadingsAway();
+    void keepsFoldArrowsInView();
     void foldingKeepsItsLineInPlace();
     void foldingAllKeepsItsLineInPlace();
     void readsArrowKeepsItsLineInPlace();
@@ -1710,6 +1711,39 @@ void TestNoteEditor::readFindsAListItemBelowEmbeds()
     }());
     QVERIFY2(document->findBlock(position).text().contains(u"Put together a reel"_s),
              qPrintable(document->findBlock(position).text()));
+}
+
+void TestNoteEditor::keepsFoldArrowsInView()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    body->setProperty("text", u"# One\nunder one\n# Two\nunder two\n"_s);
+    auto *editor = qobject_cast<QQuickItem *>(m_editor.get());
+    const auto arrow = [body] {
+        QQuickItem *found = nullptr;
+        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+            if (!found && item->objectName() == u"foldArrow"_s)
+                found = item;
+            for (QQuickItem *child : item->childItems())
+                look(child);
+        };
+        look(body);
+        return found;
+    };
+    QTRY_VERIFY(arrow());
+    // Wide, it sits out in the margin, left of the text.
+    editor->setWidth(1600);
+    QTRY_VERIFY(arrow()->x() < 0);
+    // Just wide enough for the note, it still shows whole, inside the editor's edge.
+    editor->setWidth(560);
+    QTRY_VERIFY2(arrow()->mapToItem(editor, QPointF()).x() >= 0,
+                 qPrintable(QString::number(arrow()->mapToItem(editor, QPointF()).x())));
+    QVERIFY(arrow()->x() < 0);
+    // With line numbers taking that margin, it shows at the start of the heading instead.
+    m_settings->setLineNumbers(true);
+    QTRY_COMPARE(arrow()->x(), 0.0);
+    m_settings->setLineNumbers(false);
+    editor->setWidth(900);
 }
 
 void TestNoteEditor::foldsHeadingsAway()
