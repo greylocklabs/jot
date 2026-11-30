@@ -31,6 +31,7 @@ Return carries a list on, and Return on an empty item ends it.
 [A heading in it](Another%20note.md#a-heading)
 [From the top of the vault](/Notebook/Another%20note.md)
 ![](Note.assets/picture.png)
+![A smaller picture|300](Note.assets/picture.png)
 ![](Note.assets/recording.ogg)
 ![](Note.assets/clip.mp4)
 [A website](https://example.org)
@@ -38,7 +39,9 @@ Return carries a list on, and Return on an empty item ends it.
 
 Links are plain Markdown, so other editors follow them too. A link to a note that does not exist
 yet makes it when followed. An embed shows a picture, or plays a sound or a video, in place.
-Typing `](` after a link's words, or pressing Ctrl+K, offers the notes to link to.
+Typing `](` after a link's words, or pressing Ctrl+K, offers the notes to link to. A size after
+`|` in a picture's alt text, as `|300`, `|300x200` or `|50%`, sets how large it shows, and
+dragging its corner writes one.
 
 ## Tags
 
