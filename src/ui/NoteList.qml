@@ -105,6 +105,19 @@ Rectangle {
         renamingPath = path
     }
 
+    // A note opened from anywhere else, as a link or the switcher, is shown in the list too.
+    Connections {
+        target: Vault
+        function onCurrentChanged() {
+            Vault.revealCurrent()
+            Qt.callLater(() => {
+                const row = Vault.notes.rowOf(Vault.current)
+                if (row >= 0)
+                    list.positionViewAtIndex(row, ListView.Contain)
+            })
+        }
+    }
+
     /// Puts the cursor in the search box.
     function focusSearch() {
         search.forceActiveFocus()

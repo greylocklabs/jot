@@ -40,6 +40,8 @@ public:
 
     /// Folds a notebook shut, or opens it.
     Q_INVOKABLE void toggle(const QString &path);
+    /// Lists again which notebooks show, after those folded change.
+    void rebuild();
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
     [[nodiscard]] QVariant data(const QModelIndex &index, int role) const override;
@@ -54,7 +56,6 @@ private:
         bool hasChildren = false;
         int count = 0;
     };
-    void rebuild();
 
     Settings &m_settings;
     /// Every notebook, parents first, whether shown or not.

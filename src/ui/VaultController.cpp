@@ -2185,6 +2185,29 @@ void VaultController::setShownTag(const QString &tag)
     }
 }
 
+void VaultController::revealCurrent()
+{
+    if (m_current.isEmpty() || m_showingTasks || m_showingTrash)
+        return;
+    const QString folder = m_current.contains(u'/') ? m_current.section(u'/', 0, -2) : QString();
+    // Each notebook above it unfolds, so its row shows.
+    QStringList collapsed = m_settings.collapsedNotebooks();
+    const qsizetype before = collapsed.size();
+    collapsed.removeIf([&folder](const QString &folded) {
+        return folder == folded || folder.startsWith(folded + u'/');
+    });
+    if (collapsed.size() != before) {
+        m_settings.setCollapsedNotebooks(collapsed);
+        m_notebooks.rebuild();
+    }
+    if (m_notes.rowOf(m_current) >= 0)
+        return;
+    dropTag();
+    m_notes.setFavorites(false);
+    m_notes.setQuery({});
+    m_notes.setNotebook(folder);
+}
+
 void VaultController::dropTag()
 {
     if (m_shownTag.isEmpty())
