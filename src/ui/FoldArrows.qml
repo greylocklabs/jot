@@ -18,7 +18,7 @@ Repeater {
     /// How far left of the text the arrow sits, clear of anything else in the margin.
     property real inset: Theme.space2
     /// The least it may sit left of the text, as when line numbers are there.
-    property real clearance: 2
+    property real clearance: Theme.space1
     /// How far the view's visible margin reaches left of the text.
     property real room: inset + Theme.smallGlyphSize + Theme.space3
 
