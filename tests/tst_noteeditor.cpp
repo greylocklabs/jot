@@ -103,6 +103,7 @@ private Q_SLOTS:
     void readingFindsSelectsAndCopies();
     void readingTakesViKeys();
     void foldsHeadingsAway();
+    void aNoteWithNothingToFoldHasNoArrows();
     void keepsFoldArrowsInView();
     void foldingKeepsItsLineInPlace();
     void foldingAllKeepsItsLineInPlace();
@@ -2350,13 +2351,33 @@ void TestNoteEditor::keepsFoldArrowsInView()
     QTRY_VERIFY2(arrow()->mapToItem(editor, QPointF()).x() >= 0,
                  qPrintable(QString::number(arrow()->mapToItem(editor, QPointF()).x())));
     QVERIFY(arrow()->x() < 0);
-    // With line numbers taking that margin, it shows at the start of the heading instead.
+    // With line numbers, it takes its line's number's place, wide or narrow.
     m_settings->setLineNumbers(true);
-    QTRY_COMPARE(arrow()->x(), 0.0);
-    // Unseen there, it takes no clicks, which belong to the heading's words.
+    QQuickItem *gutter = find(u"gutter"_s);
+    QTRY_VERIFY(gutter->isVisible());
+    QTRY_COMPARE(arrow()->x(), gutter->x() + gutter->width() - arrow()->width());
+    editor->setWidth(1600);
+    QTRY_COMPARE(arrow()->x(), gutter->x() + gutter->width() - arrow()->width());
+    // Unseen there, it takes no clicks.
     QVERIFY(arrow()->opacity() == 0 && !arrow()->isEnabled());
     m_settings->setLineNumbers(false);
     editor->setWidth(900);
+}
+
+void TestNoteEditor::aNoteWithNothingToFoldHasNoArrows()
+{
+    // Opened after one with headings, a note with nothing to fold keeps none of its arrows.
+    m_vault->setCurrent(u"Ashfall/Crossings.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    const auto lines = [body] {
+        int count = 0;
+        for (QQuickItem *child : body->childItems())
+            count += child->objectName() == u"foldLine"_s ? 1 : 0;
+        return count;
+    };
+    QTRY_VERIFY(lines() > 0);
+    m_vault->setCurrent(u"Inbox/Groceries.md"_s);
+    QTRY_COMPARE(lines(), 0);
 }
 
 void TestNoteEditor::foldsHeadingsAway()

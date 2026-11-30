@@ -5,9 +5,10 @@ import QtQuick.Controls
 
 /// An arrow left of each heading of a TextEdit that has something under it, which folds that
 /// away or shows it again. It shows while the pointer is on the heading's line, and always on a
-/// folded one, which also marks that text is hidden after it. Where the margin has no room for
-/// it, as when the window is just wide enough for the lists beside the note, it shows at the
-/// start of the heading instead, rather than under whatever is beside the note.
+/// folded one, which also marks that text is hidden after it. With line numbers, it takes the
+/// line's number's place. Otherwise, where the margin has no room for it, as when the window is
+/// just wide enough for the lists beside the note, it shows at the start of the heading instead,
+/// rather than under whatever is beside the note.
 Repeater {
     id: root
 
@@ -21,6 +22,8 @@ Repeater {
     property real clearance: Theme.space1
     /// How far the view's visible margin reaches left of the text.
     property real room: inset + Theme.smallGlyphSize + Theme.space3
+    /// The line numbers beside the text, in the view's coordinates, when they show.
+    property Item gutter: null
 
     /// The heading named `key` should be folded, or shown again.
     signal toggled(string key, bool fold)
@@ -57,17 +60,22 @@ Repeater {
         AbstractButton {
             id: arrow
 
+            /// Over the line's number, in its place.
+            readonly property bool numbered: root.gutter !== null && root.gutter.visible
             /// The margin has room for it, if not quite as far out as it would like.
-            readonly property bool outside: root.room - width >= root.clearance
+            readonly property bool outside: numbered || root.room - width >= root.clearance
 
             objectName: "foldArrow"
-            x: outside ? -width - Math.min(root.inset, root.room - width) : 0
+            x: numbered ? root.gutter.x + root.gutter.width - width : outside ? -width - Math.min(
+                                                                                    root.inset,
+                                                                                    root.room
+                                                                                    - width) : 0
             y: (line.start.height - height) / 2
             width: Theme.smallGlyphSize + Theme.space3
             height: Theme.smallGlyphSize + Theme.space3
             opacity: lineHover.hovered || hovered || line.fold.folded ? 1 : 0
-            // Unseen inside the text, it takes no clicks, which belong to the heading's words.
-            enabled: outside || opacity > 0
+            // Unseen inside the text or over a line number, it takes no clicks.
+            enabled: (outside && !numbered) || opacity > 0
             focusPolicy: Qt.NoFocus
             Accessible.name: line.fold.folded ? qsTr("Show what is under %1").arg(line.fold.key) :
                                                 qsTr("Fold away what is under %1").arg(
@@ -96,9 +104,9 @@ Repeater {
                 implicitWidth: Theme.smallGlyphSize
                 implicitHeight: Theme.smallGlyphSize
             }
-            // Inside the text, it hides the heading's first letters it is over, so it reads.
+            // Inside the text, or over a line number, it hides what it is over, so it reads.
             background: Rectangle {
-                visible: !arrow.outside
+                visible: !arrow.outside || arrow.numbered
                 radius: Theme.radiusSm
                 color: Theme.bg
             }
