@@ -89,7 +89,8 @@ Rectangle {
         Item {
             id: viewsRow
 
-            readonly property var views: ["today", "upcoming", "anytime", "all", "done", "inbox"]
+            readonly property var views: ["today", "upcoming", "anytime", "all", "done", "cancelled",
+                "inbox"]
             readonly property var options: [
                 {
                     "label": qsTr("Today"),
@@ -115,6 +116,11 @@ Rectangle {
                     "label": qsTr("Done"),
                     "short": qsTr("Done"),
                     "tip": qsTr("Ticked off, most recently first")
+                },
+                {
+                    "label": qsTr("Cancelled"),
+                    "short": qsTr("Cancelled"),
+                    "tip": qsTr("Not to be done, most recently cancelled first")
                 },
                 {
                     "label": qsTr("Inbox"),
@@ -355,9 +361,12 @@ Rectangle {
                     Accessible.name: qsTr("Done")
                     Accessible.role: Accessible.CheckBox
                     Accessible.checked: item.done
-                    // Unticked in Done, it is open again.
+                    // Unticked in Done, it is open again, and so is a cancelled one.
                     onClicked: {
-                        Vault.setTaskDone(item.path, item.line, !item.done)
+                        if (item.cancelled)
+                            Vault.setTaskCancelled(item.path, item.line)
+                        else
+                            Vault.setTaskDone(item.path, item.line, !item.done)
                     }
 
                     background: Rectangle {

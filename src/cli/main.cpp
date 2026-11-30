@@ -68,8 +68,9 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"rename"_s,
      u"Rename a note or a notebook, with every link to it: jot rename Mara \"Mara Vey\""_s},
     {u"open"_s, u"Open a note in the app"_s},
-    {u"todos"_s, u"What is left to do: today, upcoming, anytime, all, done or inbox, a #tag, "
-                 u"p1 to p4, or those a search finds: jot todos today #calls due:..friday"_s},
+    {u"todos"_s,
+     u"What is left to do: today, upcoming, anytime, all, done, cancelled or inbox, a #tag, "
+     u"p1 to p4, or those a search finds: jot todos today #calls due:..friday"_s},
     {u"tasks"_s, u"The same as todos"_s},
     {u"add"_s, u"Add a to-do to the inbox: jot add \"call Soren tomorrow 3pm @minutes\""_s},
     {u"todo"_s, u"Tick, untick, cancel, retitle or remove a to-do, by path:line or its words: "
@@ -349,7 +350,9 @@ int main(int argc, char *argv[])
         u"order"_s);
     addOption(orderOption);
     const QCommandLineOption viewOption(
-        u"view"_s, u"With tasks: today, upcoming, anytime, all (the default), done or inbox."_s,
+        u"view"_s,
+        u"With tasks: today, upcoming, anytime, all (the default), done, cancelled or "
+        u"inbox."_s,
         u"view"_s);
     addOption(viewOption);
     const QCommandLineOption tagOption(

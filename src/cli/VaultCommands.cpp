@@ -732,7 +732,8 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
         list = toDos(m_index, *shown, today, tagName, wanted);
     } else {
         // Done ones only come when asked for, as --view done does.
-        const QString text = *shown == ToDoView::Done ? u"is:done "_s + query : query;
+        const bool finished = *shown == ToDoView::Done || *shown == ToDoView::Cancelled;
+        const QString text = finished ? u"is:done "_s + query : query;
         const std::optional<SearchQuery> parsed = readSearch(text, today);
         if (!parsed)
             return 2;
@@ -791,9 +792,10 @@ int VaultCommands::listTasks(bool json, const QString &view, const QString &tag,
               << (extra.isEmpty() ? QString() : u"  "_s + m_paint.dim(extra.join(u"  "_s))) << "\n";
     }
     if (list.isEmpty())
-        m_err << (!query.trimmed().isEmpty() ? tr("Nothing matches.")
-                  : *shown == ToDoView::Done ? tr("Nothing done yet.")
-                                             : tr("Nothing left to do."))
+        m_err << (!query.trimmed().isEmpty()      ? tr("Nothing matches.")
+                  : *shown == ToDoView::Done      ? tr("Nothing done yet.")
+                  : *shown == ToDoView::Cancelled ? tr("Nothing cancelled.")
+                                                  : tr("Nothing left to do."))
               << "\n";
     return 0;
 }

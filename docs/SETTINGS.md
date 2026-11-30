@@ -122,9 +122,9 @@ in quotes since a `;` otherwise starts a comment.
 
 ### [tasks]
 
-| Key    | Values                                                                     | Default |
-| ------ | -------------------------------------------------------------------------- | ------- |
-| `view` | To-do view shown: `today`, `upcoming`, `anytime`, `all`, `done` or `inbox` | `today` |
+| Key    | Values                                                                                  | Default |
+| ------ | --------------------------------------------------------------------------------------- | ------- |
+| `view` | To-do view shown: `today`, `upcoming`, `anytime`, `all`, `done`, `cancelled` or `inbox` | `today` |
 
 ### [editor]
 

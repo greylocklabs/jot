@@ -997,7 +997,9 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
         // A search, as jot todos takes one, which the view, tag and priority narrow.
         if (const QString text = args.value(u"query"_s).toString(); !text.trimmed().isEmpty()) {
             const std::optional<SearchQuery> query = readSearch(
-                *view == ToDoView::Done ? u"is:done "_s + text : text, now.date(), error);
+                *view == ToDoView::Done || *view == ToDoView::Cancelled ? u"is:done "_s + text
+                                                                        : text,
+                now.date(), error);
             if (!query)
                 return std::nullopt;
             list = searchToDosIn(*m_index, *query, *view, now.date(), tag, priority,
@@ -1014,7 +1016,8 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
                                      {u"priority"_s, each.priority},
                                      {u"text"_s, each.text},
                                      // A ticked one need not have its day written.
-                                     {u"done"_s, each.checked || *view == ToDoView::Done},
+                                     {u"done"_s, each.checked || *view == ToDoView::Done ||
+                                                     *view == ToDoView::Cancelled},
                                      {u"cancelled"_s, each.cancelled}});
         return found;
     }

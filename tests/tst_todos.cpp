@@ -18,6 +18,7 @@ private Q_SLOTS:
     void cleanup();
     void showsEachView();
     void listsDoneOnesMostRecentFirst();
+    void listsCancelledOnesApart();
     void filtersByTag();
     void filtersByPriority();
     void sortsAsAsked();
@@ -119,6 +120,21 @@ void TestToDos::listsDoneOnesMostRecentFirst()
     QVERIFY(!titles(ToDoView::All).contains(u"Garage"_s));
     QVERIFY(!titles(ToDoView::All).contains(u"Pay rent"_s));
     QCOMPARE(toDoView(u"done"_s), std::optional(ToDoView::Done));
+}
+
+void TestToDos::listsCancelledOnesApart()
+{
+    QString error;
+    QVERIFY(notefile::write(m_vault->absolute(u"Dropped.md"_s),
+                            u"- [-] Paint the shed @cancelled 2026-10-25\n"
+                            "- [ ] Sell the boat @cancelled 2026-10-27\n"_s,
+                            &error));
+    m_index->refresh();
+    // Most recently cancelled first, whether by their box or in words, and not with the done.
+    QCOMPARE(titles(ToDoView::Cancelled), (QStringList{u"Sell the boat"_s, u"Paint the shed"_s}));
+    QVERIFY(!titles(ToDoView::Done).contains(u"Paint the shed"_s));
+    QVERIFY(!titles(ToDoView::All).contains(u"Paint the shed"_s));
+    QCOMPARE(toDoView(u"cancelled"_s), std::optional(ToDoView::Cancelled));
 }
 
 void TestToDos::filtersByTag()
