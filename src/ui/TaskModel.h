@@ -69,6 +69,8 @@ public:
                                        qreal padding, qreal spacing);
     /// What the chip for `count` tags that do not fit says.
     Q_INVOKABLE static QString moreTags(int count);
+    /// How wide a chip saying `text` in `font` is, with `padding` either side.
+    Q_INVOKABLE static qreal chipWidth(const QString &text, const QFont &font, qreal padding);
 
     void reload(const VaultIndex *index);
     /// Takes the note at `path`'s to-dos from `index` again, the others as they were, for a

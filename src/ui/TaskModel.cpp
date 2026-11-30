@@ -156,6 +156,11 @@ int TaskModel::tagsThatFit(const QStringList &tags, qreal room, const QFont &fon
     return fit;
 }
 
+qreal TaskModel::chipWidth(const QString &text, const QFont &font, qreal padding)
+{
+    return QFontMetricsF(font).horizontalAdvance(text) + 2 * padding;
+}
+
 QString TaskModel::moreTags(int count)
 {
     return tr("+ %1 more").arg(count);

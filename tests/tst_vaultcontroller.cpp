@@ -3101,6 +3101,7 @@ void TestVaultController::showsToDoTagsApartFromTheirWords()
     const int some = TaskModel::tagsThatFit(tags, 120, font, 4, 4);
     QVERIFY(some > 0 && some < 3);
     QCOMPARE(TaskModel::moreTags(2), u"+ 2 more"_s);
+    QVERIFY(TaskModel::chipWidth(u"+ 2 more"_s, font, 4) > 8);
 }
 
 void TestVaultController::listsAndReopensDoneToDos()
