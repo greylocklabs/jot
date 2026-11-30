@@ -1637,6 +1637,18 @@ Press %1 to make one.</source>
         <source>Close %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>Close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close others</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Close all to the right</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>NotebookTarget</name>

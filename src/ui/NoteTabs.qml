@@ -116,6 +116,40 @@ Rectangle {
                 acceptedButtons: Qt.MiddleButton
                 onTapped: Vault.closeTab(tab.index)
             }
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: eventPoint => {
+                    tabMenu.index = tab.index
+                    tabMenu.popup(tab, eventPoint.position.x, eventPoint.position.y)
+                }
+            }
+        }
+    }
+
+    // A right click on a tab closes it, the others, or those after it.
+    MenuCard {
+        id: tabMenu
+
+        property int index: -1
+
+        objectName: "tabMenu"
+
+        MenuEntry {
+            objectName: "tabMenuClose"
+            text: qsTr("Close")
+            onTriggered: Vault.closeTab(tabMenu.index)
+        }
+        MenuEntry {
+            objectName: "tabMenuCloseOthers"
+            text: qsTr("Close others")
+            enabled: Vault.tabs.length > 1
+            onTriggered: Vault.closeOtherTabs(tabMenu.index)
+        }
+        MenuEntry {
+            objectName: "tabMenuCloseRight"
+            text: qsTr("Close all to the right")
+            enabled: tabMenu.index + 1 < Vault.tabs.length
+            onTriggered: Vault.closeTabsAfter(tabMenu.index)
         }
     }
 }

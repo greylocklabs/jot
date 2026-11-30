@@ -81,6 +81,7 @@ private Q_SLOTS:
     void savesBeforeSwitchingNotes();
     void savesOnlyWhenAskedWithAutosaveOff();
     void asksBeforeLeavingUnsavedChanges();
+    void closesOtherTabsAndThoseAfter();
     void keepsNotesOpenInTabs();
     void makesNotesFromTemplates();
     void opensTodaysNote();
@@ -1753,6 +1754,24 @@ void TestVaultController::asksBeforeLeavingUnsavedChanges()
     QCOMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
     m_vault->answerLeaving(u"discard"_s);
     QVERIFY(m_vault->current() != u"Recipes/Pancakes.md"_s);
+}
+
+void TestVaultController::closesOtherTabsAndThoseAfter()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    m_vault->setCurrent(u"Welcome.md"_s);
+    for (const QString &path :
+         {u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s, u"Inbox/Groceries.md"_s})
+        m_vault->openInNewTab(path);
+    // Those after the second go; the one shown was among them, so the second shows.
+    m_vault->closeTabsAfter(1);
+    QCOMPARE(m_vault->tabs(), (QStringList{u"Welcome.md"_s, u"Recipes/Pancakes.md"_s}));
+    QCOMPARE(m_vault->current(), u"Recipes/Pancakes.md"_s);
+    m_vault->openInNewTab(u"Inbox/Groceries.md"_s);
+    // All but the first go, and it shows.
+    m_vault->closeOtherTabs(0);
+    QCOMPARE(m_vault->tabs(), QStringList{u"Welcome.md"_s});
+    QCOMPARE(m_vault->current(), u"Welcome.md"_s);
 }
 
 void TestVaultController::keepsNotesOpenInTabs()
