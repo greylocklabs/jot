@@ -211,9 +211,8 @@ public:
     /// Makes a data file of `kind` ("json", "csv", "tsv" or "yaml") in the notebook shown, with
     /// one example record, and shows it. Gives its path.
     Q_INVOKABLE QString newFile(const QString &kind);
-    /// The templates, as `{path, title}`: the notes in the vault's templates notebook.
-    /// The vault's templates, as `{path, title, slash}`: `slash` is the slash command its front
-    /// matter's `slash:` key names it by, or empty.
+    /// The templates, as `{path, title, slash}`: the notes in the vault's templates notebook, and
+    /// the slash command each one's front matter `slash:` key names it by, or empty.
     Q_INVOKABLE QVariantList templates() const;
     /// The template at `path` filled in for the note shown, without its front matter, to put in
     /// the note, as a slash command does.
