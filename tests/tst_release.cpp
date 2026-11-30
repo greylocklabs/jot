@@ -27,6 +27,10 @@ void TestRelease::notesComeFromTheBundledChangelog()
     // Any kind of section; a release of fixes alone has no "New".
     QVERIFY(release.notes().contains(u"### "_s));
     QCOMPARE(release.support(), QUrl(u"https://ko-fi.com/sayonara_lara"_s));
+    // The settings doc as of the version running, or main in a development build.
+    QVERIFY(release.settingsFormat().toString().endsWith(u"/docs/SETTINGS.md"_s));
+    QVERIFY(release.settingsFormat().toString().contains(
+        release.devel() ? u"/blob/main/"_s : u"/blob/v"_s + release.version() + u'/'));
 }
 
 void TestRelease::setsBreakingChangesApart()

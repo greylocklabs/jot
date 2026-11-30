@@ -39,6 +39,8 @@ class ReleaseInfo : public QObject
     Q_PROPERTY(QUrl source READ source CONSTANT)
     /// Every version's notes.
     Q_PROPERTY(QUrl history READ history CONSTANT)
+    /// docs/SETTINGS.md as of this version, or of main in a development build.
+    Q_PROPERTY(QUrl settingsFormat READ settingsFormat CONSTANT)
     /// Where to support Jot's development.
     Q_PROPERTY(QUrl support READ support CONSTANT)
     /// A development build, kept apart from an installed Jot.
@@ -65,6 +67,7 @@ public:
     [[nodiscard]] QUrl support() const;
     [[nodiscard]] bool devel() const;
     [[nodiscard]] QUrl history() const;
+    [[nodiscard]] QUrl settingsFormat() const;
     [[nodiscard]] QString update() const { return m_update; }
     [[nodiscard]] QUrl updatePage() const { return m_updatePage; }
 
