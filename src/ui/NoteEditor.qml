@@ -1720,7 +1720,8 @@ Rectangle {
                         embed: video.embed ?? ""
                     }
                 }
-                // A click on a checkbox, left of its text, ticks it in the note.
+                // A click on a checkbox, left of its text, moves it on in the note: open, done,
+                // cancelled, open again.
                 TapHandler {
                     enabled: Vault.writable
                     onTapped: point => {
@@ -1728,7 +1729,7 @@ Rectangle {
                             return
                         const task = reading.taskAt(reader.positionAt(point.position.x,
                                                                       point.position.y))
-                        Vault.setTaskDone(Vault.current, task.line, !task.done, task.text)
+                        Vault.cycleTask(Vault.current, task.line, task.text)
                     }
                 }
                 // A right click offers what reading allows: copying.
@@ -3158,24 +3159,11 @@ Rectangle {
 
                         if (hit.kind !== "task")
                             return
-                        // A cancelled one's box opens it again.
-                        if (body.getText(hit.position, hit.position + 1) === "-") {
-                            const reopened = Vault.cancelledLineAt(body.text, hit.position)
-                            if (reopened.start !== undefined)
-                                styler.replace(reopened.start, reopened.end, reopened.text)
-                            return
-                        }
-                        // Unticked, it loses the day it was done.
-                        if (body.getText(hit.position, hit.position + 1) !== " ") {
-                            const opened = Vault.openedLineAt(body.text, hit.position)
-                            if (opened.start !== undefined)
-                                styler.replace(opened.start, opened.end, opened.text)
-                            return
-                        }
-                        // Ticked, the whole line is written again, with the next one above it
-                        // when it repeats.
-                        const edit = Vault.tickedLineAt(body.text, hit.position)
-                        styler.replace(edit.start, edit.end, edit.text)
+                        // Open to done, done to cancelled, cancelled to open again; the whole line
+                        // is written again, with the next one above it when it repeats.
+                        const edit = Vault.cycledLineAt(body.text, hit.position)
+                        if (edit.start !== undefined)
+                            styler.replace(edit.start, edit.end, edit.text)
                     }
                 }
                 HoverHandler {

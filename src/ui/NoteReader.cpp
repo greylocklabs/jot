@@ -88,16 +88,27 @@ int quoteLevel(const QTextBlock &block)
     return block.blockFormat().intProperty(QTextFormat::BlockQuoteLevel);
 }
 
+/// A cancelled to-do's box, which Qt leaves as words at the start of its list item.
+constexpr QStringView kCancelledBox = u"[-] ";
+
+bool isCancelledTask(const QTextBlock &block)
+{
+    return block.textList() &&
+           block.blockFormat().marker() == QTextBlockFormat::MarkerType::NoMarker &&
+           block.text().startsWith(kCancelledBox);
+}
+
 bool isTask(const QTextBlock &block)
 {
     const auto marker = block.blockFormat().marker();
-    return block.textList() && (marker == QTextBlockFormat::MarkerType::Checked ||
-                                marker == QTextBlockFormat::MarkerType::Unchecked);
+    return isCancelledTask(block) ||
+           (block.textList() && (marker == QTextBlockFormat::MarkerType::Checked ||
+                                 marker == QTextBlockFormat::MarkerType::Unchecked));
 }
 
 /// A task's box as the app draws its own checkboxes, `side` pixels square, with `gap` clear
-/// pixels to its right.
-QImage checkBox(bool done, int side, int gap, const ThemeController &theme)
+/// pixels to its right: ticked when `done`, or crossed by a dash when `cancelled`.
+QImage checkBox(bool done, bool cancelled, int side, int gap, const ThemeController &theme)
 {
     const qreal scale = std::max(2.0, qGuiApp->devicePixelRatio());
     QImage image(QSizeF((side + gap) * scale, side * scale).toSize(),
@@ -124,6 +135,11 @@ QImage checkBox(bool done, int side, int gap, const ThemeController &theme)
                                 half * std::sin(qDegreesToRadians(angle)));
             paint.drawLine(center - along, center + along);
         }
+    }
+    if (cancelled) {
+        paint.setPen(QPen(theme.textMuted(), stroke, Qt::SolidLine, Qt::RoundCap));
+        const qreal inset = side * 0.28;
+        paint.drawLine(QPointF(inset, side / 2.0), QPointF(side - inset, side / 2.0));
     }
     image.setDevicePixelRatio(scale);
     return image;
@@ -306,12 +322,11 @@ void NoteReader::render()
     listBlocks.resize(listBlocks.size() - m_footnoteBlocks.size());
 
     m_tasks.clear();
-    // A cancelled one is drawn as struck words, with no box to tick.
     for (const NoteScan::Task &task : scanNote(parts.body, firstLine).tasks) {
-        if (!task.cancelled && std::ranges::none_of(cutLines, [&](const auto &lines) {
+        if (std::ranges::none_of(cutLines, [&](const auto &lines) {
                 return task.line >= lines.first && task.line < lines.second;
             }))
-            m_tasks.append({task.line, task.text});
+            m_tasks.append({task.line, task.text, task.cancelled});
     }
     m_taskBlocks.clear();
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
@@ -763,12 +778,20 @@ void NoteReader::drawTasks()
     // own box instead, hanging left of the text where the marker was.
     const int side = m_pixelSize + 2;
     const int gap = theme.space3();
-    for (const int number : std::as_const(m_taskBlocks)) {
-        const QTextBlock block = doc->findBlockByNumber(number);
+    for (qsizetype i = 0; i < m_taskBlocks.size(); ++i) {
+        const QTextBlock block = doc->findBlockByNumber(m_taskBlocks.at(i));
         QTextList *list = block.textList();
         if (!list)
             continue;
-        const bool done = block.blockFormat().marker() == QTextBlockFormat::MarkerType::Checked;
+        const bool cancelled = m_tasks.at(i).cancelled;
+        const bool done =
+            cancelled || block.blockFormat().marker() == QTextBlockFormat::MarkerType::Checked;
+        if (cancelled && block.text().startsWith(kCancelledBox)) {
+            QTextCursor box(block);
+            box.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor,
+                             int(kCancelledBox.size()));
+            box.removeSelectedText();
+        }
         const int indent = list->format().indent();
         list->remove(block);
         QTextCursor line(block);
@@ -783,9 +806,11 @@ void NoteReader::drawTasks()
             finished.setFontStrikeOut(true);
             line.mergeCharFormat(finished);
         }
-        const QString name = done ? u"jot-task:done"_s : u"jot-task:open"_s;
+        const QString name = cancelled ? u"jot-task:cancelled"_s
+                             : done    ? u"jot-task:done"_s
+                                       : u"jot-task:open"_s;
         doc->addResource(QTextDocument::ImageResource, QUrl(name),
-                         checkBox(done, side, gap, theme));
+                         checkBox(done && !cancelled, cancelled, side, gap, theme));
         QTextImageFormat box;
         box.setName(name);
         box.setWidth(side + gap);
@@ -995,6 +1020,7 @@ QVariantMap NoteReader::taskAt(int position) const
         return {};
     return {{u"line"_s, m_tasks.at(index).line},
             {u"done"_s, block.blockFormat().marker() == QTextBlockFormat::MarkerType::Checked},
+            {u"cancelled"_s, m_tasks.at(index).cancelled},
             {u"text"_s, m_tasks.at(index).text},
             {u"textStart"_s, block.position() + 1}};
 }
