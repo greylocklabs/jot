@@ -233,6 +233,7 @@ void TestTaskLine::cancels()
     QCOMPARE(openedTaskLine(u"  1. [-] Fair @cancelled 2026-11-30"_s),
              std::optional(u"  1. [ ] Fair"_s));
     QCOMPARE(openedTaskLine(u"Just words"_s), std::nullopt);
+    QCOMPARE(openedTaskLine(u"- [x] Foo  "_s), std::optional(u"- [ ] Foo  "_s));
     QCOMPARE(cancelledTaskLine(u"- [ ] Fair @due 2026-11-30"_s, today),
              u"- [-] Fair @due 2026-11-30 @cancelled 2026-11-29"_s);
     QCOMPARE(cancelledTaskLine(u"  - [x] Rope @done 2026-11-28\r"_s, today),
