@@ -1,11 +1,13 @@
 #include "TaskModel.h"
 
+#include "jot/NoteScan.h"
 #include "jot/QuickAdd.h"
 #include "jot/SearchQuery.h"
 
 #include "jot/TaskLine.h"
 
 #include <QDateTime>
+#include <QFontMetricsF>
 #include <QLocale>
 #include <algorithm>
 
@@ -134,6 +136,31 @@ void TaskModel::relist()
     Q_EMIT countChanged();
 }
 
+int TaskModel::tagsThatFit(const QStringList &tags, qreal room, const QFont &font, qreal padding,
+                           qreal spacing)
+{
+    const QFontMetricsF metrics(font);
+    const auto width = [&](const QString &text) {
+        return metrics.horizontalAdvance(text) + 2 * padding;
+    };
+    int fit = 0;
+    for (qsizetype i = 0; i < tags.size(); ++i) {
+        const qsizetype left = tags.size() - i - 1;
+        const qreal reserve = left > 0 ? spacing + width(moreTags(int(left))) : 0;
+        const qreal need = width(tags.at(i)) + (i > 0 ? spacing : 0);
+        if (need + reserve > room)
+            break;
+        room -= need;
+        ++fit;
+    }
+    return fit;
+}
+
+QString TaskModel::moreTags(int count)
+{
+    return tr("+ %1 more").arg(count);
+}
+
 int TaskModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : int(m_rows.size());
@@ -151,7 +178,12 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
     const bool done = searching ? row.checked : m_view == u"done" || m_view == u"cancelled";
     switch (role) {
     case PathRole: return row.path;
-    case TitleRole: return readableWords(row.title);
+    case TitleRole: {
+        // Tags show as chips of their own; one made only of tags keeps them as its words.
+        const QString words = withoutTags(row.title);
+        return readableWords(words.isEmpty() ? row.title : words);
+    }
+    case TagsRole: return row.tags;
     case NoteRole: return row.note;
     case LineRole: return row.line;
     case DueRole: {
@@ -205,11 +237,11 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
 
 QHash<int, QByteArray> TaskModel::roleNames() const
 {
-    return {{PathRole, "path"},           {TitleRole, "title"},       {NoteRole, "note"},
-            {LineRole, "line"},           {DueRole, "due"},           {OverdueRole, "overdue"},
-            {RepeatsRole, "repeats"},     {GroupRole, "group"},       {DoneRole, "done"},
-            {CancelledRole, "cancelled"}, {PriorityRole, "priority"}, {WordingRole, "wording"},
-            {WordsRole, "words"}};
+    return {{PathRole, "path"},           {TitleRole, "title"}, {NoteRole, "note"},
+            {LineRole, "line"},           {DueRole, "due"},     {OverdueRole, "overdue"},
+            {RepeatsRole, "repeats"},     {GroupRole, "group"}, {DoneRole, "done"},
+            {CancelledRole, "cancelled"}, {TagsRole, "tags"},   {PriorityRole, "priority"},
+            {WordingRole, "wording"},     {WordsRole, "words"}};
 }
 
 } // namespace jot

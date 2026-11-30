@@ -4264,6 +4264,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Show #%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Go to the note</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6272,6 +6276,10 @@ Press %1 to make one.</source>
 </context>
 <context>
     <name>jot::TaskModel</name>
+    <message>
+        <source>+ %1 more</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message>
         <source>No day written</source>
         <translation type="unfinished"></translation>

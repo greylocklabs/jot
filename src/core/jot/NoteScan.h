@@ -178,6 +178,9 @@ struct TickEdit
 /// as completedTaskLine() says: the next one above it when it repeats.
 [[nodiscard]] TickEdit tickedLineAt(QStringView note, qsizetype position, const QDate &today);
 
+/// `words` with their inline `#tags` taken out, the spaces around them closed up.
+[[nodiscard]] QString withoutTags(const QString &words);
+
 /// The edit a click on the checkbox on the line holding `position` in `note` makes, on `today`:
 /// open to done, as tickedLineAt() says, done to cancelled, and cancelled to open again.
 /// Nothing when that line is no checkbox.

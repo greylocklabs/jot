@@ -846,6 +846,14 @@ std::optional<QString> setTaskDone(const QString &note, int line, bool done, con
     return changed.replace(edit.start, edit.end - edit.start, edit.text);
 }
 
+QString withoutTags(const QString &words)
+{
+    QString out = words;
+    out.replace(tagPattern(), QString());
+    static const QRegularExpression spaces(uR"(\s{2,})"_s);
+    return out.replace(spaces, u" "_s).trimmed();
+}
+
 std::optional<TickEdit> cycledLineAt(QStringView note, qsizetype position, const QDate &today)
 {
     position = std::clamp<qsizetype>(position, 0, note.size());
