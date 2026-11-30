@@ -45,6 +45,16 @@ enum class LineStyle { Bullet, Numbered, Task, Quote, Heading1, Heading2, Headin
 /// Makes the lines from `from` to `to` a callout, `> [!NOTE]` above them and each quoted, with the
 /// cursor after them. An empty line becomes an empty callout to write in.
 [[nodiscard]] Edit callout(const QString &text, qsizetype from, qsizetype to);
+/// Moves the block at the cursor a place up or down, past the one beside it: a list item with
+/// the lines under it, past another at its depth; a heading with its section, past another at its
+/// level; a table's row, among its rows; or a paragraph. With a selection, its lines move past the
+/// line beside them. The selection moves with it. Nothing when there is nowhere to go.
+[[nodiscard]] std::optional<Edit> moveBlock(const QString &text, qsizetype from, qsizetype to,
+                                            bool up);
+
+/// Raises or lowers the heading on the line at `position` a level, `#` fewer or more, from 1 to
+/// 6. Nothing when the line is no heading or is at that end.
+[[nodiscard]] std::optional<Edit> shiftHeading(const QString &text, qsizetype position, bool raise);
 
 /// What Return does on a list item or quote: starts the next item, with the next number or
 /// an unticked box, or ends the list when the item is empty. Nothing when the cursor is not

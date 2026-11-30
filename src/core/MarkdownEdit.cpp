@@ -616,6 +616,242 @@ Edit callout(const QString &text, qsizetype from, qsizetype to)
     return difference(text, changed, cursor, cursor);
 }
 
+namespace {
+
+/// A note's lines for moving blocks: where each starts, its text, and what it is.
+struct Lines
+{
+    QList<qsizetype> starts;
+    QStringList text;
+    /// Inside a code fence, its fence lines included.
+    QList<bool> fenced;
+    /// The first line of the body, after any front matter.
+    qsizetype body = 0;
+
+    explicit Lines(const QString &note)
+    {
+        qsizetype at = 0;
+        for (const QString &line : note.split(u'\n')) {
+            starts.append(at);
+            text.append(line);
+            at += line.size() + 1;
+        }
+        bool open = false;
+        for (const QString &line : std::as_const(text)) {
+            const QString trimmed = line.trimmed();
+            const bool fence = trimmed.startsWith(u"```") || trimmed.startsWith(u"~~~");
+            fenced.append(open || fence);
+            if (fence)
+                open = !open;
+        }
+        const qsizetype bodyStart = splitFrontMatter(note).body.data() - note.data();
+        while (body < starts.size() && starts.at(body) < bodyStart)
+            ++body;
+    }
+
+    [[nodiscard]] qsizetype size() const { return text.size(); }
+    [[nodiscard]] qsizetype lineAt(qsizetype position) const
+    {
+        return std::ranges::upper_bound(starts, position) - starts.begin() - 1;
+    }
+    [[nodiscard]] bool blank(qsizetype line) const
+    {
+        return !fenced.at(line) && text.at(line).trimmed().isEmpty();
+    }
+    [[nodiscard]] int heading(qsizetype line) const
+    {
+        static const QRegularExpression pattern(uR"(^(#{1,6})(\s|$))"_s);
+        const QRegularExpressionMatch m =
+            fenced.at(line) ? QRegularExpressionMatch() : pattern.match(text.at(line));
+        return m.hasMatch() ? int(m.capturedLength(1)) : 0;
+    }
+    [[nodiscard]] int itemDepth(qsizetype line) const
+    {
+        static const QRegularExpression item(uR"(^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+)"_s);
+        const QRegularExpressionMatch m =
+            fenced.at(line) ? QRegularExpressionMatch() : item.match(text.at(line));
+        return m.hasMatch() ? indentWidth(m.captured(1)) : -1;
+    }
+    [[nodiscard]] bool row(qsizetype line) const
+    {
+        return !fenced.at(line) && text.at(line).trimmed().startsWith(u'|');
+    }
+    static int indentWidth(QStringView text)
+    {
+        int width = 0;
+        for (const QChar c : text) {
+            if (c == u' ')
+                ++width;
+            else if (c == u'\t')
+                width += 4;
+            else
+                break;
+        }
+        return width;
+    }
+};
+
+using Span = std::pair<qsizetype, qsizetype>;
+
+/// A list item's lines: it and those under it, deeper or blank, without blanks at the end.
+Span itemSpan(const Lines &lines, qsizetype first)
+{
+    const int depth = lines.itemDepth(first);
+    qsizetype last = first;
+    for (qsizetype i = first + 1; i < lines.size(); ++i) {
+        if (lines.blank(i))
+            continue;
+        if (Lines::indentWidth(lines.text.at(i)) <= depth)
+            break;
+        last = i;
+    }
+    return {first, last};
+}
+
+/// A heading's section: it and the lines up to the next heading at its level or above, without
+/// blanks at the end.
+Span sectionSpan(const Lines &lines, qsizetype first)
+{
+    const int level = lines.heading(first);
+    qsizetype end = first + 1;
+    while (end < lines.size() && !(lines.heading(end) > 0 && lines.heading(end) <= level))
+        ++end;
+    qsizetype last = end - 1;
+    while (last > first && lines.blank(last))
+        --last;
+    return {first, last};
+}
+
+/// A paragraph's lines, or a code block's, around `line`: the run of lines with no blank one.
+Span runSpan(const Lines &lines, qsizetype line)
+{
+    qsizetype first = line;
+    while (first > lines.body && !lines.blank(first - 1))
+        --first;
+    qsizetype last = line;
+    while (last + 1 < lines.size() && !lines.blank(last + 1))
+        ++last;
+    return {first, last};
+}
+
+} // namespace
+
+std::optional<Edit> moveBlock(const QString &text, qsizetype from, qsizetype to, bool up)
+{
+    from = std::clamp<qsizetype>(from, 0, text.size());
+    to = std::clamp<qsizetype>(to, 0, text.size());
+    if (from > to)
+        std::swap(from, to);
+    const Lines lines(text);
+    const qsizetype here = lines.lineAt(from);
+    if (here < lines.body)
+        return std::nullopt;
+    Span block;
+    std::optional<Span> other;
+    if (from != to) {
+        // The selected lines, past the line beside them.
+        const qsizetype last = lines.lineAt(to > from && to == lineStartOf(text, to) ? to - 1 : to);
+        block = {here, last};
+        const qsizetype beside = up ? here - 1 : last + 1;
+        if (beside >= lines.body && beside < lines.size())
+            other = Span{beside, beside};
+    } else if (lines.row(here)) {
+        // A table's rows move among its rows, below its header and the line under that.
+        qsizetype top = here;
+        while (top > lines.body && lines.row(top - 1))
+            --top;
+        block = {here, here};
+        const qsizetype beside = up ? here - 1 : here + 1;
+        if (here >= top + 2 && beside >= top + 2 && beside < lines.size() && lines.row(beside))
+            other = Span{beside, beside};
+    } else if (lines.itemDepth(here) >= 0) {
+        const int depth = lines.itemDepth(here);
+        block = itemSpan(lines, here);
+        if (up) {
+            // The item at its depth above, past any lines deeper than it, as its own items.
+            for (qsizetype i = here - 1; i >= lines.body; --i) {
+                if (lines.blank(i) ||
+                    (lines.itemDepth(i) < 0 && Lines::indentWidth(lines.text.at(i)) > depth))
+                    continue;
+                const int above = lines.itemDepth(i);
+                if (above > depth)
+                    continue;
+                if (above == depth)
+                    other = Span{i, itemSpan(lines, i).second};
+                break;
+            }
+        } else {
+            qsizetype next = block.second + 1;
+            while (next < lines.size() && lines.blank(next))
+                ++next;
+            if (next < lines.size() && lines.itemDepth(next) == depth)
+                other = itemSpan(lines, next);
+        }
+    } else if (const int level = lines.heading(here); level > 0) {
+        block = sectionSpan(lines, here);
+        if (up) {
+            for (qsizetype i = here - 1; i >= lines.body; --i) {
+                const int above = lines.heading(i);
+                if (above == 0 || above > level)
+                    continue;
+                if (above == level)
+                    other = sectionSpan(lines, i);
+                break;
+            }
+        } else {
+            qsizetype next = block.second + 1;
+            while (next < lines.size() && lines.heading(next) == 0)
+                ++next;
+            if (next < lines.size() && lines.heading(next) == level)
+                other = sectionSpan(lines, next);
+        }
+    } else if (!lines.blank(here)) {
+        block = runSpan(lines, here);
+        qsizetype next = up ? block.first - 1 : block.second + 1;
+        while (next >= lines.body && next < lines.size() && lines.blank(next))
+            next += up ? -1 : 1;
+        if (next >= lines.body && next < lines.size())
+            other = runSpan(lines, next);
+    }
+    if (!other)
+        return std::nullopt;
+
+    // The two swap places, whatever lies between them staying between.
+    const Span above = up ? *other : block;
+    const Span below = up ? block : *other;
+    const auto joined = [&](const Span &span) {
+        return lines.text.mid(span.first, span.second - span.first + 1).join(u'\n');
+    };
+    const QString between =
+        lines.text.mid(above.second + 1, below.first - above.second - 1).join(u'\n');
+    QString swapped = joined(below) + u'\n';
+    if (below.first > above.second + 1)
+        swapped += between + u'\n';
+    swapped += joined(above);
+    const qsizetype start = lines.starts.at(above.first);
+    const qsizetype end = lines.starts.at(below.second) + lines.text.at(below.second).size();
+    // The block's new start, and the selection kept where it was in it.
+    const qsizetype moved = up ? start : start + swapped.size() - joined(block).size();
+    const qsizetype shift = moved - lines.starts.at(block.first);
+    Edit edit{start, end, swapped, from + shift, to + shift};
+    return edit;
+}
+
+std::optional<Edit> shiftHeading(const QString &text, qsizetype position, bool raise)
+{
+    const Lines lines(text);
+    const qsizetype line = lines.lineAt(std::clamp<qsizetype>(position, 0, text.size()));
+    const int level = line >= lines.body ? lines.heading(line) : 0;
+    if (level == 0 || (raise && level == 1) || (!raise && level == 6))
+        return std::nullopt;
+    const qsizetype start = lines.starts.at(line);
+    const qsizetype shift = raise ? -1 : 1;
+    Edit edit = raise ? Edit{start, start + 1, {}, 0, 0} : Edit{start, start, u"#"_s, 0, 0};
+    edit.selectionStart = std::max(start + level + shift, position + shift);
+    edit.selectionEnd = edit.selectionStart;
+    return edit;
+}
+
 std::optional<Edit> continueList(const QString &text, qsizetype from, qsizetype to)
 {
     from = std::clamp<qsizetype>(from, 0, text.size());
