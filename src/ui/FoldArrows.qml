@@ -24,6 +24,8 @@ Repeater {
 
     /// The heading named `key` should be folded, or shown again.
     signal toggled(string key, bool fold)
+    /// The heading or item named `key` should be shown alone, as Ctrl+click on its arrow asks.
+    signal focusRequested(string key)
 
     model: folds.length
 
@@ -74,6 +76,10 @@ Repeater {
 
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                acceptedModifiers: Qt.ControlModifier
+                onTapped: root.focusRequested(line.fold.key)
             }
 
             contentItem: Glyph {

@@ -91,6 +91,7 @@ private Q_SLOTS:
     void movesBlocksWithAltArrows();
     void pastesWebPagesAsMarkdown();
     void movesASectionToAnotherNote();
+    void focusesOnASection();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1352,6 +1353,52 @@ void TestNoteEditor::movesASectionToAnotherNote()
                  .trimmed()
                  .endsWith(u"later on"_s),
              true);
+}
+
+void TestNoteEditor::focusesOnASection()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    body->forceActiveFocus();
+    const QString text =
+        u"# A\na text\n\n## A1\nunder A1\n\n- item\n  - beneath\n\n# B\nabout B\n"_s;
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", int(text.indexOf(u"under A1")));
+    const auto shown = [body](const QString &words) {
+        QTextDocument *doc =
+            body->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+        return doc->find(words).block().isVisible();
+    };
+    QVariant done;
+    QTRY_VERIFY(!styler->property("folds").toList().isEmpty());
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "toggleFocus", Q_RETURN_ARG(QVariant, done)));
+    QVERIFY(done.toBool());
+    // Only the section shows, under a bar naming the headings it sits under.
+    const QVariantMap focus = styler->property("focus").toMap();
+    QCOMPARE(focus.value(u"start"_s).toInt(), int(text.indexOf(u"## A1")));
+    QCOMPARE(focus.value(u"trail"_s).toStringList(), (QStringList{u"A"_s, u"A1"_s}));
+    QVERIFY(shown(u"under A1"_s));
+    QVERIFY(shown(u"beneath"_s));
+    QVERIFY(!shown(u"a text"_s));
+    QVERIFY(!shown(u"about B"_s));
+    QQuickItem *bar = find(u"focusBar"_s);
+    QTRY_VERIFY(bar->isVisible());
+
+    // Clicking the bar shows the whole note again.
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
+                      bar->mapToScene({bar->width() / 2, bar->height() / 2}).toPoint());
+    QTRY_VERIFY(shown(u"about B"_s));
+    QCOMPARE(styler->property("focused").toString(), QString());
+
+    // A list item can be focused on too, and going outside it ends the focus.
+    body->setProperty("cursorPosition", int(text.indexOf(u"item")));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "toggleFocus", Q_RETURN_ARG(QVariant, done)));
+    QTRY_VERIFY(!shown(u"under A1"_s));
+    QCOMPARE(styler->property("focus").toMap().value(u"trail"_s).toStringList(),
+             (QStringList{u"A"_s, u"A1"_s, u"item"_s}));
+    body->setProperty("cursorPosition", 0);
+    QTRY_VERIFY(shown(u"under A1"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()
