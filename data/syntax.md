@@ -163,4 +163,5 @@ Comments show in the margin when the window has room for them.
 
 - `:fox` and the start of an emoji's name offers emoji to put in.
 - `${toc}` on a line of its own lists the note's headings there.
-- `[^1]` marks a footnote, written below as `[^1]: The note.`
+- `[^1]` marks a footnote, written below as `[^1]: The note.`, and `^[The note.]` holds one in
+  place. Its mark shows the note on hover and goes to it on click, and `[^` offers the labels.

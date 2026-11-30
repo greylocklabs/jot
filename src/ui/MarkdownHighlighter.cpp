@@ -5,6 +5,7 @@
 
 #include "jot/Callout.h"
 #include "jot/Diagram.h"
+#include "jot/Footnote.h"
 #include "jot/FrontMatter.h"
 #include "jot/ImageSize.h"
 #include "jot/TaskLine.h"
@@ -153,6 +154,8 @@ const QSet<QString> &MarkdownHighlighter::definedLabels()
             continue;
         if (const QRegularExpressionMatch m = definitionPattern().match(text); m.hasMatch())
             labels.insert(labelKey(m.captured(1)));
+        else if (const std::optional<FootnoteDefinition> note = readFootnoteDefinition(text))
+            labels.insert(u'^' + footnoteKey(note->label));
     }
     if (labels != m_labels) {
         m_labels = labels;
@@ -1247,6 +1250,47 @@ void MarkdownHighlighter::inlineStyles(const QString &text, int from)
             taken.append({start, end});
     }
 
+    // A footnote's definition shows its label quietly; a mark shows its label raised and small,
+    // or as written in the danger color when nothing defines it; an inline note's text is quiet.
+    if (const std::optional<FootnoteDefinition> note =
+            from == 0 ? readFootnoteDefinition(text) : std::nullopt) {
+        QTextCharFormat quiet;
+        quiet.setForeground(m_look.faint);
+        merge(0, int(note->textStart), quiet);
+        taken.append({0, int(note->textStart)});
+    }
+    for (const FootnoteRef &ref : footnoteRefs(text)) {
+        const int start = int(ref.start);
+        const int end = int(ref.end);
+        if (start < from || overlaps(taken, start, end))
+            continue;
+        taken.append({start, end});
+        if (ref.isInline()) {
+            QTextCharFormat quiet;
+            quiet.setForeground(m_look.muted);
+            merge(start + 2, end - start - 3, quiet);
+            QTextCharFormat brackets;
+            brackets.setForeground(m_look.faint);
+            merge(start, 2, brackets);
+            merge(end - 1, 1, brackets);
+        } else if (definedLabels().contains(u'^' + footnoteKey(ref.label))) {
+            // A small chip, as the editor draws no raised text from a highlighter.
+            QTextCharFormat chip;
+            chip.setForeground(m_look.accent);
+            chip.setBackground(m_look.codeBackground);
+            chip.setProperty(QTextFormat::FontPixelSize, std::max(1, m_look.pixelSize * 3 / 4));
+            merge(start + 2, end - start - 3, chip);
+            mark(start, 2);
+            mark(end - 1, 1);
+        } else {
+            QTextCharFormat missing;
+            missing.setForeground(m_look.danger);
+            missing.setUnderlineStyle(QTextCharFormat::WaveUnderline);
+            missing.setUnderlineColor(m_look.danger);
+            merge(start, end - start, missing);
+        }
+    }
+
     QTextCharFormat link;
     link.setForeground(m_look.accent);
     link.setFontUnderline(true);
@@ -1389,6 +1433,22 @@ MarkdownHighlighter::Hit MarkdownHighlighter::hitAt(int position) const
     for (const QRegularExpressionMatch &m : urlPattern().globalMatch(text)) {
         if (contains(m))
             return {Hit::Url, m.captured(1), -1};
+    }
+    for (const FootnoteRef &ref : footnoteRefs(text)) {
+        if (at < ref.start || at >= ref.end)
+            continue;
+        if (ref.isInline())
+            return {Hit::Footnote, ref.text, -1};
+        // Its text and where it starts, from the first definition of its label.
+        const QString key = footnoteKey(ref.label);
+        for (QTextBlock line = document()->begin(); line.isValid(); line = line.next()) {
+            if (kindOf(line.userState()) != Normal)
+                continue;
+            if (const std::optional<FootnoteDefinition> note = readFootnoteDefinition(line.text());
+                note && footnoteKey(note->label) == key)
+                return {Hit::Footnote, note->text, line.position() + int(note->textStart)};
+        }
+        return {Hit::Footnote, {}, -1};
     }
     return {};
 }

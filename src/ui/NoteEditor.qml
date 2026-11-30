@@ -587,6 +587,11 @@ Rectangle {
         } else if (link.startsWith("jot-web-video:")) {
             // Where no card could be drawn, as in a table, the video opens in the browser.
             Qt.openUrlExternally(decodeURIComponent(link.slice("jot-web-video:".length)))
+        } else if (link.startsWith("jot-footnote:")) {
+            // A footnote's mark scrolls its note, in the list at the end, into view.
+            const position = reading.footnotePosition(Number(link.slice("jot-footnote:".length)))
+            if (position >= 0)
+                scrollTo(reader.y + reader.positionToRectangle(position).y)
         } else if (link.startsWith("jot-heading:")) {
             // A table of contents entry scrolls its heading to the top.
             goToHeading(Number(link.slice("jot-heading:".length)))
@@ -1609,6 +1614,44 @@ Rectangle {
                     markerPopup.highlighted = 0
                 }
 
+                /// Where the footnote label being typed starts, just after its [^, or -1, and the
+                /// one Escape put away.
+                property int footnoteStart: -1
+                property int dismissedFootnote: -1
+
+                /// Offers the note's footnote labels after a [^.
+                function findFootnote() {
+                    const query = typing && selectionStart === selectionEnd && linkStart < 0
+                          && emojiStart < 0 && markerStart < 0 ? styler.footnoteAt(cursorPosition) :
+                                                                 ({})
+                    footnoteStart = query.start === undefined ? -1 : query.start
+                    if (footnoteStart < 0 || footnoteStart === dismissedFootnote) {
+                        if (footnoteStart < 0)
+                            dismissedFootnote = -1
+                        footnotePopup.items = []
+                        return
+                    }
+                    footnotePopup.items = styler.footnoteSuggestions(query.text).map(each => ({
+                        "text": each.label,
+                        "detail": each.text,
+                        "label": each.label
+                    }))
+                    footnotePopup.highlighted = 0
+                }
+
+                /// Writes the label chosen and closes the mark, over a ] already there.
+                function pickFootnote(index) {
+                    const item = footnotePopup.items[index]
+                    if (!item)
+                        return
+                    const start = footnoteStart
+                    const close = getText(cursorPosition, cursorPosition + 1) === "]" ? 1 : 0
+                    footnotePopup.items = []
+                    dismissedFootnote = start
+                    styler.replace(start, cursorPosition + close, item.label + "]")
+                    cursorPosition = start + item.label.length + 1
+                }
+
                 /// Text is being typed: the note has the keys, can change, and in vi mode is in
                 /// insert mode, so suggestions are offered only then.
                 readonly property bool typing: activeFocus && !readOnly && (!Settings.viMode
@@ -1619,6 +1662,7 @@ Rectangle {
                     findLink()
                     findEmoji()
                     findMarker()
+                    findFootnote()
                     findFrontMatter()
                 }
 
@@ -1767,6 +1811,9 @@ Rectangle {
                     if (markerPopup.items.length > 0 && styler.markerAt(cursorPosition).start
                             !== markerStart)
                         markerPopup.items = []
+                    if (footnotePopup.items.length > 0 && styler.footnoteAt(cursorPosition).start
+                            !== footnoteStart)
+                        footnotePopup.items = []
                     if (frontMatterPopup.items.length > 0 && styler.frontMatterAt(
                                 cursorPosition).start !== frontMatterStart)
                         frontMatterPopup.items = []
@@ -1815,6 +1862,16 @@ Rectangle {
                                                                               = body.markerStart
                                                                       markerPopup.items = []
                                                                   })) {
+                        event.accepted = true
+                        return
+                    }
+                    // And for footnote labels after a [^.
+                    if (footnotePopup.visible && body.suggestionKey(event, footnotePopup,
+                                                                    body.pickFootnote, () => {
+                                                                        body.dismissedFootnote
+                                                                                = body.footnoteStart
+                                                                        footnotePopup.items = []
+                                                                    })) {
                         event.accepted = true
                         return
                     }
@@ -2074,6 +2131,12 @@ Rectangle {
                         objectName: "markerPopup"
                         wanted: body.activeFocus
                         onPicked: index => body.pickMarker(index)
+                    }
+                    SuggestionPopup {
+                        id: footnotePopup
+                        objectName: "footnotePopup"
+                        wanted: body.activeFocus
+                        onPicked: index => body.pickFootnote(index)
                     }
                     // The month `created:` picks a day from, at the cursor; it writes the day there.
                     DatePicker {
@@ -2674,9 +2737,22 @@ Rectangle {
                     }
                 }
                 TapHandler {
+                    /// What was under the press, before the cursor came to its line and showed
+                    /// the marks there, which moves what follows.
+                    property var pressedHit: ({})
+
                     acceptedModifiers: Qt.NoModifier
-                    enabled: !body.readOnly
+                    onPressedChanged: if (pressed)
+                                          pressedHit = styler.hitAt(body.positionAt(point.position.x,
+                                                                                    point.position.y))
                     onTapped: point => {
+                        // A footnote's mark goes to its definition.
+                        if (pressedHit.kind === "footnote" && pressedHit.position >= 0) {
+                            body.cursorPosition = pressedHit.position
+                            return
+                        }
+                        if (body.readOnly)
+                            return
                         const hit = styler.hitAt(body.positionAt(point.position.x,
                                                                  point.position.y))
 
@@ -2715,6 +2791,17 @@ Rectangle {
                     onTriggered: {
                         const at = body.positionAt(hover.point.position.x, hover.point.position.y)
                         const hit = styler.hitAt(at)
+                        // A footnote's mark shows its text.
+                        if (hit.kind === "footnote") {
+                            preview.title = qsTr("Footnote")
+                            preview.text = hit.target !== "" ? hit.target : qsTr(
+                                                                   "Nothing defines this footnote yet.")
+                            preview.x = Math.min(hover.point.position.x, body.width - preview.width)
+                            preview.y = body.positionToRectangle(at).y + body.positionToRectangle(
+                                        at).height + Theme.space2
+                            preview.open()
+                            return
+                        }
                         if (hit.kind !== "link") {
                             preview.close()
                             return

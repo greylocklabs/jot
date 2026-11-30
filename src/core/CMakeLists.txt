@@ -102,6 +102,8 @@ add_library(jotcore STATIC
     ImageSize.cpp
     jot/Callout.h
     Callout.cpp
+    jot/Footnote.h
+    Footnote.cpp
     jot/QuickAdd.h
     QuickAdd.cpp
     jot/Rename.h

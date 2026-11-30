@@ -96,6 +96,8 @@ public:
     /// Where the note's line `line`, from 1, is drawn, or the nearest line before it that is;
     /// for going from writing to reading on the same line.
     Q_INVOKABLE int positionOfLine(int line) const;
+    /// Where footnote `number`, from 1, is drawn in the list at the end, or -1.
+    Q_INVOKABLE int footnotePosition(int number) const;
     /// The note's line, from 1, drawn at `position`, or the nearest before it; for going from
     /// reading back to writing on the same line.
     Q_INVOKABLE int lineAtPosition(int position) const;
@@ -161,6 +163,8 @@ private:
     QList<Run> m_codeBlocks;
     QList<Run> m_quoteBlocks;
     QList<Run> m_calloutBlocks;
+    /// Each footnote's entry in the list at the end, in number order.
+    QList<QTextBlock> m_footnoteBlocks;
     /// The body as drawn, folded sections left out, and for each of its headings as
     /// headingsOf() finds them in the whole body, whether it was left out with one.
     QString m_shown;
