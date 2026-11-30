@@ -75,13 +75,23 @@ Rectangle {
         }
     }
 
+    /// Opens the menu of what can be done to the chosen notes, at `x`, `y` in `item`, offering
+    /// only what applies to them.
+    function showBulkMenu(item, x, y) {
+        bulkMenu.notebooks = [""].concat(Vault.notebookPaths())
+        const favorites = chosen.filter(each => Vault.isFavorite(each)).length
+        bulkMenu.anyFavorite = favorites > 0
+        bulkMenu.allFavorite = favorites === chosen.length
+        bulkMenu.removable = Vault.removableTags(chosen)
+        bulkMenu.popup(item, x, y)
+    }
+
     /// Opens the menu of what can be done with the note at `path`, at `x`, `y` in `item`.
     /// The point is given rather than read from the cursor, which Wayland does not share.
     function showMenu(path, item, x, y) {
         // On one of several chosen, what can be done to them all.
         if (chosen.length > 1 && chosen.includes(path)) {
-            bulkMenu.notebooks = [""].concat(Vault.notebookPaths())
-            bulkMenu.popup(item, x, y)
+            showBulkMenu(item, x, y)
             return
         }
         noteMenu.path = path
@@ -369,10 +379,7 @@ Rectangle {
         wanted: root.chosen.length > 1 && root.visible
         what: qsTr("%n notes chosen", "", root.chosen.length)
         onCleared: root.chosen = []
-        onActionsRequested: button => {
-            bulkMenu.notebooks = [""].concat(Vault.notebookPaths())
-            bulkMenu.popup(button, 0, 0)
-        }
+        onActionsRequested: button => root.showBulkMenu(button, 0, 0)
     }
 
     ListView {
@@ -1008,6 +1015,11 @@ Rectangle {
 
         objectName: "bulkMenu"
         property var notebooks: []
+        /// Whether any, or all, of the chosen notes are favorites, as it opened.
+        property bool anyFavorite: false
+        property bool allFavorite: false
+        /// The front matter tags the chosen notes have, which Remove a tag can take away.
+        property var removable: []
 
         MenuEntry {
             enabled: false
@@ -1033,13 +1045,15 @@ Rectangle {
             }
         }
         MenuEntry {
+            objectName: "bulkAddFavorites"
             text: qsTr("Add to favorites")
-            enabled: Vault.writable
+            enabled: Vault.writable && !bulkMenu.allFavorite
             onTriggered: Vault.setFavoriteAll(root.chosen, true)
         }
         MenuEntry {
+            objectName: "bulkRemoveFavorites"
             text: qsTr("Remove from favorites")
-            enabled: Vault.writable
+            enabled: Vault.writable && bulkMenu.anyFavorite
             onTriggered: Vault.setFavoriteAll(root.chosen, false)
         }
         MenuCard {
@@ -1068,10 +1082,10 @@ Rectangle {
             id: removeTagMenu
 
             title: qsTr("Remove a tag")
-            enabled: Vault.writable && Vault.tags.length > 0
+            enabled: Vault.writable && bulkMenu.removable.length > 0
 
             Instantiator {
-                model: Vault.tags
+                model: bulkMenu.removable
 
                 MenuEntry {
                     required property string modelData

@@ -378,6 +378,9 @@ public:
     /// Adds `tag` to the front matter `tags:` of the notes at `paths`, or takes it away, as one
     /// step to undo; notebooks are skipped. Gives how many changed.
     Q_INVOKABLE int tagAll(const QStringList &paths, const QString &tag, bool add);
+    /// The tags any of the notes at `paths` has in its front matter, which tagAll() can take
+    /// away, without their `#`, sorted.
+    Q_INVOKABLE QStringList removableTags(const QStringList &paths) const;
     /// Follows a link written in the note shown: opens a note, makes the note a link to a
     /// `.md` file names when there is none yet, or opens anything else with the desktop.
     Q_INVOKABLE bool follow(const QString &target);
