@@ -2216,6 +2216,16 @@ void VaultController::setShownTag(const QString &tag)
     }
 }
 
+QString VaultController::notebookEmojiFor(const QString &path) const
+{
+    for (QString folder = path.section(u'/', 0, -2); !folder.isEmpty() && folder != path;
+         folder = folder.contains(u'/') ? folder.section(u'/', 0, -2) : QString()) {
+        if (const QString own = m_notebookEmoji.value(folder).toString(); !own.isEmpty())
+            return own;
+    }
+    return {};
+}
+
 void VaultController::revealCurrent()
 {
     // A file the list never holds, as a note type's, leaves it as it is.
