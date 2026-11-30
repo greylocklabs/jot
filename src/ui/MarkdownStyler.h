@@ -63,6 +63,9 @@ class MarkdownStyler : public QObject
     /// where its line starts and ends, where what it folds ends, whether it is a list item or a
     /// callout, whether it is a callout folded until opened, and whether it is folded.
     Q_PROPERTY(QVariantList folds READ folds NOTIFY foldsChanged)
+    /// Every callout folded until opened, as its key, those inside another fold among them, which
+    /// unfolding all remembers open.
+    Q_PROPERTY(QStringList closedCallouts READ closedCallouts NOTIFY foldsChanged)
     /// The note's words and characters, front matter left out, as `{words, characters}`.
     Q_PROPERTY(QVariantMap count READ count NOTIFY imagesChanged)
     /// What Tab indents a line with, and Shift+Tab takes off: a tab or spaces.
@@ -136,6 +139,7 @@ public:
     [[nodiscard]] QStringList folded() const { return m_folded; }
     void setFolded(const QStringList &folded);
     [[nodiscard]] QVariantList folds() const { return m_folds; }
+    [[nodiscard]] QStringList closedCallouts() const { return m_closedCallouts; }
     [[nodiscard]] QVariantList callouts() const;
     /// The heading whose folded section `position` is in, by its key, or empty.
     Q_INVOKABLE QString foldAt(int position) const;
@@ -289,6 +293,7 @@ private:
     bool m_foldComments = false;
     QStringList m_folded;
     QVariantList m_folds;
+    QStringList m_closedCallouts;
     /// Each folded section, as `{key, start, end}` positions in the document.
     QList<std::tuple<QString, int, int>> m_foldRanges;
     QString m_indentUnit = QStringLiteral("\t");

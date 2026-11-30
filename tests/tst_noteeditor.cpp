@@ -1159,6 +1159,16 @@ void TestNoteEditor::foldsCallouts()
     QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "foldAll", Q_ARG(QVariant, false)));
     QTRY_VERIFY(!hidden(u"Shown"_s));
     QVERIFY(!hidden(u"Hidden at first"_s));
+
+    // Unfolding all opens one inside a folded heading too.
+    const QString nested = u"# Section\n\n> [!tip]- Inner\n> Deep inside.\n\nEnd\n"_s;
+    body->setProperty("text", nested);
+    body->setProperty("cursorPosition", int(nested.size()));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "setFold", Q_ARG(QVariant, u"Section"_s),
+                                      Q_ARG(QVariant, true)));
+    QTRY_VERIFY(hidden(u"Deep inside"_s));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "foldAll", Q_ARG(QVariant, false)));
+    QTRY_VERIFY(!hidden(u"Deep inside"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()
