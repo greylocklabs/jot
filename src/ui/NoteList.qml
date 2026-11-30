@@ -105,10 +105,19 @@ Rectangle {
         renamingPath = path
     }
 
-    // A note opened from anywhere else, as a link or the switcher, is shown in the list too.
+    // A note opened from anywhere else, as a link or the switcher, is shown in the list too;
+    // an edit, rename or reload of the note shown leaves the list as it is.
+    property bool revealing: false
+
     Connections {
         target: Vault
+        function onOpening() {
+            root.revealing = true
+        }
         function onCurrentChanged() {
+            if (!root.revealing)
+                return
+            root.revealing = false
             Vault.revealCurrent()
             Qt.callLater(() => {
                 const row = Vault.notes.rowOf(Vault.current)
