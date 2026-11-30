@@ -30,14 +30,18 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   asks which, and can write the one picked into the link.
 - Cancelled to-dos: `- [-]` with `@cancelled` and the day marks one that will not be done. It
   leaves the lists without counting as done. "Cancel to-do" in the right-click menu writes
-  both, clicking its box opens it again, and `jot todos` shows it as `[-]`.
+  both, and `jot todos` shows it as `[-]`. Tasks has a Cancelled view of them beside Done, and
+  `jot todos cancelled` lists them too.
+- Clicking a to-do's box in a note moves it on: open to done, done to cancelled, and cancelled
+  to open again.
 - Under a note, its backlinks list the open to-dos elsewhere that link to it, with their due days,
   to tick there.
 - Daily notes: Alt+Page Up and Alt+Page Down go to the day before and after, a link to a day not
   made yet makes it from the Daily template when followed, and Settings, Writing, can open today's
   note when Jot starts.
 - Choose several notes in the note list with Ctrl+click, Shift+click or Ctrl+A (`v` in vi mode),
-  and move, tag, star, hide or trash them at once from the bar over the list; several notebooks
+  and move, tag, star, hide or trash them at once from the popup at the window's foot, which says
+  how many are chosen; several notebooks
   can be chosen in the sidebar the same way. One undo takes it all back. Opening a note in a tab
   moves to Alt+click, or a middle click.
 - Settings, Keyboard, can give any command a key that works from any app on the desktop, through
@@ -65,6 +69,19 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - docs/ has a short page on each part of Jot, and docs/SETTINGS.md lists every key of
   `settings.ini` and `local.ini`, linked from Settings, Developer.
 
+- Attachments no note links to anymore, as a recording whose line was deleted, show as a broom
+  in the title bar. Hovering lists them; clicking offers to move them to Jot's trash, with Undo.
+  `jot check` lists them too.
+- In Tasks, a to-do's tags show as chips beside its note's name, those that do not fit as
+  "+ N more", and its words show as they read, without Markdown's marks.
+- Opening a note from a link, the switcher or a search shows it in the sidebar and the note list.
+- `/callout tip` and a menu beside the format row's flag button insert any kind of callout.
+- Keyboard shortcuts has a search box, and a key another action has can be moved to the one being
+  set.
+- Tabs show their notebook's emoji, close from a right-click menu (Close, Close others, Close
+  all to the right), and change with vi's `gt` and `gT`.
+- The editor's right-click menu has Paste as plain text, and shows the keys beside its entries.
+
 ### Changed
 
 - A note Jot gives front matter, as a new or daily note, starts with a blank line after it.
@@ -73,6 +90,16 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - A heading's fold arrow shows inside the text when the margin has no room for it.
 - Playing a video or sound no longer prints FFmpeg's own output, unless debug logging is on.
 - The website's features and screenshots are up to date.
+- Footnotes in Read mode are smaller and muted, as asides.
+- The command palette shows long command names whole, on two lines if need be.
+- A new notebook's name is kept when a click lands elsewhere, not only on Return.
+- Focusing on a section puts away the pictures, players, properties and backlinks of the rest.
+- With line numbers on, a fold arrow takes its line's number's place.
+
+### Fixed
+
+- Unticking a to-do takes away the day it was said done.
+- A note with nothing to fold no longer keeps the fold arrows of the note opened before it.
 
 ## 0.8.5 - 2026-11-29
 
