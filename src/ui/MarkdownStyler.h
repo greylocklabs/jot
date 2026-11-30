@@ -143,6 +143,9 @@ public:
     [[nodiscard]] QVariantList callouts() const;
     /// The heading whose folded section `position` is in, by its key, or empty.
     Q_INVOKABLE QString foldAt(int position) const;
+    /// The section of the heading nearest at or above `position`, as `{start, end}` from its
+    /// heading's line to the next heading at its level or above. Empty above any heading.
+    Q_INVOKABLE QVariantMap sectionAt(int position) const;
     /// The line of the text, from 1, that `position` is on.
     Q_INVOKABLE int lineAtPosition(int position) const;
     /// Where the text's `line`, from 1, starts, or its end past its last line.

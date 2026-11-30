@@ -8,13 +8,51 @@ import QtQuick.Controls
 Popup {
     id: root
 
+    /// Picking a note to move text to, rather than going to one; the note being edited is not
+    /// among them, and a new note can be named.
+    property bool picking: false
+
+    /// A note was picked to move text to: `path`, or a new one titled `title` when `path` is
+    /// empty.
+    signal picked(string path, string title)
+
+    /// Opens to pick a note to move text to.
+    function pick() {
+        picking = true
+        open()
+    }
+
     function choose(row) {
         const path = Vault.switcher.pathAt(row)
+        if (picking) {
+            if (path === "" || path === Vault.current)
+                return
+            picked(path, "")
+            close()
+            return
+        }
         if (path !== "") {
             Vault.notes.notebook = ""
             Vault.notes.query = ""
             Vault.current = path
         }
+        close()
+    }
+
+    /// Return: the note highlighted, or when picking with no note to pick or with Ctrl, a new one.
+    function accept(modifiers) {
+        if (picking && (results.count === 0 || modifiers & Qt.ControlModifier))
+            chooseNew()
+        else
+            choose(results.currentIndex)
+    }
+
+    /// Picks a new note titled as typed.
+    function chooseNew() {
+        const title = input.text.trim()
+        if (!picking || title === "")
+            return
+        picked("", title)
         close()
     }
 
@@ -24,6 +62,7 @@ Popup {
     padding: Theme.space3
     modal: true
     focus: true
+    onClosed: picking = false
     onOpened: {
         input.text = ""
         Vault.switcher.query = ""
@@ -55,15 +94,16 @@ Popup {
 
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - closeButton.width - parent.spacing
-                placeholderText: qsTr("Go to a note")
+                placeholderText: root.picking ? qsTr("Move to a note, or name a new one") : qsTr(
+                                                    "Go to a note")
                 onTextEdited: {
                     Vault.switcher.query = text
                     results.currentIndex = 0
                 }
                 Keys.onDownPressed: results.incrementCurrentIndex()
                 Keys.onUpPressed: results.decrementCurrentIndex()
-                Keys.onReturnPressed: root.choose(results.currentIndex)
-                Keys.onEnterPressed: root.choose(results.currentIndex)
+                Keys.onReturnPressed: event => root.accept(event.modifiers)
+                Keys.onEnterPressed: event => root.accept(event.modifiers)
             }
             CloseButton {
                 id: closeButton
@@ -95,8 +135,24 @@ Popup {
             }
         }
 
+        SwitcherRow {
+            objectName: "switcherNewNote"
+            visible: root.picking && input.text.trim() !== ""
+            width: parent.width
+            text: qsTr("New note \"%1\"").arg(input.text.trim())
+            detail: results.count === 0 ? qsTr("Return") : qsTr("Ctrl+Return")
+            onClicked: root.chooseNew()
+        }
+        CheckBox {
+            objectName: "switcherLeaveLink"
+            visible: root.picking
+            leftPadding: Theme.space4
+            text: qsTr("Leave a link where the text was")
+            checked: Settings.moveLeavesLink
+            onToggled: Settings.moveLeavesLink = checked
+        }
         Text {
-            visible: results.count === 0
+            visible: results.count === 0 && !root.picking
             leftPadding: Theme.space4
             bottomPadding: Theme.space2
             text: qsTr("No note matches.")

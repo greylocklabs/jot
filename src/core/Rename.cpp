@@ -62,6 +62,20 @@ QString retarget(const QString &raw, const QString &source, const QString &to)
     return Vault::escapeLinkPath(path) + anchor;
 }
 
+QString linksMovedTo(const VaultIndex &index, QStringView text, const QString &from,
+                     const QString &to)
+{
+    return rewriteLinks(text, [&](const QString &raw) {
+        const QString target = index.resolve(raw, from);
+        if (target.isEmpty())
+            return std::optional<QString>();
+        const QString literal = literalPath(raw, folderOf(to));
+        if (literal == target || literal + kNoteSuffix == target)
+            return std::optional<QString>();
+        return std::optional(retarget(raw, to, target));
+    });
+}
+
 std::optional<QList<std::pair<QString, QString>>>
 renameRewrites(const VaultIndex &index, const QString &from, const QString &to,
                const ReadNote &read, QString *error)

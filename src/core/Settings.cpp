@@ -49,6 +49,7 @@ const QString kIndent = u"editor/indent"_s;
 const QString kTextScale = u"appearance/textScale"_s;
 const QString kNoteZoom = u"editor/zoom"_s;
 const QString kLineWidth = u"editor/lineWidth"_s;
+const QString kMoveLeavesLink = u"editor/moveLeavesLink"_s;
 const QString kSidebarWidth = u"layout/sidebarWidth"_s;
 const QString kNoteListWidth = u"layout/noteListWidth"_s;
 const QString kViMode = u"keyboard/viMode"_s;
@@ -144,6 +145,7 @@ Settings::Settings(const QString &path, QObject *parent)
         m_textScale = 100;
     m_noteZoom = std::clamp(get(kNoteZoom, 100).toInt(), kMinNoteZoom, kMaxNoteZoom);
     m_lineWidth = std::max(0, get(kLineWidth, 120).toInt());
+    m_moveLeavesLink = get(kMoveLeavesLink, true).toBool();
     m_viMode = get(kViMode, false).toBool();
     m_developerMode = get(kDeveloperMode, false).toBool();
     m_verboseLogging = get(kVerboseLogging, false).toBool();
@@ -452,6 +454,15 @@ void Settings::setTextScale(int percent)
     m_textScale = percent;
     put(kTextScale, percent);
     Q_EMIT textScaleChanged();
+}
+
+void Settings::setMoveLeavesLink(bool leave)
+{
+    if (m_moveLeavesLink == leave)
+        return;
+    m_moveLeavesLink = leave;
+    put(kMoveLeavesLink, leave);
+    Q_EMIT moveLeavesLinkChanged();
 }
 
 void Settings::setLineWidth(int characters)

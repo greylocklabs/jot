@@ -917,6 +917,27 @@ void MarkdownStyler::applyFolds()
     Q_EMIT foldsChanged();
 }
 
+QVariantMap MarkdownStyler::sectionAt(int position) const
+{
+    if (!m_document || !m_document->textDocument())
+        return {};
+    const QString note = m_document->textDocument()->toPlainText();
+    const QStringView body = splitFrontMatter(note).body;
+    const int offset = int(body.data() - note.data());
+    const QList<Heading> headings = headingsOf(body);
+    qsizetype under = -1;
+    for (qsizetype i = 0; i < headings.size(); ++i) {
+        if (offset + headings.at(i).position > position)
+            break;
+        if (!headings.at(i).nested)
+            under = i;
+    }
+    if (under < 0)
+        return {};
+    const qsizetype end = sectionOf(body, headings, under).second;
+    return {{u"start"_s, offset + int(headings.at(under).position)}, {u"end"_s, offset + int(end)}};
+}
+
 QString MarkdownStyler::foldAt(int position) const
 {
     for (const auto &[key, start, end] : m_foldRanges) {

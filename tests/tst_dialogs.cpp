@@ -42,6 +42,7 @@ private Q_SLOTS:
     void initTestCase();
     void opensCleanly_data();
     void opensCleanly();
+    void picksANoteToMoveTextTo();
     void everyModalHasAClose_data();
     void everyModalHasAClose();
     void settingsTabsFitWithoutScrolling();
@@ -180,6 +181,33 @@ void TestDialogs::everyModalHasAClose_data()
           u"JoplinImport {}"_s, u"TodoistImport {}"_s, u"HistoryDialog {}"_s,
           u"NotebookTarget {}"_s, u"SyntaxGuide {}"_s, u"CommitDialog {}"_s})
         QTest::newRow(qPrintable(dialog)) << dialog;
+}
+
+void TestDialogs::picksANoteToMoveTextTo()
+{
+    QQuickWindow window;
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import Jot.Ui\nQuickSwitcher {}\n", QUrl(u"qrc:/test.qml"_s));
+    std::unique_ptr<QObject> switcher(component.create());
+    QVERIFY2(switcher, qPrintable(component.errorString()));
+    switcher->setProperty("parent", QVariant::fromValue(window.contentItem()));
+    QSignalSpy picked(switcher.get(), SIGNAL(picked(QString, QString)));
+    QMetaObject::invokeMethod(switcher.get(), "pick");
+    QTRY_VERIFY(switcher->property("opened").toBool());
+    QVERIFY(switcher->property("picking").toBool());
+    // Ctrl+Return names a new note with what was typed.
+    for (const QChar c : u"Someday"_s)
+        QTest::keyClick(&window, c.toLatin1());
+    QTest::keyClick(&window, Qt::Key_Return, Qt::ControlModifier);
+    QTRY_COMPARE(picked.count(), 1);
+    QCOMPARE(picked.first().at(0).toString(), QString());
+    QCOMPARE(picked.first().at(1).toString(), u"Someday"_s);
+    QTRY_VERIFY(!switcher->property("opened").toBool());
+    QVERIFY(!switcher->property("picking").toBool());
 }
 
 void TestDialogs::everyModalHasAClose()

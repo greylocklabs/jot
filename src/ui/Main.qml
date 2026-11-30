@@ -794,6 +794,7 @@ ApplicationWindow {
                 id: editor
 
                 router: keys
+                onMoveToNoteRequested: switcher.pick()
                 onLeftNote: {
                     columns.revealList()
                     noteList.focusList()
@@ -818,6 +819,7 @@ ApplicationWindow {
     QuickSwitcher {
         id: switcher
         objectName: "switcher"
+        onPicked: (path, title) => editor.finishMove(path, title, Settings.moveLeavesLink)
     }
 
     QuickAdd {
@@ -1056,6 +1058,7 @@ ApplicationWindow {
             return Vault.isOpen && Vault.writable && !Vault.showingTrash && Vault.noteTypes.length
                     > 0
         case "setType":
+        case "moveToNote":
         case "moveTicked":
         case "removeTicked":
         case "untickAll":
@@ -1170,6 +1173,9 @@ ApplicationWindow {
             break
         case "setType":
             setTypeMenu.popup(editor, Theme.space6, Theme.space6)
+            break
+        case "moveToNote":
+            editor.startMove()
             break
         case "moveTicked":
             Vault.moveTicked()
