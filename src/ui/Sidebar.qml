@@ -259,8 +259,8 @@ Rectangle {
             color: row.selected || row.chosen ? Theme.tint(Theme.accent, 0.18) : row.hovered
                                                 ? Theme.surfaceAlt : "transparent"
 
-            border.width: row.chosen ? 2 : row.activeFocus ? 1 : 0
-            border.color: Theme.accent
+            border.width: row.chosen || row.activeFocus ? 1 : 0
+            border.color: row.chosen ? Theme.tint(Theme.accent, 0.6) : Theme.accent
         }
     }
 
@@ -917,6 +917,18 @@ Rectangle {
         }
         width: 1
         color: Theme.hairline
+    }
+
+    // How many notebooks are chosen, what can be done to them, and a way to let them go.
+    ChoiceToast {
+        objectName: "notebookChoiceToast"
+        wanted: root.chosenNotebooks.length > 1 && root.visible
+        what: qsTr("%n notebooks chosen", "", root.chosenNotebooks.length)
+        onCleared: root.chosenNotebooks = []
+        onActionsRequested: button => {
+            notebooksMenu.notebooks = [""].concat(Vault.notebookPaths())
+            notebooksMenu.popup(button, 0, 0)
+        }
     }
 
     // What can be done to several notebooks chosen together, each as one step to undo.

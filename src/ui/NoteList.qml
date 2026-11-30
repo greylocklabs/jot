@@ -360,37 +360,18 @@ Rectangle {
         }
     }
 
-    // How many notes are chosen to change together, and a way to let them go.
-    Item {
-        id: choiceBar
+    // How many notes are chosen to change together, what can be done to them, and a way to let
+    // them go, at the bottom of the window.
+    ChoiceToast {
+        id: choiceToast
 
-        objectName: "choiceBar"
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: header.bottom
-            topMargin: Theme.space2
-            leftMargin: Theme.space5
-            rightMargin: Theme.space4
-        }
-        visible: root.chosen.length > 1
-        height: visible ? Theme.listRowHeight : 0
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("%n notes chosen", "", root.chosen.length)
-            color: Theme.textMuted
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textSm
-            font.weight: Theme.weightBold
-        }
-        StickerButton {
-            anchors {
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-            }
-            text: qsTr("Let go")
-            onClicked: root.chosen = []
+        objectName: "choiceToast"
+        wanted: root.chosen.length > 1 && root.visible
+        what: qsTr("%n notes chosen", "", root.chosen.length)
+        onCleared: root.chosen = []
+        onActionsRequested: button => {
+            bulkMenu.notebooks = [""].concat(Vault.notebookPaths())
+            bulkMenu.popup(button, 0, 0)
         }
     }
 
@@ -433,7 +414,7 @@ Rectangle {
         anchors {
             left: parent.left
             right: parent.right
-            top: choiceBar.visible ? choiceBar.bottom : header.bottom
+            top: header.bottom
             bottom: parent.bottom
             topMargin: Theme.space3
         }
@@ -574,8 +555,8 @@ Rectangle {
                 radius: Theme.radiusMd
                 color: note.selected || note.chosen ? Theme.tint(Theme.accent, 0.18) : note.hovered
                                                       ? Theme.surfaceAlt : Theme.bg
-                border.width: note.chosen ? 2 : 0
-                border.color: Theme.accent
+                border.width: note.chosen ? 1 : 0
+                border.color: Theme.tint(Theme.accent, 0.6)
             }
 
             contentItem: Column {
