@@ -20,12 +20,16 @@ QVariant TrashModel::data(const QModelIndex &index, int role) const
     const TrashedNote &item = m_items.at(index.row());
     switch (role) {
     case TitleRole: return Vault::titleFromPath(item.path);
-    case FolderRole: return Vault::notebookOf(item.path);
+    // An attachment's is the note it belongs to, as "Places/The Ferry".
+    case FolderRole:
+        return item.attachment ? item.path.left(item.path.indexOf(u".assets/"_s))
+                               : Vault::notebookOf(item.path);
     case DeletedRole:
         return item.deleted.isValid()
                    ? QLocale().toString(item.deleted.toLocalTime(), QLocale::ShortFormat)
                    : QString();
     case LocationRole: return item.location;
+    case AttachmentRole: return item.attachment;
     default: return {};
     }
 }
@@ -35,7 +39,8 @@ QHash<int, QByteArray> TrashModel::roleNames() const
     return {{TitleRole, "title"},
             {FolderRole, "folder"},
             {DeletedRole, "deleted"},
-            {LocationRole, "location"}};
+            {LocationRole, "location"},
+            {AttachmentRole, "attachment"}};
 }
 
 void TrashModel::setItems(QList<TrashedNote> items)

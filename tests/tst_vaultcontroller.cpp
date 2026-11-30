@@ -3111,13 +3111,22 @@ void TestVaultController::showsToDoTagsApartFromTheirWords()
 
 void TestVaultController::cleansUpUnlinkedAttachments()
 {
-    QVERIFY(m_vault->openPath(m_root));
     const QString assets = m_root + u"/Ashfall/Places/The Ferry.assets/"_s;
     QVERIFY(QDir().mkpath(assets));
-    QFile left(assets + u"old-route.pdf"_s);
-    QVERIFY(left.open(QIODevice::WriteOnly));
-    left.write("pdf");
-    left.close();
+    QVERIFY(QDir().mkpath(m_root + u"/Ashfall/Places/Pier.assets"_s));
+    for (const QString &name : {assets + u"old-route.pdf"_s, assets + u"face.png"_s,
+                                m_root + u"/Ashfall/Places/Pier.assets/chart.png"_s}) {
+        QFile file(name);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("data");
+    }
+    // Those a note's front matter names, bare or as a link, are linked too.
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Ashfall/Places/Pier.md"_s,
+                            u"---\nportrait: The Ferry.assets/face.png\n"
+                            u"charts:\n  - \"[[chart.png]]\"\n---\nThe pier.\n"_s,
+                            &error));
+    QVERIFY(m_vault->openPath(m_root));
     m_vault->findUnlinkedAttachments();
     const QVariantList found = m_vault->unlinkedAttachments();
     QCOMPARE(found.size(), 1);
@@ -3133,6 +3142,27 @@ void TestVaultController::cleansUpUnlinkedAttachments()
     QCOMPARE(m_vault->unlinkedAttachments().size(), 1);
     QVERIFY(m_vault->redo());
     QVERIFY(!QFileInfo::exists(assets + u"old-route.pdf"_s));
+
+    // Trash lists it under its note, to bring back once undo is gone.
+    m_vault->setShowingTrash(true);
+    TrashModel *trash = m_vault->trash();
+    QCOMPARE(trash->rowCount(), 1);
+    const QModelIndex row = trash->index(0);
+    QVERIFY(row.data(TrashModel::AttachmentRole).toBool());
+    QCOMPARE(row.data(TrashModel::TitleRole).toString(), u"old-route.pdf"_s);
+    QCOMPARE(row.data(TrashModel::FolderRole).toString(), u"Ashfall/Places/The Ferry"_s);
+    const QString location = row.data(TrashModel::LocationRole).toString();
+    QCOMPARE(m_vault->trashedText(location), QString());
+    QCOMPARE(m_vault->trashedAttachment(location).value(u"picture"_s).toString(), QString());
+    // Its place taken since, it comes back beside it, and Trash stays open.
+    QFile taken(assets + u"old-route.pdf"_s);
+    QVERIFY(taken.open(QIODevice::WriteOnly));
+    taken.close();
+    QCOMPARE(m_vault->restoreTrashed(location),
+             u"Ashfall/Places/The Ferry.assets/old-route 2.pdf"_s);
+    QVERIFY(QFileInfo::exists(assets + u"old-route 2.pdf"_s));
+    QVERIFY(m_vault->showingTrash());
+    QCOMPARE(trash->rowCount(), 0);
     // One a note links to is never offered.
     QVERIFY(m_vault->trashAttachments({u"Ashfall/Places/The Ferry.md"_s}) == 0);
 }

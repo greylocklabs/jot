@@ -11,7 +11,7 @@ namespace jot {
 
 class Vault;
 
-/// A note or data file from a vault, in its trash.
+/// A note or data file from a vault, in its trash, or an attachment that went without its note.
 struct TrashedNote
 {
     /// Where it is now, as an absolute path.
@@ -23,6 +23,8 @@ struct TrashedNote
     QString assets;
     /// What it says, once read for searching; see VaultTrash::readText().
     QString text;
+    /// An attachment trashed on its own, as cleaning up attachments does, rather than a note.
+    bool attachment = false;
 };
 
 /// What the vault's own trash, `.jot/trash`, holds: listing it, bringing notes back, and deleting
@@ -35,8 +37,8 @@ public:
 
     explicit VaultTrash(const Vault &vault);
 
-    /// Every note and data file in the trash, newest first. One in a trashed notebook is listed
-    /// on its own.
+    /// Every note and data file in the trash, newest first, with the attachments that went
+    /// without their note. One in a trashed notebook is listed on its own.
     [[nodiscard]] QList<TrashedNote> list() const;
 
     /// Reads what each of `notes` says into its `text`, once, so searching does not read the

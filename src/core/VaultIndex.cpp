@@ -908,6 +908,21 @@ QStringList VaultIndex::unlinkedAttachments() const
                     QSqlDatabase::database(m_connection));
     while (query.next())
         linked.insert(query.value(0).toString());
+    // A front matter value, such as an image property's, links to what it names too.
+    const QSqlDatabase db = QSqlDatabase::database(m_connection);
+    const Resolver resolver(m_vault, db);
+    // Written bare, or as a link: [[face.png]] or ![](face.png).
+    static const QRegularExpression wrapped(
+        uR"(^!?(?:\[\[([^|\]]+)[^\]]*\]\]|\[[^\]]*\]\(<?([^)>]+)>?\))$)"_s);
+    QSqlQuery properties(u"SELECT path, value FROM properties WHERE value LIKE '%.%'"_s, db);
+    while (properties.next()) {
+        QString value = properties.value(1).toString().trimmed();
+        if (const QRegularExpressionMatch m = wrapped.match(value); m.hasMatch())
+            value = m.captured(1).isEmpty() ? m.captured(2) : m.captured(1);
+        const QString target = resolver.resolve(value, properties.value(0).toString());
+        if (!target.isEmpty())
+            linked.insert(target);
+    }
     const VaultIgnore ignore(m_vault);
     QStringList found;
     QDirIterator folders(m_vault.root(), QDir::Dirs | QDir::NoDotAndDotDot,

@@ -79,13 +79,26 @@ QList<TrashedNote> VaultTrash::list() const
     for (const QFileInfo &stamp : trash.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QDateTime deleted = deletedAt(stamp);
         const QString inside = stamp.filePath();
+        QStringList claimed;
         for (const QString &relative : notesIn(inside)) {
             const QString assets = inside + u'/' + Vault::assetsFolderFor(relative);
+            claimed << assets + u'/';
             found << TrashedNote{inside + u'/' + relative,
                                  relative,
                                  deleted,
                                  QFileInfo(assets).isDir() ? assets : QString(),
                                  {}};
+        }
+        // An attachment whose note stayed, as cleaning up attachments leaves it.
+        QDirIterator files(inside, QDir::Files, QDirIterator::Subdirectories);
+        while (files.hasNext()) {
+            const QString file = files.next();
+            const QString relative = file.mid(inside.size() + 1);
+            if (!relative.contains(u".assets/"_s) || relative.contains(u"/."_s) ||
+                std::ranges::any_of(
+                    claimed, [&file](const QString &assets) { return file.startsWith(assets); }))
+                continue;
+            found << TrashedNote{file, relative, deleted, {}, {}, true};
         }
     }
     std::ranges::stable_sort(
@@ -99,6 +112,8 @@ void VaultTrash::readText(QList<TrashedNote> &notes, const QList<TrashedNote> &k
     for (const TrashedNote &note : known)
         read.insert(note.location, note.text);
     for (TrashedNote &note : notes) {
+        if (note.attachment)
+            continue;
         if (const auto it = read.constFind(note.location); it != read.cend()) {
             note.text = *it;
             continue;
@@ -145,10 +160,18 @@ std::optional<QString> VaultTrash::restore(const TrashedNote &note, QString *err
         return std::nullopt;
     }
     const QString folder = Vault::notebookOf(path);
-    // Where another note has the place now, it comes back beside it.
-    if (QFileInfo::exists(m_vault.absolute(path)) ||
-        QFileInfo::exists(m_vault.absolute(Vault::assetsFolderFor(path))))
+    // Where another note has the place now, it comes back beside it; an attachment with a
+    // number before its extension.
+    if (note.attachment) {
+        const QFileInfo file(path);
+        const QString suffix = file.suffix().isEmpty() ? QString() : u'.' + file.suffix();
+        const QString stem = path.chopped(suffix.size());
+        for (int n = 2; QFileInfo::exists(m_vault.absolute(path)); ++n)
+            path = stem + u' ' + QString::number(n) + suffix;
+    } else if (QFileInfo::exists(m_vault.absolute(path)) ||
+               QFileInfo::exists(m_vault.absolute(Vault::assetsFolderFor(path)))) {
         path = m_vault.freePathLike(path, folder, Vault::titleFromPath(path));
+    }
     if (!QDir().mkpath(m_vault.absolute(folder)) ||
         !QFile::rename(note.location, m_vault.absolute(path))) {
         *error = QObject::tr("could not bring %1 back from the trash").arg(note.path);

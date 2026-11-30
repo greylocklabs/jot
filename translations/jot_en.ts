@@ -4760,6 +4760,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The note&apos;s text</source>
         <translation type="unfinished"></translation>
     </message>

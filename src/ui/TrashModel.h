@@ -31,6 +31,8 @@ public:
         DeletedRole,
         /// Where it is in the trash, which names it to Vault.
         LocationRole,
+        /// An attachment trashed without its note.
+        AttachmentRole,
     };
     Q_ENUM(Role)
 
