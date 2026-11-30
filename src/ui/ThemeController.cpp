@@ -213,6 +213,22 @@ QString ThemeController::noteFontFamily(const QString &choice) const
     return editorFontFamily();
 }
 
+qreal ThemeController::columnWidth(int characters, const QFont &font, bool exact) const
+{
+    if (characters <= 0)
+        return 1e5;
+    const QFontMetricsF metrics(font);
+    if (exact)
+        return std::ceil(characters * metrics.horizontalAdvance(u'0'));
+    // An average character of English prose, from a line of it, with 4% to spare so that lines a
+    // little wider than average still fit.
+    static const QString prose =
+        QStringLiteral("Spent the morning on the schedule for the spring concert, which pushes "
+                       "the run-through into March; ask by Friday.");
+    constexpr qreal spare = 1.04;
+    return std::ceil(characters * metrics.horizontalAdvance(prose) / prose.size() * spare);
+}
+
 qreal ThemeController::widestUnbreakable(const QString &text, const QFont &font) const
 {
     const QFontMetricsF metrics(font);

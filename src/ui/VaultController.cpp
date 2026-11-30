@@ -77,6 +77,8 @@ VaultController::VaultController(Settings &settings, QObject *parent)
         for (const NoteInfo &note : m_index ? m_index->notesIn({}) : QList<NoteInfo>())
             m_syncedPaths.insert(note.path);
         updateSyncPending();
+        // The vault's settings may have come with it, its line width among them.
+        Q_EMIT lineWidthChanged();
     });
     // A burst of changes to the types, as when they sync, reads them once.
     m_typesTimer.setSingleShot(true);

@@ -431,31 +431,15 @@ Rectangle {
     readonly property int noteSize: Math.round((dataFile ? Theme.textBase : Theme.textLg) * Settings.noteZoom
                                                / 100)
 
-    /// How wide the note's text runs, for the line width the vault or the app asks for, in the
-    /// note's own font: exactly so many characters in Source mode, and in Styled and Read so many
-    /// of an average line of prose, with a little to spare. Lines fill the window for none.
+    /// How wide the note's text runs, for the line width the vault or the app asks for: exactly
+    /// so many characters in Source mode, and an ordinary line that long in Styled and Read.
     readonly property real columnWidth: {
-        const characters = Vault.lineWidth
-        if (characters <= 0)
-            return 100000
-        if (Settings.sourceMode && !Settings.readMode)
-            return Math.ceil(characters * monoMetrics.advanceWidth("0"))
-        return Math.ceil(characters * proseMetrics.advanceWidth(proseSample) / proseSample.length
-                         * 1.04)
-    }
-    readonly property string proseSample:
-        "Spent the morning on the schedule for the spring concert, "
-        + "which pushes the run-through into March; ask by Friday."
-
-    FontMetrics {
-        id: proseMetrics
-        font.family: root.noteFamily
-        font.pixelSize: root.noteSize
-    }
-    FontMetrics {
-        id: monoMetrics
-        font.family: root.monoFamily
-        font.pixelSize: root.noteSize
+        const source = Settings.sourceMode && !Settings.readMode
+        return Theme.columnWidth(Vault.lineWidth, Qt.font({
+                                                              "family": source ? monoFamily :
+                                                                                 noteFamily,
+                                                              "pixelSize": noteSize
+                                                          }), source)
     }
 
     readonly property bool tableShown: dataFile && (Settings.readMode || !Settings.sourceMode) &&
