@@ -332,9 +332,10 @@ int VaultCommands::remove(const QString &name, bool json)
     const QString folder = QDir::cleanPath(name.trimmed());
     const bool notebook = !folder.isEmpty() && !folder.startsWith(u'.') &&
                           QFileInfo(m_vault.absolute(folder)).isDir();
-    const QString path = notebook ? folder : find(name);
+    // Exactly, as a near name may not be the one meant.
+    const QString path = notebook ? folder : findExactly(name);
     if (path.isEmpty() || path == u".") {
-        m_err << tr("jot: no note or notebook called %1").arg(name) << "\n";
+        m_err << tr("jot: no note or notebook called exactly %1").arg(name) << "\n";
         return 1;
     }
     QString error;
@@ -427,7 +428,8 @@ int VaultCommands::restoreFromTrash(const QString &which, bool json)
 
 int VaultCommands::history(const QString &name, int version, bool restore, bool json)
 {
-    const QString path = find(name);
+    // Putting a version back writes, so only a note named exactly.
+    const QString path = restore ? findExactly(name) : find(name);
     if (path.isEmpty()) {
         m_err << tr("jot: no note called %1").arg(name) << "\n";
         return 1;
