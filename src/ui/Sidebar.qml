@@ -692,6 +692,25 @@ Rectangle {
                                     finish(true)
                             }
                             Keys.onEscapePressed: finish(false)
+
+                            // A press anywhere else keeps the name, though the click itself
+                            // takes no focus, as on the sidebar's empty space.
+                            Item {
+                                parent: nameField.Window.window
+                                        ? nameField.Window.window.contentItem : nameField
+                                anchors.fill: parent
+                                z: 1000
+
+                                PointHandler {
+                                    onActiveChanged: {
+                                        if (!active)
+                                            return
+                                        const at = nameField.mapFromItem(null, point.scenePosition)
+                                        if (!nameField.contains(at))
+                                            nameField.finish(true)
+                                    }
+                                }
+                            }
                         }
                     }
 
