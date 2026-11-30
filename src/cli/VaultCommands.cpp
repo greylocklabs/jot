@@ -285,6 +285,24 @@ QString VaultCommands::find(const QString &name) const
     return best;
 }
 
+QString VaultCommands::findExactly(const QString &name) const
+{
+    const QString linked = m_index.resolve(name, {});
+    if (Vault::isListed(linked))
+        return linked;
+    QString found;
+    for (const NoteInfo &note : m_index.notesIn({})) {
+        for (const QString &candidate : QStringList{note.title} + note.aliases) {
+            if (candidate.compare(name.trimmed(), Qt::CaseInsensitive) != 0 || found == note.path)
+                continue;
+            if (!found.isEmpty())
+                return {};
+            found = note.path;
+        }
+    }
+    return found;
+}
+
 int VaultCommands::daily(const QString &day, bool json)
 {
     const QDateTime now = QDateTime::currentDateTime();
@@ -320,7 +338,7 @@ int VaultCommands::daily(const QString &day, bool json)
 int VaultCommands::rename(const QString &name, const QString &title, bool json)
 {
     const QString wanted = title.trimmed();
-    if (name.trimmed().isEmpty() || wanted.isEmpty() || wanted.contains(u'/')) {
+    if (name.trimmed().isEmpty() || Vault::fileNameFor(wanted).isEmpty() || wanted.contains(u'/')) {
         m_err << tr("usage: jot rename <note or notebook> <new name>") << "\n";
         return 2;
     }
@@ -328,8 +346,14 @@ int VaultCommands::rename(const QString &name, const QString &title, bool json)
     // A notebook by its path, else a note by its path, title or alias.
     const QString folder = QDir::cleanPath(name.trimmed());
     if (QFileInfo(m_vault.absolute(folder)).isDir() && !folder.startsWith(u'.')) {
+        // A name valid on every disk and sync service, as the app makes it.
+        const QString base = Vault::fileNameFor(wanted);
+        if (base.startsWith(u'.')) {
+            m_err << tr("jot: a notebook's name cannot start with .") << "\n";
+            return 2;
+        }
         const QString parent = folder.contains(u'/') ? folder.section(u'/', 0, -2) : QString();
-        const QString to = parent.isEmpty() ? wanted : parent + u'/' + wanted;
+        const QString to = parent.isEmpty() ? base : parent + u'/' + base;
         const std::optional<QStringList> written =
             moveNotebook(m_vault, m_index, folder, to, &error);
         if (!written) {
@@ -344,22 +368,46 @@ int VaultCommands::rename(const QString &name, const QString &title, bool json)
             m_out << to << "\n";
         return 0;
     }
-    const QString path = find(name);
+    // Exactly, as a rename rewrites links across the vault.
+    const QString path = findExactly(name);
     if (path.isEmpty()) {
-        m_err << tr("jot: no note or notebook called %1").arg(name) << "\n";
+        m_err << tr("jot: no note or notebook called exactly %1").arg(name) << "\n";
+        return 1;
+    }
+    if (Vault::isDataFile(path)) {
+        m_err << tr("jot: %1 is a data file; rename it in the app").arg(path) << "\n";
         return 1;
     }
     const QString notebook = path.contains(u'/') ? path.section(u'/', 0, -2) : QString();
-    const QString to = m_vault.freePathLike(path, notebook, wanted);
-    const std::optional<QStringList> written = renameNote(m_vault, m_index, path, to, &error);
-    if (!written) {
-        m_err << tr("jot: could not rename %1: %2").arg(path, error) << "\n";
+    QString to =
+        (notebook.isEmpty() ? QString() : notebook + u'/') + Vault::fileNameFor(wanted) + u".md"_s;
+    if (to != path && QFileInfo::exists(m_vault.absolute(to)))
+        to = m_vault.freePathLike(path, notebook, wanted);
+    QStringList written;
+    if (to != path) {
+        const std::optional<QStringList> moved = renameNote(m_vault, m_index, path, to, &error);
+        if (!moved) {
+            m_err << tr("jot: could not rename %1: %2").arg(path, error) << "\n";
+            return 1;
+        }
+        written = *moved;
+    }
+    // The title key holds what the file name cannot; when the name can, it goes, as in the app.
+    const std::optional<QString> text = notefile::read(m_vault.absolute(to), &error);
+    const QString titled = text ? withTitleFor(*text, to, wanted) : QString();
+    if (!text || (titled != *text && !notefile::write(m_vault.absolute(to), titled, &error))) {
+        m_err << tr("jot: could not set the title of %1: %2").arg(to, error) << "\n";
         return 1;
+    }
+    if (titled != *text) {
+        m_index.update({to});
+        if (!written.contains(to))
+            written.append(to);
     }
     if (json)
         print(m_out, QJsonObject{{u"from"_s, path},
                                  {u"to"_s, to},
-                                 {u"rewritten"_s, QJsonArray::fromStringList(*written)}});
+                                 {u"rewritten"_s, QJsonArray::fromStringList(written)}});
     else
         m_out << to << "\n";
     return 0;

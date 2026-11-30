@@ -884,9 +884,7 @@ std::optional<QJsonObject> LspServer::rename(const QJsonObject &params, QString 
         if (path == from)
             ownText = text;
     }
-    const bool fits = Vault::titleFromPath(to) == wanted;
-    if (!fits || readFrontMatter(splitFrontMatter(ownText).frontMatter).contains(u"title"_s))
-        ownText = setFrontMatterKey(ownText, u"title"_s, fits ? QVariant() : QVariant(wanted));
+    ownText = withTitleFor(ownText, to, wanted);
     rewrites->removeIf([&from](const auto &each) { return each.first == from; });
     if (ownText != *own)
         rewrites->append({from, ownText});
@@ -1074,15 +1072,28 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
         // A notebook by its path from the vault's top, renamed with every link into it, as the
         // app does; textDocument/rename does notes.
         const QString from = QDir::cleanPath(args.value(u"path"_s).toString());
-        const QString name = args.value(u"name"_s).toString().trimmed();
+        const QString typed = args.value(u"name"_s).toString().trimmed();
         if (from.isEmpty() || from == u"." || from.startsWith(u'.') ||
             !QFileInfo(m_vault->absolute(from)).isDir()) {
             *error = tr("%1 is not a notebook").arg(from);
             return std::nullopt;
         }
-        if (name.isEmpty() || name.contains(u'/')) {
-            *error = tr("A notebook needs a name without /");
+        // A name valid on every disk and sync service, as the app makes it.
+        const QString name = Vault::fileNameFor(typed);
+        if (typed.contains(u'/') || name.isEmpty() || name.startsWith(u'.')) {
+            *error = tr("A notebook needs a name without / that does not start with .");
             return std::nullopt;
+        }
+        // The editor holds what it has not saved; written beneath it, the edits would be lost.
+        QStringList touched = m_index->sourcesLinkingInto(from);
+        for (auto open = m_open.cbegin(); open != m_open.cend(); ++open) {
+            const bool affected =
+                open.key().startsWith(from + u'/') || touched.contains(open.key());
+            if (affected && notefile::read(m_vault->absolute(open.key()), error) != open.value()) {
+                *error = tr("Save %1 first, as renaming the notebook rewrites it")
+                             .arg(Vault::titleFromPath(open.key()));
+                return std::nullopt;
+            }
         }
         const QString parent = from.contains(u'/') ? from.section(u'/', 0, -2) : QString();
         const QString to = parent.isEmpty() ? name : parent + u'/' + name;

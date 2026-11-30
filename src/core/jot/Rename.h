@@ -39,6 +39,10 @@ std::optional<QStringList> moveNotebook(const Vault &vault, VaultIndex &index, c
                                         const QString &to, QString *error,
                                         const BeforeWrite &beforeWrite = {});
 
+/// `text`, a note's, with its title key holding `wanted` when the file name at `path` cannot,
+/// and without one when it can.
+[[nodiscard]] QString withTitleFor(const QString &text, const QString &path, const QString &wanted);
+
 /// The target to write for a link that reached `from` from `source` and should now reach `to`:
 /// a path from the source's folder, or from the vault's root when `raw` started with `/`, with
 /// `.md` only when `raw` had it. Any `#heading` stays.
