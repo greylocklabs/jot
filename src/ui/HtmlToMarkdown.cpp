@@ -160,8 +160,11 @@ QString htmlToMarkdown(const QString &html)
         QRegularExpression::CaseInsensitiveOption);
     if (html.contains(u"qrichtext"_s) || !structure.match(html).hasMatch())
         return {};
+    // Older Qt reads only <s> as struck through.
+    static const QRegularExpression struck(uR"(<(/?)(?:del|strike)\b)"_s,
+                                           QRegularExpression::CaseInsensitiveOption);
     QTextDocument document;
-    document.setHtml(html);
+    document.setHtml(QString(html).replace(struck, u"<\\1s"_s));
 
     QStringList blocks;
     bool inCode = false;
