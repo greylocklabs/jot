@@ -129,6 +129,7 @@ private Q_SLOTS:
     void resolvesAConflictCopy();
     void showsToDoWordsAsTheyRead();
     void showsToDoTagsApartFromTheirWords();
+    void cleansUpUnlinkedAttachments();
     void listsAndReopensDoneToDos();
     void keepsAnUndoStepThatCouldNotBeWritten();
     void addsToDosToTheInbox();
@@ -3106,6 +3107,34 @@ void TestVaultController::showsToDoTagsApartFromTheirWords()
     QVERIFY(some > 0 && some < 3);
     QCOMPARE(TaskModel::moreTags(2), u"+ 2 more"_s);
     QVERIFY(TaskModel::chipWidth(u"+ 2 more"_s, font, 4) > 8);
+}
+
+void TestVaultController::cleansUpUnlinkedAttachments()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    const QString assets = m_root + u"/Ashfall/Places/The Ferry.assets/"_s;
+    QVERIFY(QDir().mkpath(assets));
+    QFile left(assets + u"old-route.pdf"_s);
+    QVERIFY(left.open(QIODevice::WriteOnly));
+    left.write("pdf");
+    left.close();
+    m_vault->findUnlinkedAttachments();
+    const QVariantList found = m_vault->unlinkedAttachments();
+    QCOMPARE(found.size(), 1);
+    QCOMPARE(found.first().toMap().value(u"path"_s).toString(),
+             u"Ashfall/Places/The Ferry.assets/old-route.pdf"_s);
+    QCOMPARE(found.first().toMap().value(u"note"_s).toString(), u"Ashfall/Places/The Ferry.md"_s);
+    // To the trash, and back with undo, as one step.
+    QCOMPARE(m_vault->trashAttachments({u"Ashfall/Places/The Ferry.assets/old-route.pdf"_s}), 1);
+    QVERIFY(!QFileInfo::exists(assets + u"old-route.pdf"_s));
+    QVERIFY(m_vault->unlinkedAttachments().isEmpty());
+    QVERIFY(m_vault->undo());
+    QVERIFY(QFileInfo::exists(assets + u"old-route.pdf"_s));
+    QCOMPARE(m_vault->unlinkedAttachments().size(), 1);
+    QVERIFY(m_vault->redo());
+    QVERIFY(!QFileInfo::exists(assets + u"old-route.pdf"_s));
+    // One a note links to is never offered.
+    QVERIFY(m_vault->trashAttachments({u"Ashfall/Places/The Ferry.md"_s}) == 0);
 }
 
 void TestVaultController::listsAndReopensDoneToDos()

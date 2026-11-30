@@ -54,6 +54,9 @@ VaultController *s_instance = nullptr;
 VaultController::VaultController(Settings &settings, QObject *parent)
     : QObject(parent), m_settings(settings), m_notebooks(settings), m_tagTree(settings)
 {
+    m_attachmentsTimer.setSingleShot(true);
+    m_attachmentsTimer.setInterval(1000);
+    connect(&m_attachmentsTimer, &QTimer::timeout, this, &VaultController::findUnlinkedAttachments);
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(m_saveDelay);
     connect(&m_saveTimer, &QTimer::timeout, this, &VaultController::saveNow);
@@ -2226,6 +2229,60 @@ QString VaultController::notebookEmojiFor(const QString &path) const
     return {};
 }
 
+void VaultController::findUnlinkedAttachments()
+{
+    QVariantList found;
+    if (m_vault && m_index) {
+        for (const QString &path : m_index->unlinkedAttachments()) {
+            // One the note being written names, as a picture pasted and not yet saved, is linked.
+            if (m_currentText.contains(path.section(u'/', -1)) ||
+                m_currentText.contains(
+                    QString::fromUtf8(QUrl::toPercentEncoding(path.section(u'/', -1), "/"))))
+                continue;
+            const QString folder = path.left(path.indexOf(u".assets/"_s));
+            found.append(QVariantMap{{u"path"_s, path},
+                                     {u"note"_s, folder + u".md"_s},
+                                     {u"size"_s, QFileInfo(m_vault->absolute(path)).size()}});
+        }
+    }
+    if (found == m_unlinked)
+        return;
+    m_unlinked = found;
+    Q_EMIT unlinkedAttachmentsChanged();
+}
+
+QString VaultController::sizeText(qint64 bytes)
+{
+    return QLocale().formattedDataSize(bytes, 1, QLocale::DataSizeTraditionalFormat);
+}
+
+int VaultController::trashAttachments(const QStringList &paths)
+{
+    if (!m_vault || !m_vault->writable())
+        return 0;
+    const QString stamp = QDateTime::currentDateTime().toString(u"yyyyMMdd-HHmmss"_s);
+    int moved = 0;
+    beginBatch();
+    for (const QString &path : paths) {
+        if (!path.contains(u".assets/"_s) || !QFileInfo(m_vault->absolute(path)).isFile())
+            continue;
+        const std::optional<QString> went = m_vault->moveToTrash(path, stamp);
+        if (!went) {
+            setProblem(tr("Could not move %1 to the trash.").arg(path.section(u'/', -1)));
+            continue;
+        }
+        Change change;
+        change.kind = Change::Kind::Attachment;
+        change.path = path;
+        change.location = *went;
+        remember(change);
+        ++moved;
+    }
+    endBatch();
+    findUnlinkedAttachments();
+    return moved;
+}
+
 void VaultController::revealCurrent()
 {
     // A file the list never holds, as a note type's, leaves it as it is.
@@ -2669,6 +2726,28 @@ bool VaultController::apply(Change &change, bool back, bool *stale, std::optiona
             *partly = group(std::move(applied));
         change = group(std::move(left));
         return false;
+    }
+    if (change.kind == Change::Kind::Attachment) {
+        // Back from the trash to where it was, or to the trash again; gone or its place taken
+        // since, it is not this change's to move.
+        const QString file = m_vault ? m_vault->absolute(change.path) : QString();
+        *stale = !m_vault || (back ? !QFileInfo::exists(change.location) || QFileInfo::exists(file)
+                                   : !QFileInfo::exists(file));
+        if (*stale)
+            return false;
+        if (back) {
+            QDir().mkpath(QFileInfo(file).path());
+            if (!QFile::rename(change.location, file))
+                return false;
+        } else {
+            const std::optional<QString> went = m_vault->moveToTrash(
+                change.path, QDateTime::currentDateTime().toString(u"yyyyMMdd-HHmmss"_s));
+            if (!went)
+                return false;
+            change.location = *went;
+        }
+        findUnlinkedAttachments();
+        return true;
     }
     if (change.kind == Change::Kind::Move || change.kind == Change::Kind::MoveNotebook) {
         const QString from = back ? change.path : change.location;
@@ -4215,6 +4294,7 @@ void VaultController::reloadModels()
     m_sync.localChanged();
     updateSyncPending();
     Q_EMIT currentConflictsChanged();
+    m_attachmentsTimer.start();
     m_notebookEmoji.clear();
     m_favorites.clear();
     m_hidden.clear();

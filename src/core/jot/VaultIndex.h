@@ -152,6 +152,9 @@ public:
     [[nodiscard]] QStringList sourcesLinkingInto(const QString &folder) const;
     /// Links that reach nothing, so a note could be made for them.
     [[nodiscard]] QList<NoteLink> unresolved() const;
+    /// The files in notes' `.assets` folders that no note links to or embeds, by vault path,
+    /// sorted. Ignored and hidden folders are left out.
+    [[nodiscard]] QStringList unlinkedAttachments() const;
     /// Where a link written in `from` leads, the way Obsidian reads it: a path from the
     /// note's folder or the vault's root, then the shortest unique name, then an alias.
     [[nodiscard]] QString resolve(const QString &raw, const QString &from) const;

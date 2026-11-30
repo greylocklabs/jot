@@ -41,6 +41,32 @@
     </message>
 </context>
 <context>
+    <name>AttachmentCleanup</name>
+    <message>
+        <source>Clean up attachments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No note links to these anymore. Those you keep ticked go to Jot&apos;s trash, where you can bring them back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Move %n to trash</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>AudioPlayer</name>
     <message>
         <source>Pause</source>
@@ -1085,6 +1111,35 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1, in %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n attachments no note links to</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 together. Click to choose what goes to the trash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Clean up %n attachments no note links to</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Help</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1167,6 +1222,13 @@
     <message>
         <source>Move to trash</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %n attachments to the trash</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -1753,6 +1815,17 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>NoticeToast</name>
+    <message>
+        <source>Undo</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5112,6 +5185,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No note links to this attachment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Every link reaches a note or file.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6628,6 +6705,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Could not add the to-do: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not move %1 to the trash.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

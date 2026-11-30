@@ -322,6 +322,16 @@ void TestVaultCommands::findsLinksThatReachNothing()
     made.close();
     m_index->update({u"Ideas/Someday.md"_s});
     QCOMPARE(run([](auto &c) { return c.checkLinks(false); }), 0);
+    // An attachment nothing links to is listed, though it breaks nothing.
+    QFile left(m_vault->absolute(u"Ashfall/Places/The Ferry.assets/old-route.pdf"_s));
+    QVERIFY(left.open(QIODevice::WriteOnly));
+    left.write("pdf");
+    left.close();
+    QCOMPARE(run([](auto &c) { return c.checkLinks(true); }), 0);
+    QCOMPARE(json().array().size(), 1);
+    QVERIFY(json().array().first()[u"attachment"_s].toBool());
+    QCOMPARE(json().array().first()[u"path"_s].toString(),
+             u"Ashfall/Places/The Ferry.assets/old-route.pdf"_s);
 }
 
 void TestVaultCommands::trashesAndBringsBack()

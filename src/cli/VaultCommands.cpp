@@ -893,9 +893,19 @@ int VaultCommands::checkLinks(bool json)
             m_out << link.source << ':' << link.line << ": "
                   << tr("No note or file at %1").arg(missing) << "\n";
     }
+    // Attachments nothing links to are worth knowing of, but break nothing.
+    const QStringList unlinked = m_index.unlinkedAttachments();
+    for (const QString &path : unlinked) {
+        if (json)
+            found.append(QJsonObject{{u"path"_s, path},
+                                     {u"attachment"_s, true},
+                                     {u"message"_s, tr("No note links to this attachment")}});
+        else
+            m_out << path << ": " << m_paint.dim(tr("No note links to this attachment")) << "\n";
+    }
     if (json)
         print(m_out, found);
-    else if (count == 0)
+    else if (count == 0 && unlinked.isEmpty())
         m_out << tr("Every link reaches a note or file.") << "\n";
     return count == 0 ? 0 : 1;
 }
