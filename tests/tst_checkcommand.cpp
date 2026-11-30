@@ -99,8 +99,8 @@ void TestCheckCommand::refusesWhatItCannotCheck()
     write(u"notes.md"_s, "# hi\n");
     QCOMPARE(run({u"notes.md"_s}).code, 2);
     QCOMPARE(run({u"missing.json"_s}).code, 2);
-    // With no files it checks a vault's links, and there is no vault here.
-    QCOMPARE(run({}).code, 1);
+    // With no files it checks a vault's links, and with no vault here it cannot.
+    QCOMPARE(run({}).code, 2);
 }
 
 QTEST_GUILESS_MAIN(TestCheckCommand)
