@@ -72,8 +72,9 @@ class MarkdownStyler : public QObject
     Q_PROPERTY(bool foldComments READ foldComments WRITE setFoldComments NOTIFY foldCommentsChanged)
     /// The CriticMarkup comments, as `{position, text}` with where each `{>>` is.
     Q_PROPERTY(QVariantList comments READ comments NOTIFY imagesChanged)
-    /// The callouts' first lines, as `{position, kind, color}`: where the icon goes, before the
-    /// title, and which of note, tip, important, warning or caution it is.
+    /// The callouts' first lines, as `{position, line, end, kind, color, room, size}`: where the
+    /// icon goes, before the title, the line it is on, which of note, tip, important, warning or
+    /// caution it is, and the room kept for the icon and its size.
     Q_PROPERTY(QVariantList callouts READ callouts NOTIFY imagesChanged)
     /// Words the dictionary does not know are underlined.
     Q_PROPERTY(bool spellcheck READ spellcheck WRITE setSpellcheck NOTIFY spellingChanged)

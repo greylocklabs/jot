@@ -39,8 +39,8 @@ class NoteReader : public QObject
     /// draw a bar down its left; each level's text starts `quoteIndent` further in.
     Q_PROPERTY(QVariantList quoteRuns READ quoteRuns NOTIFY quoteRunsChanged)
     Q_PROPERTY(qreal quoteIndent READ quoteIndent CONSTANT)
-    /// The callouts' titles, as `{position, line, end, kind, color, room, before}`, for their
-    /// icons, which go in the room before `position`.
+    /// The callouts' titles, as `{position, line, end, kind, color, room, size, before}`, for
+    /// their icons, which go in the room before `position`.
     Q_PROPERTY(QVariantList callouts READ callouts NOTIFY calloutsChanged)
     /// The headings folded away, as headingKeys() names them, which are left out of the drawing.
     Q_PROPERTY(QStringList folded READ folded WRITE setFolded NOTIFY foldsChanged)

@@ -593,6 +593,7 @@ void NoteReader::style()
                                     {u"kind"_s, calloutKindName(callout->kind)},
                                     {u"color"_s, color},
                                     {u"room"_s, room},
+                                    {u"size"_s, MarkdownHighlighter::calloutIconSize(m_pixelSize)},
                                     {u"before"_s, true}});
     }
     // Quotes a step in for each level, past the bar the view draws, rather than Qt's wide indent.
