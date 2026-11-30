@@ -303,27 +303,29 @@ void Settings::setLastSeenVersion(const QString &version)
 
 namespace {
 
-/// The settings group for a vault: its path hashed, as paths cannot be keys.
-QString syncGroup(const QString &vaultRoot)
+/// A short name for the vault at `vaultRoot`, the same on every run: its path hashed, as paths
+/// cannot be keys.
+QString vaultKey(const QString &vaultRoot)
 {
-    return u"sync/"_s +
-           QString::fromLatin1(QCryptographicHash::hash(QDir(vaultRoot).absolutePath().toUtf8(),
+    return QString::fromLatin1(QCryptographicHash::hash(QDir(vaultRoot).absolutePath().toUtf8(),
                                                         QCryptographicHash::Sha256)
                                    .toHex()
                                    .left(16));
 }
 
-} // namespace
+/// The settings group for a vault's sync.
+QString syncGroup(const QString &vaultRoot)
+{
+    return u"sync/"_s + vaultKey(vaultRoot);
+}
 
+/// Where a vault's folded sidebar sections are kept.
 QString sidebarKey(const QString &vaultRoot)
 {
-    return u"sidebar/"_s +
-           QString::fromLatin1(QCryptographicHash::hash(QDir(vaultRoot).absolutePath().toUtf8(),
-                                                        QCryptographicHash::Sha256)
-                                   .toHex()
-                                   .left(16)) +
-           u"/folded"_s;
+    return u"sidebar/"_s + vaultKey(vaultRoot) + u"/folded"_s;
 }
+
+} // namespace
 
 QStringList Settings::foldedSidebar(const QString &vaultRoot) const
 {
