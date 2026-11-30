@@ -228,8 +228,9 @@ int VaultCommands::changeTask(const QString &action, const QString &which, const
                               bool json)
 {
     static const QStringList actions = {u"tick"_s, u"untick"_s, u"cancel"_s, u"retitle"_s, u"rm"_s};
+    // Words past the first are only retitle's; elsewhere they are a to-do's words left unquoted.
     if (!actions.contains(action) || which.trimmed().isEmpty() ||
-        (action == u"retitle" && words.trimmed().isEmpty())) {
+        (action == u"retitle") == words.trimmed().isEmpty()) {
         m_err << tr("usage: jot todo tick|untick|cancel|rm <path:line or words>\n"
                     "       jot todo retitle <path:line or words> <new words>")
               << "\n";
@@ -245,9 +246,15 @@ int VaultCommands::changeTask(const QString &action, const QString &which, const
     int line = 0;
     QString text;
     static const QRegularExpression place(uR"(^(.+):(\d+)$)"_s);
-    if (const QRegularExpressionMatch m = place.match(which.trimmed());
-        m.hasMatch() && QFileInfo(m_vault.absolute(m.captured(1))).isFile()) {
-        path = m.captured(1);
+    const QRegularExpressionMatch m = place.match(which.trimmed());
+    const QString named = m.hasMatch() ? QDir::cleanPath(m.captured(1)) : QString();
+    if (m.hasMatch() && QFileInfo(m_vault.absolute(named)).isFile()) {
+        if (!insideVault(named) || !Vault::isListed(named) || named.startsWith(u'.') ||
+            named.contains(u"/."_s)) {
+            m_err << tr("jot: %1 is not a note in the vault").arg(m.captured(1)) << "\n";
+            return 1;
+        }
+        path = named;
         line = m.captured(2).toInt();
     } else {
         const auto says = [&which](const ToDo &each) {
