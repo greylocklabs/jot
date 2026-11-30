@@ -508,6 +508,97 @@ Rectangle {
         return styler.inFocus(position)
     }
 
+    /// The slash commands, as `{id, text, detail, words}`, the vault's templates among them,
+    /// each named by its `slash:` key or its title.
+    function slashCatalog() {
+        const commands = [
+                  {
+                      "id": "h1",
+                      "text": qsTr("Heading 1"),
+                      "words": "h1 heading title"
+                  },
+                  {
+                      "id": "h2",
+                      "text": qsTr("Heading 2"),
+                      "words": "h2 heading"
+                  },
+                  {
+                      "id": "h3",
+                      "text": qsTr("Heading 3"),
+                      "words": "h3 heading"
+                  },
+                  {
+                      "id": "task",
+                      "text": qsTr("To-do"),
+                      "words": "todo to-do task checkbox"
+                  },
+                  {
+                      "id": "table",
+                      "text": qsTr("Table"),
+                      "words": "table"
+                  },
+                  {
+                      "id": "codeblock",
+                      "text": qsTr("Code block"),
+                      "words": "code block fence"
+                  },
+                  {
+                      "id": "quote",
+                      "text": qsTr("Quote"),
+                      "words": "quote blockquote"
+                  },
+                  {
+                      "id": "callout",
+                      "text": qsTr("Callout"),
+                      "words": "callout note tip warning"
+                  },
+                  {
+                      "id": "divider",
+                      "text": qsTr("Divider"),
+                      "words": "divider rule line hr"
+                  },
+                  {
+                      "id": "date",
+                      "text": qsTr("Today's date"),
+                      "words": "date today"
+                  },
+                  {
+                      "id": "today",
+                      "text": qsTr("Link to today's note"),
+                      "words": "today daily link"
+                  }
+              ]
+        for (const each of Vault.templates())
+            commands.push({
+                              "id": "template",
+                              "path": each.path,
+                              "text": each.slash !== "" ? each.slash : each.title,
+                              "detail": qsTr("Template"),
+                              "words": (each.slash + " " + each.title + " template").toLowerCase()
+                          })
+        return commands
+    }
+
+    /// Does what the slash command `item` from slashCatalog() asks, at the cursor.
+    function runSlash(item) {
+        switch (item.id) {
+        case "divider":
+            body.insertBlock(body.cursorPosition, "---")
+            break
+        case "date":
+            body.insert(body.cursorPosition, Qt.formatDate(new Date(), "yyyy-MM-dd"))
+            break
+        case "today":
+            body.insert(body.cursorPosition, Vault.dailyNoteLink())
+            break
+        case "template":
+            body.insertBlock(body.cursorPosition, Vault.templateBody(item.path))
+            break
+        default:
+            format(item.id, "")
+        }
+    }
+
     /// Shows only the section or list item known by `key`, as if it were the whole note, with the
     /// cursor in it.
     function focusOn(key) {
@@ -1795,6 +1886,51 @@ Rectangle {
                     markerPopup.highlighted = 0
                 }
 
+                /// Where the slash command being typed starts, at its /, or -1, the one Escape put
+                /// away, and the commands it offers, read when it starts.
+                property int slashStart: -1
+                property int dismissedSlash: -1
+                property var slashCommands: []
+
+                /// Offers slash commands after a / at a line's start or after a space.
+                function findSlash() {
+                    const query = typing && selectionStart === selectionEnd && linkStart < 0
+                          && emojiStart < 0 && markerStart < 0 && !root.dataFile ? styler.slashAt(
+                                                                                       cursorPosition) :
+                                                                                   ({})
+                    const start = query.start === undefined ? -1 : query.start
+                    if (start !== slashStart && start >= 0)
+                        slashCommands = root.slashCatalog()
+                    slashStart = start
+                    if (slashStart < 0 || slashStart === dismissedSlash) {
+                        if (slashStart < 0)
+                            dismissedSlash = -1
+                        slashPopup.items = []
+                        return
+                    }
+                    const typed = query.text.toLowerCase()
+                    slashPopup.items = slashCommands.filter(each => typed === "" || each.words.split(
+                                                                        " ").some(word
+                                                                                  => word.startsWith(
+                                                                                         typed))
+                                                                    || each.text.toLowerCase(
+                                                                        ).includes(typed))
+                    slashPopup.highlighted = 0
+                }
+
+                /// Takes the / and what was typed after it away, then does what was picked.
+                function pickSlash(index) {
+                    const item = slashPopup.items[index]
+                    if (!item)
+                        return
+                    const start = slashStart
+                    slashPopup.items = []
+                    dismissedSlash = -1
+                    styler.replace(start, cursorPosition, "")
+                    cursorPosition = start
+                    root.runSlash(item)
+                }
+
                 /// Where the footnote label being typed starts, just after its [^, or -1, and the
                 /// one Escape put away.
                 property int footnoteStart: -1
@@ -1843,6 +1979,7 @@ Rectangle {
                     findLink()
                     findEmoji()
                     findMarker()
+                    findSlash()
                     findFootnote()
                     findFrontMatter()
                 }
@@ -1998,6 +2135,9 @@ Rectangle {
                     if (footnotePopup.items.length > 0 && styler.footnoteAt(cursorPosition).start
                             !== footnoteStart)
                         footnotePopup.items = []
+                    if (slashPopup.items.length > 0 && styler.slashAt(cursorPosition).start
+                            !== slashStart)
+                        slashPopup.items = []
                     if (frontMatterPopup.items.length > 0 && styler.frontMatterAt(
                                 cursorPosition).start !== frontMatterStart)
                         frontMatterPopup.items = []
@@ -2046,6 +2186,16 @@ Rectangle {
                                                                               = body.markerStart
                                                                       markerPopup.items = []
                                                                   })) {
+                        event.accepted = true
+                        return
+                    }
+                    // And for slash commands.
+                    if (slashPopup.visible && body.suggestionKey(event, slashPopup, body.pickSlash, (
+                                                                     ) => {
+                                                                         body.dismissedSlash
+                                                                                 = body.slashStart
+                                                                         slashPopup.items = []
+                                                                     })) {
                         event.accepted = true
                         return
                     }
@@ -2333,6 +2483,12 @@ Rectangle {
                         objectName: "markerPopup"
                         wanted: body.activeFocus
                         onPicked: index => body.pickMarker(index)
+                    }
+                    SuggestionPopup {
+                        id: slashPopup
+                        objectName: "slashPopup"
+                        wanted: body.activeFocus
+                        onPicked: index => body.pickSlash(index)
                     }
                     SuggestionPopup {
                         id: footnotePopup

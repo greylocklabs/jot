@@ -909,8 +909,15 @@ QVariantList VaultController::templates() const
     if (!m_index || !m_vault)
         return found;
     for (const NoteInfo &note : m_index->notesIn(jot::templatesFolder(*m_vault))) {
-        if (!Vault::isDataFile(note.path))
-            found << QVariantMap{{u"path"_s, note.path}, {u"title"_s, note.title}};
+        if (Vault::isDataFile(note.path))
+            continue;
+        QString error;
+        const std::optional<QString> text = notefile::read(m_vault->absolute(note.path), &error);
+        const QString slash =
+            text ? readFrontMatter(splitFrontMatter(*text).frontMatter).value(u"slash"_s).toString()
+                 : QString();
+        found << QVariantMap{
+            {u"path"_s, note.path}, {u"title"_s, note.title}, {u"slash"_s, slash.trimmed()}};
     }
     std::ranges::sort(found, [](const QVariant &a, const QVariant &b) {
         return a.toMap()
@@ -919,6 +926,27 @@ QVariantList VaultController::templates() const
                    .localeAwareCompare(b.toMap().value(u"title"_s).toString()) < 0;
     });
     return found;
+}
+
+QString VaultController::templateBody(const QString &path) const
+{
+    if (!m_vault)
+        return {};
+    QString error;
+    const std::optional<QString> pattern = notefile::read(m_vault->absolute(path), &error);
+    if (!pattern)
+        return {};
+    const QString filled = fillTemplate(*pattern, currentTitle(), QDateTime::currentDateTime());
+    return splitFrontMatter(filled).body.toString().trimmed();
+}
+
+QString VaultController::dailyNoteLink() const
+{
+    if (!m_vault || m_current.isEmpty())
+        return {};
+    const QDate today = m_today.isValid() ? m_today : QDate::currentDate();
+    const QString path = dailyNotePath(*m_vault, today);
+    return u"[%1](%2)"_s.arg(Vault::titleFromPath(path), Vault::linkTarget(m_current, path));
 }
 
 QString VaultController::templatesFolder() const

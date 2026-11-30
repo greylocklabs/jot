@@ -104,6 +104,8 @@ add_library(jotcore STATIC
     Callout.cpp
     jot/Footnote.h
     Footnote.cpp
+    jot/SlashCommand.h
+    SlashCommand.cpp
     jot/QuickAdd.h
     QuickAdd.cpp
     jot/Rename.h

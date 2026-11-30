@@ -476,7 +476,9 @@ lineWidth: 120 # characters a line of a note holds; fill for the whole window
   starts with `.`. A new note from a template takes the
   template's front matter keys it does not have and its text, with `{{title}}`, `{{date}}`,
   `{{time}}`, `{{date:FORMAT}}` and `{{time:FORMAT}}` filled in, FORMAT as Obsidian writes it.
-  A daily note is made from `Daily.md` in the templates notebook, when there is one.
+  A daily note is made from `Daily.md` in the templates notebook, when there is one. A
+  template's `slash:` key names the slash command that puts its text in a note, as `slash: scene`
+  for `/scene`; without one, its title does.
 - `ignore` is one pattern or a list of them, read as the lines of a `.gitignore` at the top of the
   vault: `Drafts/` for a folder at any depth, `/Drafts/` for the one at the top, `*.log` for files
   by name, `**` across folders, and `!` to bring back what an earlier pattern left out. What it

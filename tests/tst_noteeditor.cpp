@@ -93,6 +93,7 @@ private Q_SLOTS:
     void movesASectionToAnotherNote();
     void focusesOnASection();
     void asksWhichNoteAnAmbiguousLinkMeans();
+    void runsSlashCommands();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1486,6 +1487,61 @@ void TestNoteEditor::asksWhichNoteAnAmbiguousLinkMeans()
         u"[ideas](Recipes/Ideas) and [again](Recipes/Ideas), not `[code](Ideas)`"_s));
     // Code is left as written.
     QVERIFY(find(u"body"_s)->property("text").toString().contains(u"[fenced](Ideas)"_s));
+}
+
+void TestNoteEditor::runsSlashCommands()
+{
+    QString error;
+    QVERIFY(QDir().mkpath(m_root + u"/Templates"_s));
+    QVERIFY(notefile::write(m_root + u"/Templates/Scene.md"_s,
+                            u"---\nslash: scene\n---\n## Beats\nFor {{title}}.\n"_s, &error));
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QTRY_COMPARE(m_vault->templates().size(), 1);
+    QQuickItem *body = find(u"body"_s);
+    auto *popup = m_editor->findChild<QObject *>(u"slashPopup"_s);
+    QVERIFY(popup);
+    const auto type = [this](const QString &text) {
+        for (const QChar c : text)
+            QTest::keyClick(m_window.get(), c.toLatin1());
+    };
+    const auto offered = [popup] {
+        QStringList texts;
+        for (const QVariant &each : popup->property("items").toList())
+            texts.append(each.toMap().value(u"text"_s).toString());
+        return texts;
+    };
+    body->forceActiveFocus();
+    body->setProperty("text", QString());
+
+    // A slash at a line's start offers them all, and typing narrows them.
+    type(u"/"_s);
+    QTRY_VERIFY(offered().size() > 10);
+    QVERIFY(offered().contains(u"scene"_s));
+    type(u"cal"_s);
+    QTRY_COMPARE(offered(), QStringList{u"Callout"_s});
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    QTRY_COMPARE(body->property("text").toString(), u"> [!NOTE]\n> "_s);
+
+    // After a space too; the command takes the slash and what was typed away.
+    body->setProperty("text", QString());
+    type(u"Pack /to-d"_s);
+    QTRY_COMPARE(offered(), QStringList{u"To-do"_s});
+    QTest::keyClick(m_window.get(), Qt::Key_Tab);
+    QTRY_COMPARE(body->property("text").toString(), u"- [ ] Pack "_s);
+
+    // Inside a word it stays a slash.
+    body->setProperty("text", QString());
+    type(u"and/or"_s);
+    QTest::qWait(50);
+    QVERIFY(offered().isEmpty());
+    QCOMPARE(body->property("text").toString(), u"and/or"_s);
+
+    // A template, by the name its slash key gives it, is filled in at the cursor.
+    body->setProperty("text", QString());
+    type(u"/scene"_s);
+    QTRY_COMPARE(offered(), QStringList{u"scene"_s});
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    QTRY_COMPARE(body->property("text").toString(), u"## Beats\nFor Welcome.\n"_s);
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()
