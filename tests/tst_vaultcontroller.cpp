@@ -2804,6 +2804,18 @@ void TestVaultController::stepsThroughDailyNotes()
     QCOMPARE(days(u"tom"_s), QStringList{u"Daily/2026-12-01.md"_s});
     QCOMPARE(days(u"next friday"_s), QStringList{u"Daily/2026-12-04.md"_s});
     QVERIFY(days(u"Pancakes"_s).isEmpty());
+
+    // Following a link to a day not made yet makes it from the daily template.
+    QVERIFY(QDir().mkpath(m_root + u"/Templates"_s));
+    QFile daily(m_root + u"/Templates/Daily.md"_s);
+    QVERIFY(daily.open(QIODevice::WriteOnly));
+    daily.write("## Plans\n");
+    daily.close();
+    QVERIFY(m_vault->follow(u"Daily/2026-12-04.md"_s));
+    QCOMPARE(m_vault->current(), u"Daily/2026-12-04.md"_s);
+    QFile made(m_root + u"/Daily/2026-12-04.md"_s);
+    QVERIFY(made.open(QIODevice::ReadOnly));
+    QVERIFY(made.readAll().contains("## Plans"));
 }
 
 void TestVaultController::suggestsFrontMatterKeysAndValues()

@@ -183,7 +183,7 @@ int main(int argc, char *argv[])
     } else {
         vault.openLast();
         // Today's note first, when Settings asks for it.
-        if (settings.openTodayAtStart() && vault.isOpen())
+        if (settings.openTodayAtStart() && vault.isOpen() && vault.writable())
             vault.openDailyNote();
     }
 
