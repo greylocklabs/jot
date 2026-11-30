@@ -308,13 +308,15 @@ Rectangle {
 
     /// As setFold(), but with `scroll` the view may follow the cursor rather than hold the line.
     function changeFold(key, fold, scroll) {
-        if (folded.includes(key) === fold)
-            return
         const view = readShown ? reader : body
         const at = (readShown ? reading.folds : styler.folds).find(each => each.key === key)
+        // A callout folded until opened is remembered when open.
+        const kept = at?.closed ? !fold : fold
+        if (folded.includes(key) === kept)
+            return
         if (!scroll && at)
             holdLine(view, at.position)
-        folded = fold ? folded.concat([key]) : folded.filter(each => each !== key)
+        folded = kept ? folded.concat([key]) : folded.filter(each => each !== key)
         Vault.setFolds(Vault.current, folded)
         keepCursorShown()
     }
@@ -330,7 +332,7 @@ Rectangle {
             holdLine(view, view.cursorPosition)
         else
             holdHeading(view, view.positionAt(0, top + 1))
-        folded = fold ? styler.folds.map(each => each.key) : []
+        folded = styler.folds.filter(each => !!each.closed !== fold).map(each => each.key)
         Vault.setFolds(Vault.current, folded)
         keepCursorShown()
     }
@@ -420,8 +422,8 @@ Rectangle {
     /// Shows any folded section `position`, in the text, is in.
     function unfoldAt(position) {
         // Outermost first: a section folded inside another shows up once that one opens.
-        for (let key = styler.foldAt(position); key !== "" && folded.includes(key); key = styler.foldAt(
-                 position))
+        for (let key = styler.foldAt(position), last = ""; key !== "" && key !== last; last = key,
+             key = styler.foldAt(position))
             changeFold(key, false, true)
     }
 

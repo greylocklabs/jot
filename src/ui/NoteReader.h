@@ -5,6 +5,7 @@
 #include <QPointer>
 #include <QQmlEngine>
 #include <QQuickTextDocument>
+#include <QTextBlock>
 #include <QVariantMap>
 
 namespace jot {
@@ -42,7 +43,8 @@ class NoteReader : public QObject
     /// The callouts' titles, as `{position, line, end, kind, color, room, size, before}`, for
     /// their icons, which go in the room before `position`.
     Q_PROPERTY(QVariantList callouts READ callouts NOTIFY calloutsChanged)
-    /// The headings folded away, as headingKeys() names them, which are left out of the drawing.
+    /// The headings folded away, as headingKeys() names them, which are left out of the drawing,
+    /// and the callouts folded until opened that are open.
     Q_PROPERTY(QStringList folded READ folded WRITE setFolded NOTIFY foldsChanged)
     /// The drawn headings that have something under them to fold, as `{key, position, end,
     /// folded}`: the name to fold it by, where its line starts and ends, and whether it is.
@@ -116,6 +118,8 @@ private:
     void drawTasks();
     void placeImages();
     void placeSounds();
+    /// Gives the code, quote and callout runs their places once the players are in.
+    void placeRuns();
 
     QPointer<QQuickTextDocument> m_document;
     QString m_text;
@@ -146,6 +150,17 @@ private:
     QStringList m_unplaced;
     QVariantList m_folds;
     QVariantList m_callouts;
+    /// A code, quote or callout run as styling finds it, from its first block to its last, until
+    /// placeRuns() gives it its place.
+    struct Run
+    {
+        QTextBlock first;
+        QTextBlock last;
+        QVariantMap data;
+    };
+    QList<Run> m_codeBlocks;
+    QList<Run> m_quoteBlocks;
+    QList<Run> m_calloutBlocks;
     /// The body as drawn, folded sections left out, and for each of its headings as
     /// headingsOf() finds them in the whole body, whether it was left out with one.
     QString m_shown;

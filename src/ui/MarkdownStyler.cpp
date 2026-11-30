@@ -795,6 +795,7 @@ void MarkdownStyler::applyFolds()
             int start;
             int end;
             bool list;
+            bool closed = false;
         };
         QList<Foldable> foldables;
         const QList<Heading> headings = headingsOf(body);
@@ -805,21 +806,30 @@ void MarkdownStyler::applyFolds()
                 foldables.append({keys.at(i), offset + int(headings.at(i).position),
                                   offset + int(start), offset + int(end), false});
         }
-        for (const ListFold &list : listFolds(body, keys))
+        QStringList taken = keys;
+        for (const ListFold &list : listFolds(body, keys)) {
             foldables.append({list.key, offset + int(list.position), offset + int(list.start),
                               offset + int(list.end), true});
+            taken.append(list.key);
+        }
+        for (const CalloutFold &callout : calloutFolds(body, taken))
+            foldables.append({callout.key, offset + int(callout.position),
+                              offset + int(callout.start), offset + int(callout.end), false,
+                              callout.closed});
         std::ranges::stable_sort(foldables, {}, &Foldable::line);
         for (const Foldable &each : std::as_const(foldables)) {
             // One folded away with another has no arrow of its own, as the reader draws.
             if (!ranges.isEmpty() && each.line < std::get<2>(ranges.last()))
                 continue;
-            const bool folded = !m_sourceMode && m_folded.contains(each.key);
+            // A callout folded until opened is remembered when open.
+            const bool folded = !m_sourceMode && m_folded.contains(each.key) != each.closed;
             folds.append(QVariantMap{{u"key"_s, each.key},
                                      {u"position"_s, each.line},
                                      {u"end"_s, doc->findBlock(each.line).position() +
                                                     doc->findBlock(each.line).length() - 1},
                                      {u"until"_s, each.end},
                                      {u"list"_s, each.list},
+                                     {u"closed"_s, each.closed},
                                      {u"folded"_s, folded}});
             // A folded section inside one folded further out is hidden already.
             if (folded && (ranges.isEmpty() || each.start >= std::get<2>(ranges.last())))

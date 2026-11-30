@@ -17,6 +17,7 @@ private Q_SLOTS:
     void leavesOtherQuotesAlone();
     void keepsTitlesApartForReading();
     void colorsEachKindApart();
+    void foldsObsidianCallouts();
 };
 
 void TestCallout::readsGitHubAndObsidianCallouts_data()
@@ -97,6 +98,24 @@ void TestCallout::colorsEachKindApart()
         QVERIFY(!seen.contains(color));
         seen.append(color);
     }
+}
+
+void TestCallout::foldsObsidianCallouts()
+{
+    const QString body = u"> [!NOTE]\n> stays\n\n> [!tip]- Later\n> one\n> > two\n\n"
+                         u"> [!tip]+ Later\n> three\nafter\n\n```\n> [!tip]- code\n> x\n```\n"
+                         u"> [!faq]-\n"_s;
+    const QList<CalloutFold> folds = calloutFolds(body, {u"> Later (2)"_s});
+    QCOMPARE(folds.size(), 2);
+    QCOMPARE(folds.at(0).key, u"> Later"_s);
+    QVERIFY(folds.at(0).closed);
+    QCOMPARE(body.mid(folds.at(0).position, 15), u"> [!tip]- Later"_s);
+    QCOMPARE(body.mid(folds.at(0).start, folds.at(0).end - folds.at(0).start),
+             u"> one\n> > two\n"_s);
+    // The same title again is told apart, past any key already taken.
+    QCOMPARE(folds.at(1).key, u"> Later (3)"_s);
+    QVERIFY(!folds.at(1).closed);
+    QCOMPARE(body.mid(folds.at(1).start, folds.at(1).end - folds.at(1).start), u"> three\n"_s);
 }
 
 QTEST_GUILESS_MAIN(TestCallout)

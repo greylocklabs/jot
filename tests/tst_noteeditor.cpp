@@ -85,6 +85,7 @@ private Q_SLOTS:
     void showsImagesInPlaceOfTheirLinks();
     void sizesPicturesFromTheirAltText();
     void drawsCallouts();
+    void foldsCallouts();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1090,6 +1091,64 @@ void TestNoteEditor::drawsCallouts()
         colored += run.toMap().contains(u"color"_s);
     QCOMPARE(colored, 2);
     m_settings->setReadMode(false);
+}
+
+void TestNoteEditor::foldsCallouts()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    const QString text =
+        u"Top\n\n> [!tip]- Later\n> Hidden at first.\n\n> [!note]+ Open\n> Shown.\n\nEnd\n"_s;
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", int(text.size()));
+    const auto fold = [](QObject *from, const QString &key) {
+        for (const QVariant &each : from->property("folds").toList())
+            if (each.toMap().value(u"key"_s) == key)
+                return each.toMap();
+        return QVariantMap();
+    };
+    const auto hidden = [body](const QString &words) {
+        QTextDocument *doc =
+            body->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+        return !doc->find(words).block().isVisible();
+    };
+    // `-` folds it until opened, `+` lets it fold.
+    QTRY_VERIFY(fold(styler, u"> Later"_s).value(u"folded"_s).toBool());
+    QVERIFY(fold(styler, u"> Later"_s).value(u"closed"_s).toBool());
+    QVERIFY(hidden(u"Hidden at first"_s));
+    QVERIFY(!fold(styler, u"> Open"_s).value(u"folded"_s).toBool());
+    QVERIFY(!hidden(u"Shown"_s));
+
+    // Opened, it is remembered open; folded again, nothing is kept.
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "setFold", Q_ARG(QVariant, u"> Later"_s),
+                                      Q_ARG(QVariant, false)));
+    QTRY_VERIFY(!hidden(u"Hidden at first"_s));
+    QCOMPARE(m_editor->property("folded").toStringList(), QStringList{u"> Later"_s});
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "setFold", Q_ARG(QVariant, u"> Open"_s),
+                                      Q_ARG(QVariant, true)));
+    QTRY_VERIFY(hidden(u"Shown"_s));
+
+    // Read mode leaves out what is folded, and draws an arrow for each.
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "setFold", Q_ARG(QVariant, u"> Later"_s),
+                                      Q_ARG(QVariant, true)));
+    QCOMPARE(m_editor->property("folded").toStringList(), QStringList{u"> Open"_s});
+    m_settings->setReadMode(true);
+    QQuickItem *reader = find(u"reader"_s);
+    QTRY_VERIFY(reader->isVisible());
+    auto *reading = m_editor->findChild<QObject *>(u"reading"_s);
+    QTextDocument *doc =
+        reader->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+    QTRY_VERIFY(fold(reading, u"> Later"_s).value(u"folded"_s).toBool());
+    QVERIFY(fold(reading, u"> Later"_s).value(u"position"_s).toInt() >= 0);
+    QVERIFY(!doc->toPlainText().contains(u"Hidden at first"_s));
+    QVERIFY(!doc->toPlainText().contains(u"Shown"_s));
+    QCOMPARE(doc->findBlock(fold(reading, u"> Open"_s).value(u"position"_s).toInt()).text(),
+             u"Open"_s);
+    m_settings->setReadMode(false);
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "foldAll", Q_ARG(QVariant, false)));
+    QTRY_VERIFY(!hidden(u"Shown"_s));
+    QVERIFY(!hidden(u"Hidden at first"_s));
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()

@@ -225,15 +225,25 @@ void NoteReader::render()
         qsizetype at;
         qsizetype start;
         qsizetype end;
+        /// A heading's index, else kList or kCallout.
         int heading;
+        bool closed = false;
     };
+    constexpr int kList = -1;
+    constexpr int kCallout = -2;
     QList<Foldable> foldables;
     for (qsizetype i = 0; i < headings.size(); ++i) {
         const auto [start, end] = sectionOf(parts.body, headings, i);
         foldables.append({keys.at(i), headings.at(i).position, start, end, int(i)});
     }
-    for (const ListFold &list : listFolds(parts.body, keys))
-        foldables.append({list.key, list.position, list.start, list.end, -1});
+    QStringList taken = keys;
+    for (const ListFold &list : listFolds(parts.body, keys)) {
+        foldables.append({list.key, list.position, list.start, list.end, kList});
+        taken.append(list.key);
+    }
+    for (const CalloutFold &callout : calloutFolds(parts.body, taken))
+        foldables.append(
+            {callout.key, callout.position, callout.start, callout.end, kCallout, callout.closed});
     std::ranges::stable_sort(foldables, {}, &Foldable::at);
     for (const Foldable &each : std::as_const(foldables)) {
         if (!cut.isEmpty() && each.at >= cut.last().first && each.at < cut.last().second) {
@@ -243,11 +253,14 @@ void NoteReader::render()
         }
         if (each.start == each.end)
             continue;
-        const bool folded =
-            m_folded.contains(each.key) && (each.heading >= 0 || !m_unplaced.contains(each.key));
+        // A callout folded until opened is remembered when open.
+        const bool folded = m_folded.contains(each.key) != each.closed &&
+                            (each.heading >= 0 || !m_unplaced.contains(each.key));
         foldable.append(QVariantMap{{u"key"_s, each.key},
                                     {u"index"_s, each.heading},
                                     {u"at"_s, each.at},
+                                    {u"callout"_s, each.heading == kCallout},
+                                    {u"closed"_s, each.closed},
                                     {u"folded"_s, folded}});
         if (folded) {
             cut.append({each.start, each.end});
@@ -306,22 +319,40 @@ void NoteReader::render()
     style();
     placeImages();
     placeSounds();
+    placeRuns();
     findLines(parts.body, firstLine, cutLines);
 
     const QList<qsizetype> listStarts = listItemStarts(m_shown);
+    // Each callout's first line in what is shown, in the order they are drawn.
+    QList<qsizetype> calloutStarts;
+    bool fenced = false;
+    for (qsizetype at = 0; at < m_shown.size();) {
+        qsizetype end = m_shown.indexOf(u'\n', at);
+        end = end < 0 ? m_shown.size() : end + 1;
+        const QStringView line = QStringView(m_shown).sliced(at, end - at);
+        if (line.trimmed().startsWith(u"```") || line.trimmed().startsWith(u"~~~"))
+            fenced = !fenced;
+        else if (!fenced && readCallout(line))
+            calloutStarts.append(at);
+        at = end;
+    }
     for (QVariant &fold : foldable) {
         QVariantMap map = fold.toMap();
         const int index = map.value(u"index"_s).toInt();
         int position = -1;
+        // Where it is in what is shown, with the cuts before it taken out.
+        qsizetype at = map.value(u"at"_s).toLongLong();
+        for (const auto &[start, end] : std::as_const(cut)) {
+            if (end <= at)
+                at -= end - start;
+        }
         if (index >= 0) {
             position = headingPosition(index);
+        } else if (map.value(u"callout"_s).toBool()) {
+            const qsizetype callout = calloutStarts.indexOf(at);
+            if (calloutStarts.size() == m_callouts.size() && callout >= 0)
+                position = m_callouts.at(callout).toMap().value(u"position"_s).toInt();
         } else if (listStarts.size() == listBlocks.size()) {
-            // Where the item is in what is shown, with the cuts before it taken out.
-            qsizetype at = map.value(u"at"_s).toLongLong();
-            for (const auto &[start, end] : std::as_const(cut)) {
-                if (end <= at)
-                    at -= end - start;
-            }
             const qsizetype item = listStarts.indexOf(at);
             if (item >= 0 && listBlocks.at(item).isValid())
                 position = listBlocks.at(item).position();
@@ -331,7 +362,7 @@ void NoteReader::render()
         map.insert(u"end"_s, line.position() + line.length() - 1);
         fold = map;
     }
-    // A folded list item with no arrow to open it again is drawn unfolded instead.
+    // A folded list item or callout with no arrow to open it again is drawn unfolded instead.
     bool unplaced = false;
     for (const QVariant &fold : std::as_const(foldable)) {
         const QVariantMap map = fold.toMap();
@@ -554,7 +585,7 @@ void NoteReader::style()
     // A callout's first line drawn as its title in its color, with room before it for the icon
     // the view lays there; its bar takes the color too.
     QHash<int, std::pair<int, CalloutKind>> headers;
-    QVariantList callouts;
+    m_calloutBlocks.clear();
     static const QRegularExpression marker(uR"(^\[!([A-Za-z][\w-]*)\][-+]?[ \t]*)"_s);
     const qreal room = MarkdownHighlighter::calloutIconRoom(m_pixelSize);
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
@@ -589,12 +620,13 @@ void NoteReader::style()
         indent.setTextIndent(room);
         QTextCursor(block).mergeBlockFormat(indent);
         headers.insert(block.blockNumber(), {level, callout->kind});
-        callouts.append(QVariantMap{{u"block"_s, block.blockNumber()},
-                                    {u"kind"_s, calloutKindName(callout->kind)},
-                                    {u"color"_s, color},
-                                    {u"room"_s, room},
-                                    {u"size"_s, MarkdownHighlighter::calloutIconSize(m_pixelSize)},
-                                    {u"before"_s, true}});
+        m_calloutBlocks.append({block,
+                                block,
+                                {{u"kind"_s, calloutKindName(callout->kind)},
+                                 {u"color"_s, color},
+                                 {u"room"_s, room},
+                                 {u"size"_s, MarkdownHighlighter::calloutIconSize(m_pixelSize)},
+                                 {u"before"_s, true}}});
     }
     // Quotes a step in for each level, past the bar the view draws, rather than Qt's wide indent.
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
@@ -606,7 +638,7 @@ void NoteReader::style()
     }
     // Code blocks on the raised surface, which the view draws behind them: in frames of their
     // own, Qt's partial redraws drew their text again and again, bolder, around a selection.
-    QVariantList runs;
+    m_codeBlocks.clear();
     const qreal pad = codePadding();
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
         if (!isCode(block))
@@ -627,16 +659,10 @@ void NoteReader::style()
             if (each == block)
                 break;
         }
-        runs.append(QVariantMap{{u"start"_s, first.position()},
-                                {u"end"_s, block.position() + block.length() - 1},
-                                {u"left"_s, quoteLevel(first) * quoteIndent()}});
-    }
-    if (runs != m_codeRuns) {
-        m_codeRuns = runs;
-        Q_EMIT codeRunsChanged();
+        m_codeBlocks.append({first, block, {{u"left"_s, quoteLevel(first) * quoteIndent()}}});
     }
     // Every level of a quote, over the lines that go at least that deep, for its bar.
-    QVariantList quotes;
+    m_quoteBlocks.clear();
     int deepest = 0;
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next())
         deepest = std::max(deepest, quoteLevel(block));
@@ -655,30 +681,11 @@ void NoteReader::style()
             while (block.next().isValid() && quoteLevel(block.next()) >= level &&
                    !header(block.next()))
                 block = block.next();
-            QVariantMap run{{u"start"_s, first.position()},
-                            {u"end"_s, block.position() + block.length() - 1},
-                            {u"level"_s, level}};
+            QVariantMap run{{u"level"_s, level}};
             if (const std::optional<CalloutKind> kind = header(first))
                 run.insert(u"color"_s, calloutColor(theme.spec(), *kind));
-            quotes.append(run);
+            m_quoteBlocks.append({first, block, run});
         }
-    }
-    if (quotes != m_quoteRuns) {
-        m_quoteRuns = quotes;
-        Q_EMIT quoteRunsChanged();
-    }
-    // Placed once the blocks have their final positions.
-    for (QVariant &each : callouts) {
-        QVariantMap map = each.toMap();
-        const QTextBlock block = doc->findBlockByNumber(map.take(u"block"_s).toInt());
-        map.insert(u"position"_s, block.position());
-        map.insert(u"line"_s, block.position());
-        map.insert(u"end"_s, block.position() + block.length() - 1);
-        each = map;
-    }
-    if (callouts != m_callouts) {
-        m_callouts = callouts;
-        Q_EMIT calloutsChanged();
     }
     // Tables in the theme's borders, close around their cells.
     for (QTextFrame *frame : doc->rootFrame()->childFrames()) {
@@ -827,6 +834,42 @@ void NoteReader::copy(int start, int end) const
     QString text = selection.selection().toPlainText();
     text.remove(QChar::ObjectReplacementCharacter);
     QGuiApplication::clipboard()->setText(text);
+}
+
+void NoteReader::placeRuns()
+{
+    // Kept as blocks while styling, as styling and the players placed after move what follows.
+    const auto placed = [](const QList<Run> &blocks) {
+        QVariantList runs;
+        for (const Run &run : blocks) {
+            if (!run.first.isValid() || !run.last.isValid())
+                continue;
+            QVariantMap map = run.data;
+            map.insert(u"start"_s, run.first.position());
+            map.insert(u"end"_s, run.last.position() + run.last.length() - 1);
+            runs.append(map);
+        }
+        return runs;
+    };
+    if (const QVariantList runs = placed(m_codeBlocks); runs != m_codeRuns) {
+        m_codeRuns = runs;
+        Q_EMIT codeRunsChanged();
+    }
+    if (const QVariantList runs = placed(m_quoteBlocks); runs != m_quoteRuns) {
+        m_quoteRuns = runs;
+        Q_EMIT quoteRunsChanged();
+    }
+    QVariantList callouts = placed(m_calloutBlocks);
+    for (QVariant &each : callouts) {
+        QVariantMap map = each.toMap();
+        map.insert(u"position"_s, map.value(u"start"_s));
+        map.insert(u"line"_s, map.take(u"start"_s));
+        each = map;
+    }
+    if (callouts != m_callouts) {
+        m_callouts = callouts;
+        Q_EMIT calloutsChanged();
+    }
 }
 
 void NoteReader::placeSounds()

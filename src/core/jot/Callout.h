@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QList>
 #include <QString>
 #include <QStringView>
 
@@ -49,6 +50,26 @@ struct Callout
 
 /// What the paragraph after a callout holds, a zero-width space.
 inline constexpr QChar kCalloutEnd = QChar(0x200B);
+
+/// A callout Obsidian lets fold, its type followed by `-` or `+`.
+struct CalloutFold
+{
+    /// What remembers it: "> " and its title as shown, " (2)" and on for later ones with the
+    /// same. A callout folded until opened is remembered when open instead.
+    QString key;
+    /// Where its first line starts in the body.
+    qsizetype position = 0;
+    /// What folding it hides: the quote's lines after its first, as `[start, end)`.
+    qsizetype start = 0;
+    qsizetype end = 0;
+    /// Folded until opened, as `-` asks.
+    bool closed = false;
+
+    bool operator==(const CalloutFold &) const = default;
+};
+
+/// The callouts in `body` that fold, in order, their keys apart from those in `taken`.
+[[nodiscard]] QList<CalloutFold> calloutFolds(QStringView body, const QStringList &taken = {});
 
 /// How many `>` deep `line` is quoted, 0 for none.
 [[nodiscard]] int quoteDepth(QStringView line);

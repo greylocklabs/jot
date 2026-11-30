@@ -146,7 +146,8 @@ CommonMark with the GitHub extensions (tables, task lists, strikethrough, autoli
 - callouts: a quote whose first line is `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
   `[!CAUTION]`, as GitHub writes them, drawn with an icon and a color. Obsidian's other types,
   in any case, are drawn as the nearest of those five, and its title after the type
-  (`> [!tip] Packing`) is shown in place of the type's name.
+  (`> [!tip] Packing`) is shown in place of the type's name. A `-` after the type, as
+  `> [!tip]- Packing`, folds the callout until it is opened, and a `+` lets it fold.
 - a YouTube or Vimeo video, written as an image on a line of its own:
   `![](https://www.youtube.com/watch?v=...)`, `youtu.be`, Shorts and `vimeo.com` links among them.
   Jot draws a card in its place and fetches nothing until play is pressed, then plays the site's

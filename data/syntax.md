@@ -21,7 +21,8 @@ selection, and Ctrl+1 to Ctrl+3 make headings.
 ```
 
 GitHub's NOTE, TIP, IMPORTANT, WARNING and CAUTION each have a color and an icon, and Obsidian's
-types and titles work too. The format row's flag button makes one.
+types and titles work too. A `-` after the type, as `[!tip]-`, folds it until opened, and a `+`
+lets it fold. The format row's flag button makes one.
 
 > [!TIP]
 > Drawn like this.
