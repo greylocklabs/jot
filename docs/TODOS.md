@@ -11,7 +11,7 @@ was done are written after it in plain words, each starting with `@`:
 
 The [syntax guide](../data/syntax.md#to-dos) lists every word Jot reads, and typing `@` on a
 to-do offers them. Ticking one that repeats writes the next one above it, and `[-]` marks one that
-will not be done.
+will not be done. Clicking a box in a note moves it on: open, done, cancelled, open again.
 
 ## Views
 

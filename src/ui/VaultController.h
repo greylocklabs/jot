@@ -437,6 +437,9 @@ public:
     /// The edit that opens the to-do on the line holding `position` in `text` again, without
     /// its done or cancelled day: {start, end, text}, or empty when it is no to-do.
     Q_INVOKABLE QVariantMap openedLineAt(const QString &text, int position) const;
+    /// The edit a click on the box of the to-do on the line holding `position` in `text` makes,
+    /// as cycleTask() says: {start, end, text}, or empty when it is no to-do.
+    Q_INVOKABLE QVariantMap cycledLineAt(const QString &text, int position) const;
     /// The edit that cancels the to-do on the line at `position` in `text`, or opens it again
     /// when it is cancelled, as `{start, end, text}`; empty when that line is no to-do.
     Q_INVOKABLE QVariantMap cancelledLineAt(const QString &text, int position) const;
@@ -455,6 +458,9 @@ public:
     /// What a link in the note shown leads to, for a preview: `{path, title, text}`, where
     /// `text` is the start of the note without its front matter. Empty when it leads to no note.
     Q_INVOKABLE QVariantMap preview(const QString &target) const;
+    /// Moves the to-do on `line` of the note at `path` on, as a click on its box does: open to
+    /// done, done to cancelled, cancelled to open. Found as setTaskDone() finds it.
+    Q_INVOKABLE bool cycleTask(const QString &path, int line, const QString &task = {});
     /// Cancels the to-do on `line` of the note at `path`, or opens it again when it is
     /// cancelled, found as setTaskDone() finds it.
     Q_INVOKABLE bool setTaskCancelled(const QString &path, int line, const QString &task = {});

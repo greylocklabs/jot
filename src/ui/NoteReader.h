@@ -136,6 +136,7 @@ private:
     {
         int line = 0;
         QString text;
+        bool cancelled = false;
     };
     QList<Task> m_tasks;
     QList<int> m_taskBlocks;

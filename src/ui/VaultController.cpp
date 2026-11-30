@@ -2060,6 +2060,14 @@ QVariantMap VaultController::openedLineAt(const QString &text, int position) con
     return {{u"start"_s, int(edit->start)}, {u"end"_s, int(edit->end)}, {u"text"_s, edit->text}};
 }
 
+QVariantMap VaultController::cycledLineAt(const QString &text, int position) const
+{
+    const std::optional<TickEdit> edit = jot::cycledLineAt(text, position, QDate::currentDate());
+    if (!edit)
+        return {};
+    return {{u"start"_s, int(edit->start)}, {u"end"_s, int(edit->end)}, {u"text"_s, edit->text}};
+}
+
 QVariantMap VaultController::cancelledLineAt(const QString &text, int position) const
 {
     const std::optional<TickEdit> edit = jot::cancelledLineAt(text, position, QDate::currentDate());
@@ -2419,6 +2427,16 @@ bool VaultController::setTaskDone(const QString &path, int line, bool done, cons
         path,
         [line, done, task](const QString &text) {
             return jot::setTaskDone(text, line, done, task);
+        },
+        true);
+}
+
+bool VaultController::cycleTask(const QString &path, int line, const QString &task)
+{
+    return rewriteNote(
+        path,
+        [line, task](const QString &text) {
+            return jot::setTaskCycled(text, line, task, QDate::currentDate());
         },
         true);
 }

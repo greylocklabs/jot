@@ -151,7 +151,7 @@ private Q_SLOTS:
     void removingARowOrColumnAsksWithATrashCan();
     void readsTheNoteWithLinksAndBoxesToTick();
     void readsDiagramsAsPictures();
-    void untickingAToDoForgetsItsDoneDay();
+    void aClickMovesAToDoOn();
     void tickingARepeatingToDoWritesTheNext();
     void editsInViModes();
     void viClearsTheLineWhileInserting();
@@ -3845,25 +3845,33 @@ void TestNoteEditor::readsTheNoteWithLinksAndBoxesToTick()
     QTextCursor struck(doc);
     struck.setPosition(hull + 1);
     QVERIFY(struck.charFormat().fontStrikeOut());
-    const auto unticked = [&] {
-        return notefile::read(m_root + u"/Reading.md"_s, &error)
-            ->contains(u"- [ ] Patch the hull"_s);
+    // A click on the box moves it on: done to cancelled, then open again.
+    const auto clickBox = [&](const QString &says) {
+        const auto written = [&] {
+            return notefile::read(m_root + u"/Reading.md"_s, &error)->contains(says);
+        };
+        for (int attempt = 0; attempt < 10 && !written(); ++attempt) {
+            const int at = int(doc->toPlainText().indexOf(u"Patch the hull"_s));
+            QRectF box;
+            QMetaObject::invokeMethod(reader, "positionToRectangle", Q_RETURN_ARG(QRectF, box),
+                                      Q_ARG(int, at - 1));
+            QRectF text;
+            QMetaObject::invokeMethod(reader, "positionToRectangle", Q_RETURN_ARG(QRectF, text),
+                                      Q_ARG(int, at));
+            QTest::mouseClick(
+                m_window.get(), Qt::LeftButton, {},
+                reader->mapToScene(QPointF(box.x() + (text.x() - box.x()) / 3, text.center().y()))
+                    .toPoint());
+            if (QTest::qWaitFor(written, 300))
+                break;
+        }
+        return written();
     };
-    for (int attempt = 0; attempt < 10 && !unticked(); ++attempt) {
-        QRectF box;
-        QMetaObject::invokeMethod(reader, "positionToRectangle", Q_RETURN_ARG(QRectF, box),
-                                  Q_ARG(int, hull - 1));
-        QRectF text;
-        QMetaObject::invokeMethod(reader, "positionToRectangle", Q_RETURN_ARG(QRectF, text),
-                                  Q_ARG(int, hull));
-        QTest::mouseClick(
-            m_window.get(), Qt::LeftButton, {},
-            reader->mapToScene(QPointF(box.x() + (text.x() - box.x()) / 3, text.center().y()))
-                .toPoint());
-        if (QTest::qWaitFor(unticked, 300))
-            break;
-    }
-    QVERIFY(unticked());
+    QVERIFY(clickBox(u"- [-] Patch the hull @cancelled "_s));
+    QTRY_COMPARE(drawnBox(u"Patch the hull"_s), u"jot-task:cancelled"_s);
+    QVERIFY(!doc->toPlainText().contains(u"[-]"_s));
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
+    QVERIFY(clickBox(u"- [ ] Patch the hull\n"_s));
     QTRY_COMPARE(drawnBox(u"Patch the hull"_s), u"jot-task:open"_s);
     // Copied, the boxes leave nothing behind in the text.
     reader->forceActiveFocus();
@@ -3973,7 +3981,7 @@ void TestNoteEditor::tickingARepeatingToDoWritesTheNext()
         3000);
 }
 
-void TestNoteEditor::untickingAToDoForgetsItsDoneDay()
+void TestNoteEditor::aClickMovesAToDoOn()
 {
     QString error;
     QVERIFY(notefile::write(m_root + u"/Chores.md"_s,
@@ -3991,6 +3999,13 @@ void TestNoteEditor::untickingAToDoForgetsItsDoneDay()
     QRectF mark;
     QMetaObject::invokeMethod(body, "positionToRectangle", Q_RETURN_ARG(QRectF, mark),
                               Q_ARG(int, 3));
+    // A click moves it on: done to cancelled, in place of the day it was done, then open again.
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
+                      body->mapToScene(mark.center()).toPoint());
+    QTRY_COMPARE_WITH_TIMEOUT(body->property("text").toString(),
+                              u"- [-] Sweep @due 2026-11-01 @cancelled %1\n"_s.arg(today), 3000);
+    QTest::qWait(QGuiApplication::styleHints()->mouseDoubleClickInterval());
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
                       body->mapToScene(mark.center()).toPoint());
     QTRY_COMPARE_WITH_TIMEOUT(body->property("text").toString(), u"- [ ] Sweep @due 2026-11-01\n"_s,

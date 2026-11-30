@@ -618,7 +618,8 @@ QString readingMarkdown(QStringView original,
             rest.replace(m.capturedStart(), m.capturedLength(), QString(m.capturedLength(), u' '));
         }
         // A to-do's markers, said as a reader would: 🔁 weekly, 📅 Nov 2, ✅ Nov 1, 🚩 Urgent,
-        // 🚫 Nov 29. A cancelled one, which Markdown has no box for, is its words struck through.
+        // 🚫 Nov 29. A cancelled one, which Markdown has no box for, is its words struck through
+        // after a `[-]` the reader draws as its box.
         if (const QRegularExpressionMatch box = checkboxLine().match(prose); box.hasMatch()) {
             const qsizetype from = box.capturedStart(2);
             // Cancelled by its box or in words, read from the line as written, as the scan
@@ -627,7 +628,7 @@ QString readingMarkdown(QStringView original,
                 box.captured(1) == u"-" || readTaskLine(line.mid(box.capturedStart(2))).cancelled;
             if (cancelled && box.capturedLength(2) > 0) {
                 changes.append(
-                    {box.capturedStart(1) - 1, from - box.capturedStart(1) + 1, u"~~"_s});
+                    {box.capturedStart(1) - 1, from - box.capturedStart(1) + 1, u"\\[-\\] ~~"_s});
                 changes.append({box.capturedEnd(2), 0, u"~~"_s});
             }
             for (const TaskMarker &marker : taskMarkers(QStringView(rest).sliced(from))) {
@@ -843,6 +844,40 @@ std::optional<QString> setTaskDone(const QString &note, int line, bool done, con
     }
     const TickEdit edit = tickedLineAt(note, mark, today);
     return changed.replace(edit.start, edit.end - edit.start, edit.text);
+}
+
+std::optional<TickEdit> cycledLineAt(QStringView note, qsizetype position, const QDate &today)
+{
+    position = std::clamp<qsizetype>(position, 0, note.size());
+    const qsizetype start = position > 0 ? note.lastIndexOf(u'\n', position - 1) + 1 : 0;
+    qsizetype end = note.indexOf(u'\n', position);
+    if (end < 0)
+        end = note.size();
+    const QString line = note.sliced(start, end - start).toString();
+    static const QRegularExpression box(uR"(^\s*(?:[-*+]|\d+[.)])\s+\[([ xX-])\])"_s);
+    const QRegularExpressionMatch m = box.match(line);
+    if (!m.hasMatch())
+        return std::nullopt;
+    const QChar mark = m.captured(1).front();
+    if (mark == u' ')
+        return TickEdit{start, end, completedTaskLine(line, today)};
+    const std::optional<QString> next =
+        mark == u'-' ? openedTaskLine(line) : cancelledTaskLine(line, today);
+    if (!next)
+        return std::nullopt;
+    return TickEdit{start, end, *next};
+}
+
+std::optional<QString> setTaskCycled(const QString &note, int line, const QString &text,
+                                     const QDate &today)
+{
+    const std::optional<TaskPlace> place = findTask(note, line, text);
+    if (!place)
+        return std::nullopt;
+    const std::optional<TickEdit> edit = cycledLineAt(note, place->mark, today);
+    if (!edit)
+        return std::nullopt;
+    return QString(note).replace(edit->start, edit->end - edit->start, edit->text);
 }
 
 std::optional<TickEdit> openedLineAt(QStringView note, qsizetype position)

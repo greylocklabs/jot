@@ -13,6 +13,7 @@ class TestNoteScan : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void cyclesACheckbox();
     void readsCancelledToDos();
     void findsListItemsToFold();
     void tickingARepeatingTaskWritesTheNext();
@@ -388,6 +389,22 @@ void TestNoteScan::tickingARepeatingTaskWritesTheNext()
              "- [ ] Water @weekly @due 2026-10-28\n- [ ] Sweep\n"_s);
 }
 
+void TestNoteScan::cyclesACheckbox()
+{
+    const QDate today(2026, 11, 30);
+    const auto cycled = [&today](const QString &note) {
+        const std::optional<TickEdit> edit = cycledLineAt(note, 3, today);
+        return edit ? QString(note).replace(edit->start, edit->end - edit->start, edit->text)
+                    : QString();
+    };
+    QCOMPARE(cycled(u"- [ ] Rope\n"_s), u"- [x] Rope @done 2026-11-30\n"_s);
+    QCOMPARE(cycled(u"- [x] Rope @done 2026-11-29\n"_s), u"- [-] Rope @cancelled 2026-11-30\n"_s);
+    QCOMPARE(cycled(u"- [-] Rope @cancelled 2026-11-29\n"_s), u"- [ ] Rope\n"_s);
+    QVERIFY(cycled(u"Just words\n"_s).isEmpty());
+    QCOMPARE(setTaskCycled(u"# Hi\n- [ ] Rope\n"_s, 2, u"Rope"_s, today),
+             std::optional(u"# Hi\n- [x] Rope @done 2026-11-30\n"_s));
+}
+
 void TestNoteScan::foldsAHeadingsSection()
 {
     const QString body = u"# One\nIntro.\n\n## Sub\nUnder sub.\n\n# Two\nUnder two.\n\n"
@@ -446,16 +463,19 @@ void TestNoteScan::readsCancelledToDos()
     QVERIFY(scan.tasks.at(1).cancelled && !scan.tasks.at(1).done);
     QVERIFY(!scan.tasks.at(2).cancelled && scan.tasks.at(2).done);
     QVERIFY(!scan.tasks.at(3).cancelled && !scan.tasks.at(3).done);
-    // Read, a cancelled one is its words struck through, with no box.
-    QCOMPARE(readingMarkdown(u"- [-] Fair @cancelled 2026-11-29\n"_s), u"- ~~Fair 🚫 Nov 29~~\n"_s);
-    // Said cancelled in words, its box goes too, as the reader lists no box for it.
-    QCOMPARE(readingMarkdown(u"- [ ] Rope @cancelled 2026-11-29\n"_s), u"- ~~Rope 🚫 Nov 29~~\n"_s);
+    // Read, a cancelled one is its words struck through, after a mark the reader draws as its box.
+    QCOMPARE(readingMarkdown(u"- [-] Fair @cancelled 2026-11-29\n"_s),
+             u"- \\[-\\] ~~Fair 🚫 Nov 29~~\n"_s);
+    // Said cancelled in words, it is drawn as cancelled too.
+    QCOMPARE(readingMarkdown(u"- [ ] Rope @cancelled 2026-11-29\n"_s),
+             u"- \\[-\\] ~~Rope 🚫 Nov 29~~\n"_s);
     // A marker in a code span counts for both, as the scan reads the line as written.
     const QString coded = u"- [ ] Explain `@cancelled 2026-11-29` here\n"_s;
-    QCOMPARE(scanNote(coded).tasks.first().cancelled, readingMarkdown(coded).startsWith(u"- ~~"_s));
+    QCOMPARE(scanNote(coded).tasks.first().cancelled,
+             readingMarkdown(coded).startsWith(u"- \\[-\\] ~~"_s));
     const QString ending = u"- [ ] Document `mark @cancelled 2026-11-29`\n"_s;
     QCOMPARE(scanNote(ending).tasks.first().cancelled,
-             readingMarkdown(ending).startsWith(u"- ~~"_s));
+             readingMarkdown(ending).startsWith(u"- \\[-\\] ~~"_s));
 }
 
 QTEST_GUILESS_MAIN(TestNoteScan)
