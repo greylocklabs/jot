@@ -43,6 +43,7 @@ private Q_SLOTS:
     void opensCleanly_data();
     void opensCleanly();
     void picksANoteToMoveTextTo();
+    void paletteCutsNoCommandShort();
     void keepsAQuickAddDraftWhenCapturing();
     void everyModalHasAClose_data();
     void everyModalHasAClose();
@@ -209,6 +210,39 @@ void TestDialogs::picksANoteToMoveTextTo()
     QCOMPARE(picked.first().at(1).toString(), u"Someday"_s);
     QTRY_VERIFY(!switcher->property("opened").toBool());
     QVERIFY(!switcher->property("picking").toBool());
+}
+
+void TestDialogs::paletteCutsNoCommandShort()
+{
+    QQuickWindow window;
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import Jot.Ui\nCommandPalette { router: KeyRouter {} }\n",
+                      QUrl(u"qrc:/test.qml"_s));
+    std::unique_ptr<QObject> palette(component.create());
+    QVERIFY2(palette, qPrintable(component.errorString()));
+    palette->setProperty("parent", QVariant::fromValue(window.contentItem()));
+    QMetaObject::invokeMethod(palette.get(), "open");
+    QTRY_VERIFY(palette->property("opened").toBool());
+    auto *results = palette->findChild<QQuickItem *>(u"paletteResults"_s);
+    QVERIFY(results);
+    const int count = results->property("count").toInt();
+    QVERIFY(count > 20);
+    // Every command's name is shown whole, on two lines at most, at the palette's width.
+    for (int index = 0; index < count; ++index) {
+        QMetaObject::invokeMethod(results, "positionViewAtIndex", Q_ARG(int, index), Q_ARG(int, 0));
+        QQuickItem *row = nullptr;
+        QMetaObject::invokeMethod(results, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, row),
+                                  Q_ARG(int, index));
+        QVERIFY(row);
+        auto *name = row->findChild<QQuickItem *>(u"switcherRowName"_s);
+        QVERIFY(name);
+        QVERIFY2(!name->property("truncated").toBool(),
+                 qPrintable(name->property("text").toString()));
+    }
 }
 
 void TestDialogs::keepsAQuickAddDraftWhenCapturing()
