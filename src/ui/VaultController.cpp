@@ -2776,8 +2776,11 @@ int VaultController::tagAll(const QStringList &paths, const QString &tag, bool a
         const bool done = rewriteNote(
             path,
             [&name, add](const QString &text) -> std::optional<QString> {
-                const QVariant written =
-                    readFrontMatter(splitFrontMatter(text).frontMatter).value(u"tags"_s);
+                // `tag` is read as `tags` when there is no `tags`, so it is the key to change.
+                const QVariantMap meta = readFrontMatter(splitFrontMatter(text).frontMatter);
+                const QString key =
+                    !meta.contains(u"tags"_s) && meta.contains(u"tag"_s) ? u"tag"_s : u"tags"_s;
+                const QVariant written = meta.value(key);
                 QStringList tags = written.typeId() == QMetaType::QStringList ||
                                            written.typeId() == QMetaType::QVariantList
                                        ? written.toStringList()
@@ -2793,8 +2796,7 @@ int VaultController::tagAll(const QStringList &paths, const QString &tag, bool a
                     tags.removeIf([&name](const QString &each) {
                         return each.compare(name, Qt::CaseInsensitive) == 0;
                     });
-                return setFrontMatterKey(text, u"tags"_s,
-                                         tags.isEmpty() ? QVariant() : QVariant(tags));
+                return setFrontMatterKey(text, key, tags.isEmpty() ? QVariant() : QVariant(tags));
             },
             true);
         changed += done ? 1 : 0;

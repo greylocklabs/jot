@@ -2901,6 +2901,16 @@ void TestVaultController::changesSeveralAtOnceAsOneStep()
     QVERIFY(notefile::read(m_root + u"/Recipes/Sourdough.md"_s, &error)->contains(u"breakfast"_s));
     QVERIFY(m_vault->undo());
     QVERIFY(!notefile::read(m_root + u"/Recipes/Sourdough.md"_s, &error)->contains(u"breakfast"_s));
+    // A note whose front matter says `tag:` keeps that key, with the new tag beside the old.
+    QVERIFY(notefile::write(m_root + u"/Recipes/Tagged.md"_s,
+                            u"---\ntag: [baking]\n---\nBread.\n"_s, &error));
+    QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"#breakfast"_s, true), 1);
+    QString tagged = *notefile::read(m_root + u"/Recipes/Tagged.md"_s, &error);
+    QVERIFY2(tagged.contains(u"baking"_s) && tagged.contains(u"breakfast"_s) &&
+                 !tagged.contains(u"tags:"_s),
+             qPrintable(tagged));
+    QCOMPARE(m_vault->tagAll({u"Recipes/Tagged.md"_s}, u"baking"_s, false), 1);
+    QVERIFY(!notefile::read(m_root + u"/Recipes/Tagged.md"_s, &error)->contains(u"baking"_s));
 
     // Trashed together, and back with one undo.
     QCOMPARE(m_vault->trashAll({u"Recipes/Pancakes.md"_s, u"Recipes/Sourdough.md"_s}), 2);
