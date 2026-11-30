@@ -43,6 +43,7 @@ private Q_SLOTS:
     void opensCleanly_data();
     void opensCleanly();
     void picksANoteToMoveTextTo();
+    void keepsAQuickAddDraftWhenCapturing();
     void everyModalHasAClose_data();
     void everyModalHasAClose();
     void settingsTabsFitWithoutScrolling();
@@ -208,6 +209,28 @@ void TestDialogs::picksANoteToMoveTextTo()
     QCOMPARE(picked.first().at(1).toString(), u"Someday"_s);
     QTRY_VERIFY(!switcher->property("opened").toBool());
     QVERIFY(!switcher->property("picking").toBool());
+}
+
+void TestDialogs::keepsAQuickAddDraftWhenCapturing()
+{
+    QQuickWindow window;
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import Jot.Ui\nQuickAdd {}\n", QUrl(u"qrc:/test.qml"_s));
+    std::unique_ptr<QObject> quickAdd(component.create());
+    QVERIFY2(quickAdd, qPrintable(component.errorString()));
+    quickAdd->setProperty("parent", QVariant::fromValue(window.contentItem()));
+    auto *input = quickAdd->findChild<QObject *>(u"quickAddInput"_s);
+    QVERIFY(input);
+    // A capture fills it when empty, and goes after a to-do half typed.
+    QMetaObject::invokeMethod(quickAdd.get(), "openWith", Q_ARG(QVariant, u"Rope guide"_s));
+    QCOMPARE(input->property("text").toString(), u"Rope guide"_s);
+    input->setProperty("text", u"Call Soren"_s);
+    QMetaObject::invokeMethod(quickAdd.get(), "openWith", Q_ARG(QVariant, u"about rope"_s));
+    QCOMPARE(input->property("text").toString(), u"Call Soren about rope"_s);
 }
 
 void TestDialogs::everyModalHasAClose()

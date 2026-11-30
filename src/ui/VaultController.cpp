@@ -1039,6 +1039,16 @@ void VaultController::setFoldedSidebar(const QStringList &sections)
     Q_EMIT foldedSidebarChanged();
 }
 
+bool VaultController::openLinkedVault(const QString &path)
+{
+    // A link never makes a vault of a folder, nor changes which is used, unless it is one.
+    if (!QFileInfo(QDir(path).filePath(u".jot/vault.yaml"_s)).isFile()) {
+        setProblem(tr("A link asked to open %1, which is no Jot vault.").arg(path));
+        return false;
+    }
+    return openPath(path);
+}
+
 QString VaultController::notePathFor(const QString &note) const
 {
     if (!m_index || note.trimmed().isEmpty())

@@ -293,9 +293,13 @@ int main(int argc, char *argv[])
                                           Q_ARG(QVariant, url->captured()));
             return;
         }
+        // Another vault only when it is one, and the note looked for only once it is open.
         if (!url->vault.isEmpty() &&
-            (!vault.isOpen() || QDir(vault.root()) != QDir(QDir::cleanPath(url->vault))))
-            vault.openPath(QDir::cleanPath(url->vault));
+            (!vault.isOpen() || QDir(vault.root()) != QDir(QDir::cleanPath(url->vault))) &&
+            !vault.openLinkedVault(QDir::cleanPath(url->vault))) {
+            showWindow({}, token);
+            return;
+        }
         if (const QString path = vault.notePathFor(url->note); !path.isEmpty()) {
             vault.setShowingTasks(false);
             vault.setShowingTrash(false);

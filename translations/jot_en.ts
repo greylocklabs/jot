@@ -2825,6 +2825,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Open a vault to add this to its inbox.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This vault cannot be changed, so nothing can be added to its inbox.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add to inbox</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6109,6 +6117,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Could not make today&apos;s note: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A link asked to open %1, which is no Jot vault.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
