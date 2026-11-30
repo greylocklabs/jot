@@ -3606,6 +3606,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>From anywhere</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Oldest first</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3730,10 +3734,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Quick capture</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Add a to-do from anywhere with %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3747,6 +3747,22 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Bind a key to jot-gui --quick-add in your desktop&apos;s shortcut settings to add a to-do from anywhere.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Jot&apos;s window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 with %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No key from anywhere for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a command...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6541,6 +6557,10 @@ Press %1 to make one.</source>
     <name>main</name>
     <message>
         <source>Keeps Jot running for to-do reminders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show Jot&apos;s window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

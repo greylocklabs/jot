@@ -1,4 +1,5 @@
 #include "DesktopTextScale.h"
+#include "KeyRouter.h"
 #include "MediaLog.h"
 #include "QuickCapture.h"
 #include "ReleaseInfo.h"
@@ -325,10 +326,31 @@ int main(int argc, char *argv[])
                      });
     QObject::connect(&capture, &jot::QuickCapture::activated, &engine,
                      [&](const QString &token) { showWindow(u"quickAdd"_s, token); });
+    // Other commands with keys from anywhere show the window and run there.
+    QObject::connect(&capture, &jot::QuickCapture::commandActivated, &engine,
+                     [&](const QString &id, const QString &token) {
+                         showWindow(id == u"showWindow"_s ? QString() : id, token);
+                     });
+    const auto globalCommands = [&settings] {
+        QHash<QString, QString> labels;
+        for (const QVariant &each : jot::KeyRouter::commands({}, {}))
+            labels.insert(each.toMap().value(u"id"_s).toString(),
+                          each.toMap().value(u"label"_s).toString());
+        labels.insert(u"showWindow"_s, QCoreApplication::translate("main", "Show Jot's window"));
+        QList<std::pair<QString, QString>> commands;
+        for (const QString &id : settings.globalShortcuts()) {
+            if (labels.contains(id))
+                commands.append({id, labels.value(id)});
+        }
+        return commands;
+    };
     if (!standalone) {
         capture.setWanted(settings.quickCaptureKey());
+        capture.setCommands(globalCommands());
         QObject::connect(&settings, &jot::Settings::quickCaptureKeyChanged, &capture,
                          [&] { capture.setWanted(settings.quickCaptureKey()); });
+        QObject::connect(&settings, &jot::Settings::globalShortcutsChanged, &capture,
+                         [&] { capture.setCommands(globalCommands()); });
     }
     if (parser.isSet(quickAddOption))
         QTimer::singleShot(0, &engine, [&] { showWindow(u"quickAdd"_s); });

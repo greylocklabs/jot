@@ -88,14 +88,29 @@ QuickCapture *QuickCapture::create(QQmlEngine *, QJSEngine *)
 
 void QuickCapture::setWanted(bool wanted)
 {
+    if (m_wanted == wanted && (bound() || m_opening || !wanted))
+        return;
     m_wanted = wanted;
+    update();
+}
+
+void QuickCapture::setCommands(const QList<std::pair<QString, QString>> &commands)
+{
+    if (m_commands == commands)
+        return;
+    m_commands = commands;
+    update();
+}
+
+void QuickCapture::update()
+{
     if (!m_available)
         return;
-    if (!wanted) {
-        close();
+    // The keys are bound once a session, so another set starts a new one.
+    close();
+    if (!m_wanted && m_commands.isEmpty())
         return;
-    }
-    if (bound() || m_opening)
+    if (m_opening)
         return;
     // An app outside a sandbox says who it is first, so the desktop can keep its key.
     QDBusMessage registry = QDBusMessage::createMethodCall(
@@ -136,7 +151,7 @@ void QuickCapture::sessionCreated(uint response, const QVariantMap &results)
     }
     m_session = pathOf(results.value(u"session_handle"_s));
     Q_EMIT changed();
-    if (!m_wanted) {
+    if (!m_wanted && m_commands.isEmpty()) {
         close();
         return;
     }
@@ -145,10 +160,14 @@ void QuickCapture::sessionCreated(uint response, const QVariantMap &results)
 
 void QuickCapture::bind()
 {
-    const QList<PortalShortcut> shortcuts = {
-        {QString::fromLatin1(kId),
-         {{u"description"_s, tr("Add a to-do to Jot's inbox")},
-          {u"preferred_trigger"_s, QString::fromLatin1(kPreferred)}}}};
+    QList<PortalShortcut> shortcuts;
+    if (m_wanted)
+        shortcuts.append({QString::fromLatin1(kId),
+                          {{u"description"_s, tr("Add a to-do to Jot's inbox")},
+                           {u"preferred_trigger"_s, QString::fromLatin1(kPreferred)}}});
+    // The desktop chooses the other keys, or asks.
+    for (const auto &[id, description] : std::as_const(m_commands))
+        shortcuts.append({id, {{u"description"_s, description}}});
     request(u"BindShortcuts"_s,
             {QVariant::fromValue(QDBusObjectPath(m_session)), QVariant::fromValue(shortcuts),
              QString()},
@@ -163,19 +182,24 @@ void QuickCapture::shortcutsBound(uint response, const QVariantMap &results)
     }
     const auto shortcuts =
         qdbus_cast<QList<PortalShortcut>>(results.value(u"shortcuts"_s).value<QDBusArgument>());
-    for (const PortalShortcut &shortcut : shortcuts) {
-        if (shortcut.id == QLatin1StringView(kId))
-            m_trigger = shortcut.properties.value(u"trigger_description"_s).toString();
-    }
-    qCInfo(lcUi) << "quick capture key:" << m_trigger;
+    m_triggers.clear();
+    for (const PortalShortcut &shortcut : shortcuts)
+        m_triggers.insert(shortcut.id,
+                          shortcut.properties.value(u"trigger_description"_s).toString());
+    qCInfo(lcUi) << "keys from anywhere:" << m_triggers;
     Q_EMIT changed();
 }
 
 void QuickCapture::shortcutActivated(const QDBusObjectPath &session, const QString &id, qulonglong,
                                      const QVariantMap &options)
 {
-    if (session.path() == m_session && id == QLatin1StringView(kId))
-        Q_EMIT activated(options.value(u"activation_token"_s).toString());
+    if (session.path() != m_session)
+        return;
+    const QString token = options.value(u"activation_token"_s).toString();
+    if (id == QLatin1StringView(kId))
+        Q_EMIT activated(token);
+    else
+        Q_EMIT commandActivated(id, token);
 }
 
 void QuickCapture::close()
@@ -185,7 +209,7 @@ void QuickCapture::close()
     m_bus.send(QDBusMessage::createMethodCall(kService, m_session,
                                               u"org.freedesktop.portal.Session"_s, u"Close"_s));
     m_session.clear();
-    m_trigger.clear();
+    m_triggers.clear();
     Q_EMIT changed();
 }
 

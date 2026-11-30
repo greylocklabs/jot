@@ -102,6 +102,10 @@ class Settings : public QObject
     /// A system-wide key opens quick add, from anywhere on the desktop.
     Q_PROPERTY(bool quickCaptureKey READ quickCaptureKey WRITE setQuickCaptureKey NOTIFY
                    quickCaptureKeyChanged)
+    /// The commands given a key that works from any app, by KeyRouter's action ids, and
+    /// "showWindow"; the desktop chooses each key, and keeps them for this computer.
+    Q_PROPERTY(QStringList globalShortcuts READ globalShortcuts WRITE setGlobalShortcuts NOTIFY
+                   globalShortcutsChanged)
     /// When, as "HH:mm" local time, a to-do due on a day with no time of its own reminds.
     Q_PROPERTY(QString reminderTime READ reminderTime WRITE setReminderTime NOTIFY remindersChanged)
     /// Days a deleted note stays in Jot's trash before going to the desktop's; 0 keeps it there
@@ -251,6 +255,8 @@ public:
     [[nodiscard]] bool remindersOn() const { return m_remindersOn; }
     void setRemindersOn(bool on);
     [[nodiscard]] bool quickCaptureKey() const { return m_quickCaptureKey; }
+    [[nodiscard]] QStringList globalShortcuts() const { return m_globalShortcuts; }
+    void setGlobalShortcuts(const QStringList &commands);
     void setQuickCaptureKey(bool on);
     [[nodiscard]] QString reminderTime() const { return m_reminderTime; }
     /// Takes "H:mm" or "HH:mm"; anything else is ignored.
@@ -301,6 +307,7 @@ Q_SIGNALS:
     void syncRemoteChanged();
     void remindersChanged();
     void quickCaptureKeyChanged();
+    void globalShortcutsChanged();
     void trashChanged();
     void autosaveChanged();
     void spellcheckChanged();
@@ -357,6 +364,7 @@ private:
     bool m_keepRunning = true;
     bool m_remindersOn = true;
     bool m_quickCaptureKey = false;
+    QStringList m_globalShortcuts;
     QString m_reminderTime = QStringLiteral("09:00");
     QDateTime m_lastReminderCheck;
 };

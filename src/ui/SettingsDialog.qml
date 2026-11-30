@@ -2039,7 +2039,7 @@ Popup {
                 }
 
                 Section {
-                    title: qsTr("Quick capture")
+                    title: qsTr("From anywhere")
                     visible: root.tab === "keyboard"
 
                     Toggle {
@@ -2062,6 +2062,95 @@ Popup {
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.textSm
+                    }
+                    // Any other command can have a key from anywhere too, the desktop's to give.
+                    KeyRouter {
+                        id: globalKeys
+                    }
+                    Repeater {
+                        model: QuickCapture.available ? Settings.globalShortcuts : []
+
+                        Item {
+                            id: globalRow
+
+                            required property string modelData
+                            readonly property string label: modelData === "showWindow" ? qsTr(
+                                                                                             "Show Jot's window") :
+                                                                                         globalKeys.commands(
+                                                                                             "", []).find(
+                                                                                             each => each.id
+                                                                                                     === modelData)
+                                                                                         ?.label
+                                                                                         ?? modelData
+
+                            objectName: "globalShortcut"
+                            width: parent.width
+                            height: Theme.listRowHeight
+
+                            Text {
+                                anchors {
+                                    left: parent.left
+                                    right: removeGlobal.left
+                                    rightMargin: Theme.space3
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                elide: Text.ElideRight
+                                text: (QuickCapture.triggers[globalRow.modelData] ?? "") !== ""
+                                      ? qsTr("%1 with %2").arg(globalRow.label).arg(
+                                            QuickCapture.triggers[globalRow.modelData]) :
+                                        globalRow.label
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textMd
+                            }
+                            CloseButton {
+                                id: removeGlobal
+
+                                anchors {
+                                    right: parent.right
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                Accessible.name: qsTr("No key from anywhere for %1").arg(
+                                                     globalRow.label)
+                                onClicked: Settings.globalShortcuts
+                                           = Settings.globalShortcuts.filter(each => each
+                                                                                     !== globalRow.modelData)
+                            }
+                        }
+                    }
+                    StickerButton {
+                        id: addGlobal
+
+                        objectName: "addGlobalShortcut"
+                        visible: QuickCapture.available
+                        text: qsTr("Add a command...")
+                        onClicked: globalMenu.popup(addGlobal, 0, addGlobal.height + Theme.space1)
+
+                        MenuCard {
+                            id: globalMenu
+
+                            minimumWidth: 280
+
+                            Repeater {
+                                model: globalMenu.opened ? [
+                                                               {
+                                                                   "id": "showWindow",
+                                                                   "label": qsTr(
+                                                                                "Show Jot's window")
+                                                               }
+                                                           ].concat(globalKeys.commands("",
+                                                                                        [])).filter(
+                                                               each => !Settings.globalShortcuts.includes(
+                                                                           each.id)) : []
+
+                                MenuEntry {
+                                    required property var modelData
+                                    text: modelData.label
+                                    onTriggered: Settings.globalShortcuts
+                                                 = Settings.globalShortcuts.concat([modelData.id])
+                                }
+                            }
+                        }
                     }
                 }
 

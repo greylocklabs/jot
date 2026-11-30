@@ -523,6 +523,11 @@ void TestSettings::keepsDailyAndMoveChoices()
     settings.setMoveLeavesLink(false);
     QVERIFY(Settings(path).openTodayAtStart());
     QVERIFY(!Settings(path).moveLeavesLink());
+    // Keys from anywhere are this computer's, kept with quick capture's.
+    settings.setGlobalShortcuts({u"dailyNote"_s, u"showWindow"_s});
+    QCOMPARE(Settings(path).globalShortcuts(), (QStringList{u"dailyNote"_s, u"showWindow"_s}));
+    QSettings local(dir.filePath(u"local.ini"_s), QSettings::IniFormat);
+    QCOMPARE(local.value(u"app/globalShortcuts"_s).toStringList().size(), 2);
 }
 
 void TestSettings::keepsEachVaultsFoldedSidebarHere()
