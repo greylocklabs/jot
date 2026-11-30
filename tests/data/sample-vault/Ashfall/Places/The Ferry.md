@@ -22,4 +22,7 @@ Before each crossing, a checklist rather than to-dos, so `tasks: off` keeps it o
 - [x] Check the rope
 - [ ] Light the lamp
 
+> [!WARNING] High water
+> No crossing when the river covers the lowest step.
+
 [route]: ../Route.md

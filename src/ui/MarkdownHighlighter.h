@@ -1,5 +1,6 @@
 #pragma once
 
+#include "jot/Callout.h"
 #include "jot/CodeColors.h"
 #include "jot/Diagram.h"
 #include "jot/NoteScan.h"
@@ -13,6 +14,7 @@
 #include <QTextBlockUserData>
 #include <QTextCharFormat>
 #include <QTextCursor>
+#include <array>
 
 #include "jot/WebVideo.h"
 
@@ -65,6 +67,8 @@ public:
         int imageHeight = 360;
         /// The theme diagrams are drawn in.
         DiagramStyle diagram;
+        /// Each kind of callout's color, in CalloutKind's order.
+        std::array<QColor, 5> callouts;
     };
 
     /// An image shown in place of a line that holds only its link, or of a diagram's fence.
@@ -168,6 +172,20 @@ public:
     enum State { Normal = 0, InFence = 1, InFrontMatter = 2, InMath = 3 };
     /// A block state without the code's own state packed above it.
     [[nodiscard]] static int kindOf(int state) { return state < 0 ? Normal : state & 3; }
+    /// A line in a callout keeps its kind and depth in its state's higher bits, so the quote's
+    /// lines after it are drawn as it is.
+    [[nodiscard]] static int calloutState(CalloutKind kind, int depth)
+    {
+        return Normal | (int(kind) + 1) << 2 | std::min(depth, 31) << 5;
+    }
+    [[nodiscard]] static std::optional<std::pair<CalloutKind, int>> calloutOf(int state)
+    {
+        if (state < 0 || kindOf(state) != Normal || ((state >> 2) & 7) == 0)
+            return std::nullopt;
+        return std::pair{CalloutKind(((state >> 2) & 7) - 1), (state >> 5) & 31};
+    }
+    /// How wide the room on a callout's first line is for its icon and the gap after it.
+    [[nodiscard]] static qreal calloutIconRoom(int pixelSize);
 
 protected:
     void highlightBlock(const QString &text) override;
@@ -203,6 +221,9 @@ private:
     void reserve(const QString &text, int at, int height);
     /// Shows the note's headings in place of a table of contents marker; says whether it did.
     bool contentsLine(const QString &text);
+    /// Draws a line of a callout: its `>` marks in its color, and on its first line the title,
+    /// with room kept for the icon the editor lays over it. False when it is in none.
+    bool calloutLine(const QString &text);
     /// The first and last lines of the diagram fence `block` is in, or -1 for both when it
     /// is in none; a fence still open to the end of the note is not drawn yet.
     [[nodiscard]] std::pair<int, int> diagramFence(const QTextBlock &block) const;

@@ -84,6 +84,7 @@ private Q_SLOTS:
     void anOutsideEditKeepsTheCursorWhereItWas();
     void showsImagesInPlaceOfTheirLinks();
     void sizesPicturesFromTheirAltText();
+    void drawsCallouts();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1019,6 +1020,75 @@ void TestNoteEditor::sizesPicturesFromTheirAltText()
         return 0;
     };
     QTRY_COMPARE(readWidth(), 120);
+    m_settings->setReadMode(false);
+}
+
+void TestNoteEditor::drawsCallouts()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    QVERIFY(styler);
+    const QString text = u"Top\n\n> [!TIP] Packing\n> Bring rope.\n\n> [!caution]\n> Hot.\n\n"
+                         u"> Plain.\n"_s;
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", 0);
+    const auto kinds = [styler] {
+        QStringList kinds;
+        for (const QVariant &each : styler->property("callouts").toList())
+            kinds.append(each.toMap().value(u"kind"_s).toString());
+        return kinds;
+    };
+    QTRY_COMPARE(kinds(), (QStringList{u"tip"_s, u"caution"_s}));
+    QCOMPARE(styler->property("callouts").toList().first().toMap().value(u"position"_s).toInt(),
+             int(text.indexOf(u"[!TIP]"_s)));
+
+    // Each has its icon, which gives way to the marker on the cursor's line.
+    const auto icons = [&] {
+        int shown = 0;
+        const std::function<void(QQuickItem *)> look = [&](QQuickItem *item) {
+            if (item->objectName() == u"calloutIcon"_s && item->isVisible())
+                ++shown;
+            for (QQuickItem *child : item->childItems())
+                look(child);
+        };
+        look(body);
+        return shown;
+    };
+    QTRY_COMPARE(icons(), 2);
+    body->setProperty("cursorPosition", int(text.indexOf(u"Packing"_s)));
+    QTRY_COMPARE(icons(), 1);
+
+    // The format row's button makes one.
+    body->setProperty("text", u"Pack the rope"_s);
+    body->setProperty("cursorPosition", 3);
+    QVariantMap selection;
+    QVERIFY(QMetaObject::invokeMethod(styler, "format", Q_RETURN_ARG(QVariantMap, selection),
+                                      Q_ARG(QString, u"callout"_s), Q_ARG(int, 3), Q_ARG(int, 3),
+                                      Q_ARG(QString, QString())));
+    QCOMPARE(body->property("text").toString(), u"> [!NOTE]\n> Pack the rope"_s);
+
+    // Read mode draws the title in place of the marker, with the bar in the callout's color.
+    body->setProperty("text", text);
+    m_settings->setReadMode(true);
+    QQuickItem *reader = find(u"reader"_s);
+    QTRY_VERIFY(reader->isVisible());
+    auto *reading = m_editor->findChild<QObject *>(u"reading"_s);
+    QTRY_COMPARE(reading->property("callouts").toList().size(), 2);
+    QTextDocument *doc =
+        reader->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+    QVERIFY(!doc->toPlainText().contains(u"[!"_s));
+    const QStringList titles = [&] {
+        QStringList found;
+        for (const QVariant &each : reading->property("callouts").toList())
+            found.append(doc->findBlock(each.toMap().value(u"position"_s).toInt()).text());
+        return found;
+    }();
+    QCOMPARE(titles, (QStringList{u"Packing"_s, u"Caution"_s}));
+    int colored = 0;
+    for (const QVariant &run : reading->property("quoteRuns").toList())
+        colored += run.toMap().contains(u"color"_s);
+    QCOMPARE(colored, 2);
     m_settings->setReadMode(false);
 }
 

@@ -12,6 +12,20 @@ Jot's notes are plain Markdown files. This is what Jot reads in them, and what e
 The line `---` on its own draws a rule. Ctrl+B, Ctrl+I, Ctrl+Shift+X and Ctrl+E format the
 selection, and Ctrl+1 to Ctrl+3 make headings.
 
+## Callouts
+
+```text
+> [!NOTE]
+> A quote that starts like this is a callout.
+> [!tip] A title of its own
+```
+
+GitHub's NOTE, TIP, IMPORTANT, WARNING and CAUTION each have a color and an icon, and Obsidian's
+types and titles work too. The format row's flag button makes one.
+
+> [!TIP]
+> Drawn like this.
+
 ## Lists
 
 ```text

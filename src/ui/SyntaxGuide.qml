@@ -88,6 +88,15 @@ Popup {
                     runs: guideReader.codeRuns
                     padding: guideReader.codePadding
                 }
+                QuoteBars {
+                    view: guide
+                    runs: guideReader.quoteRuns
+                    indent: guideReader.quoteIndent
+                }
+                CalloutIcons {
+                    view: guide
+                    callouts: guideReader.callouts
+                }
 
                 NoteReader {
                     id: guideReader

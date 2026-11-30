@@ -42,6 +42,9 @@ enum class LineStyle { Bullet, Numbered, Task, Quote, Heading1, Heading2, Headin
 
 /// Fences the lines the selection touches as a code block, or unfences them.
 [[nodiscard]] Edit codeBlock(const QString &text, qsizetype from, qsizetype to);
+/// Makes the lines from `from` to `to` a callout, `> [!NOTE]` above them and each quoted, with the
+/// cursor after them. An empty line becomes an empty callout to write in.
+[[nodiscard]] Edit callout(const QString &text, qsizetype from, qsizetype to);
 
 /// What Return does on a list item or quote: starts the next item, with the next number or
 /// an unticked box, or ends the list when the item is empty. Nothing when the cursor is not
