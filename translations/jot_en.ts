@@ -4805,10 +4805,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>jot: no note or notebook called exactly %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>jot: %1 is a data file; rename it in the app</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4866,6 +4862,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>jot: could not rename %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: no one note or notebook is called exactly %1; give its path</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

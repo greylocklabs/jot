@@ -287,18 +287,27 @@ QString VaultCommands::find(const QString &name) const
 
 QString VaultCommands::findExactly(const QString &name) const
 {
-    const QString linked = m_index.resolve(name, {});
-    if (Vault::isListed(linked))
-        return linked;
+    // Its path, with or without .md.
+    const QString clean = QDir::cleanPath(name.trimmed());
+    if (insideVault(clean) && !clean.startsWith(u'.')) {
+        for (const QString &path : {clean, clean + u".md"_s}) {
+            if (Vault::isListed(path) && QFileInfo(m_vault.absolute(path)).isFile())
+                return path;
+        }
+    }
+    // Else its title, file name or an alias, when only one note has it.
     QString found;
     for (const NoteInfo &note : m_index.notesIn({})) {
-        for (const QString &candidate : QStringList{note.title} + note.aliases) {
-            if (candidate.compare(name.trimmed(), Qt::CaseInsensitive) != 0 || found == note.path)
-                continue;
-            if (!found.isEmpty())
-                return {};
-            found = note.path;
-        }
+        const QStringList names =
+            QStringList{note.title, Vault::titleFromPath(note.path)} + note.aliases;
+        const bool named = std::ranges::any_of(names, [&name](const QString &each) {
+            return each.compare(name.trimmed(), Qt::CaseInsensitive) == 0;
+        });
+        if (!named)
+            continue;
+        if (!found.isEmpty())
+            return {};
+        found = note.path;
     }
     return found;
 }
@@ -342,6 +351,10 @@ int VaultCommands::rename(const QString &name, const QString &title, bool json)
         m_err << tr("usage: jot rename <note or notebook> <new name>") << "\n";
         return 2;
     }
+    if (!m_vault.writable()) {
+        m_err << tr("jot: this vault is from a newer Jot, so this one only reads it") << "\n";
+        return 1;
+    }
     QString error;
     // A notebook by its path, else a note by its path, title or alias.
     const QString folder = QDir::cleanPath(name.trimmed());
@@ -371,7 +384,8 @@ int VaultCommands::rename(const QString &name, const QString &title, bool json)
     // Exactly, as a rename rewrites links across the vault.
     const QString path = findExactly(name);
     if (path.isEmpty()) {
-        m_err << tr("jot: no note or notebook called exactly %1").arg(name) << "\n";
+        m_err << tr("jot: no one note or notebook is called exactly %1; give its path").arg(name)
+              << "\n";
         return 1;
     }
     if (Vault::isDataFile(path)) {

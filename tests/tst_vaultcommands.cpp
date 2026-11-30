@@ -238,6 +238,20 @@ void TestVaultCommands::makesDailyNotesAndRenames()
     QVERIFY(!QFileInfo::exists(m_vault->absolute(u"Cooking"_s)));
     // Only a note named exactly, as a near one may not be what was meant.
     QCOMPARE(run([](auto &c) { return c.rename(u"mara ve"_s, u"Someone"_s, false); }), 1);
+    // Nor one of two with the name, which its path picks.
+    QVERIFY(QDir().mkpath(m_vault->absolute(u"Elsewhere"_s)));
+    QVERIFY(
+        notefile::write(m_vault->absolute(u"Elsewhere/Mara Vey.md"_s), u"Another.\n"_s, &error));
+    m_index->update({u"Elsewhere/Mara Vey.md"_s});
+    QCOMPARE(run([](auto &c) { return c.rename(u"Mara Vey"_s, u"Someone"_s, false); }), 1);
+    QCOMPARE(run([](auto &c) { return c.rename(u"Elsewhere/Mara Vey"_s, u"Someone"_s, true); }), 0);
+    QCOMPARE(json().object().value(u"to"_s).toString(), u"Elsewhere/Someone.md"_s);
+    // A vault from a newer Jot is only read.
+    QVERIFY(notefile::write(m_vault->absolute(u".jot/vault.yaml"_s), u"format: 99\n"_s, &error));
+    QCOMPARE(run([](auto &c) { return c.rename(u"Someone"_s, u"Who: else?"_s, false); }), 1);
+    QVERIFY(m_err.contains(u"newer Jot"_s));
+    QVERIFY(!notefile::read(m_vault->absolute(u"Elsewhere/Someone.md"_s), &error)
+                 ->contains(u"title:"_s));
 }
 
 void TestVaultCommands::showsANoteByTitleAliasOrPath()

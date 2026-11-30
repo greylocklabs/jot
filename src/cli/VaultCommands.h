@@ -65,8 +65,8 @@ public:
 
     /// The note `name` names, by path, title or alias, or empty.
     [[nodiscard]] QString find(const QString &name) const;
-    /// The note `name` names exactly, by path, title or alias, for what writes to it; empty when
-    /// none or several do.
+    /// The note `name` names exactly, by path, title, file name or alias, for what writes to it;
+    /// empty when none or several do.
     [[nodiscard]] QString findExactly(const QString &name) const;
 
 private:
