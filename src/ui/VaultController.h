@@ -271,6 +271,9 @@ public:
     /// The note `note` names, a path from the vault's root or a title, alias or name as a link
     /// would, or empty when none fits.
     Q_INVOKABLE QString notePathFor(const QString &note) const;
+    /// Opens the vault at `path`, as a jot:// link asks, only when it is one already: a folder
+    /// that holds `.jot/vault.yaml`. False, saying why, when it is not or could not be opened.
+    bool openLinkedVault(const QString &path);
     /// Opens the daily note before the one shown, or after it with `step` 1, skipping days with
     /// none; false when the note shown is no daily note or there is none that way.
     Q_INVOKABLE bool openNextDailyNote(int step);

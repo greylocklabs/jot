@@ -2828,6 +2828,13 @@ void TestVaultController::findsANoteByPathOrTitle()
     QCOMPARE(m_vault->notePathFor(u"pancakes"_s), u"Recipes/Pancakes.md"_s);
     QCOMPARE(m_vault->notePathFor(u"Mara Vey"_s), u"Ashfall/Characters/Mara Vey.md"_s);
     QCOMPARE(m_vault->notePathFor(u"Nothing called this"_s), QString());
+
+    // A link opens only a folder that is a vault already, and makes none of another.
+    QTemporaryDir plain;
+    QVERIFY(!m_vault->openLinkedVault(plain.path()));
+    QVERIFY(!QFileInfo::exists(plain.filePath(u".jot"_s)));
+    QCOMPARE(m_vault->root(), m_root);
+    QVERIFY(!m_vault->problem().isEmpty());
 }
 
 void TestVaultController::suggestsFrontMatterKeysAndValues()

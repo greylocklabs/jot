@@ -12,7 +12,8 @@ Popup {
 
     /// Opens with `text` to add, as a jot://capture link brings; nothing is added until Return.
     function openWith(text) {
-        input.text = text
+        // A to-do half typed keeps what was typed, the capture after it.
+        input.text = input.text.trim() === "" ? text : input.text.trim() + " " + text
         open()
     }
 
@@ -86,12 +87,26 @@ Popup {
             font.weight: Theme.weightStrong
         }
 
+        // Why it cannot be added, as with no vault open or one from a newer Jot.
+        Text {
+            objectName: "quickAddCannot"
+            width: parent.width
+            leftPadding: Theme.space2
+            visible: !Vault.isOpen || !Vault.writable
+            wrapMode: Text.Wrap
+            text: !Vault.isOpen ? qsTr("Open a vault to add this to its inbox.") : qsTr(
+                                      "This vault cannot be changed, so nothing can be added to its inbox.")
+            color: Theme.danger
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.textSm
+        }
+
         Row {
             spacing: Theme.space2
 
             StickerButton {
                 accent: true
-                enabled: root.task.title !== "" && Vault.writable
+                enabled: root.task.title !== "" && Vault.isOpen && Vault.writable
                 text: qsTr("Add to inbox")
                 onClicked: root.add()
             }
