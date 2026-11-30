@@ -287,6 +287,10 @@ void TestMarkdownEdit::makesCallouts()
     QFETCH(QString, after);
     const Marked in = unmark(before);
     QCOMPARE(applied(in.text, callout(in.text, in.from, in.to)), after);
+    // Of another kind, its type is written in capitals, as GitHub writes them.
+    const Marked line = unmark(u"Mind the |rope"_s);
+    QCOMPARE(applied(line.text, callout(line.text, line.from, line.to, u"warning"_s)),
+             u"> [!WARNING]\n> Mind the rope|"_s);
 }
 
 // An empty `after` means Return is left to break the line as usual.

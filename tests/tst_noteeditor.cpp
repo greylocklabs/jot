@@ -1548,9 +1548,17 @@ void TestNoteEditor::runsSlashCommands()
     QTRY_VERIFY(offered().size() > 10);
     QVERIFY(offered().contains(u"scene"_s));
     type(u"cal"_s);
-    QTRY_COMPARE(offered(), QStringList{u"Callout"_s});
+    // Each kind of callout, a note first.
+    QTRY_COMPARE(offered().size(), 5);
+    QCOMPARE(offered().first(), u"Callout: note"_s);
     QTest::keyClick(m_window.get(), Qt::Key_Return);
     QTRY_COMPARE(body->property("text").toString(), u"> [!NOTE]\n> "_s);
+    // Its type after the word, as /callout tip.
+    body->setProperty("text", QString());
+    type(u"/callout ti"_s);
+    QTRY_COMPARE(offered(), QStringList{u"Callout: tip"_s});
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    QTRY_COMPARE(body->property("text").toString(), u"> [!TIP]\n> "_s);
 
     // After a space too; the command takes the slash and what was typed away.
     body->setProperty("text", QString());

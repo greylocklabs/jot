@@ -182,6 +182,8 @@ public:
     /// What a to-do's priority is flagged in: red for 1, urgent, then the theme's own orange and
     /// blue for 2 and 3, and muted text for 4, low. Clear for none.
     Q_INVOKABLE QColor priorityColor(int priority) const;
+    /// The color callouts of `kind`, as "tip", are drawn in.
+    Q_INVOKABLE QColor calloutColor(const QString &kind) const;
     /// What a note type's `color` is drawn in: a named hue at the accent's own lightness, so it
     /// suits the theme, a `#rrggbb` color as it is, or muted text for none.
     Q_INVOKABLE QColor typeColor(const QString &color) const;

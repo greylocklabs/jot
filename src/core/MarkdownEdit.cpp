@@ -596,7 +596,7 @@ Edit codeBlock(const QString &text, qsizetype from, qsizetype to)
     return difference(text, changed, from + 4, to + 4);
 }
 
-Edit callout(const QString &text, qsizetype from, qsizetype to)
+Edit callout(const QString &text, qsizetype from, qsizetype to, const QString &kind)
 {
     from = std::clamp<qsizetype>(from, 0, text.size());
     to = std::clamp<qsizetype>(to, 0, text.size());
@@ -610,7 +610,7 @@ Edit callout(const QString &text, qsizetype from, qsizetype to)
         line = line.trimmed().startsWith(u'>') ? line : (line.isEmpty() ? u">"_s : u"> "_s + line);
     if (lines.size() == 1 && lines.first() == u">")
         lines.first() = u"> "_s;
-    const QString block = u"> [!NOTE]\n"_s + lines.join(u'\n');
+    const QString block = u"> [!"_s + kind.trimmed().toUpper() + u"]\n"_s + lines.join(u'\n');
     const QString changed = text.left(first) + block + text.mid(end);
     const qsizetype cursor = first + block.size();
     return difference(text, changed, cursor, cursor);

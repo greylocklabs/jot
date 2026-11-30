@@ -202,6 +202,65 @@ Rectangle {
             format: "callout"
             tip: qsTr("Callout")
         }
+        // The other kinds of callout, each in its color.
+        FormatButton {
+            id: calloutKinds
+
+            objectName: "calloutKinds"
+            glyph: "chevron-down"
+            tip: qsTr("Kind of callout")
+            // Squeezed into the more menu, each kind is an entry of its own.
+            menuItems: ["tip", "important", "warning", "caution"].map(kind => ({
+                "text": qsTr("Callout: %1").arg(kind),
+                "format": "callout:" + kind,
+                "enabled": enabled
+            }))
+            onClicked: calloutMenu.popup(calloutKinds, 0, calloutKinds.height)
+
+            MenuCard {
+                id: calloutMenu
+
+                objectName: "calloutMenu"
+
+                Repeater {
+                    model: [
+                        {
+                            "kind": "note",
+                            "label": qsTr("Note"),
+                            "glyph": "note"
+                        },
+                        {
+                            "kind": "tip",
+                            "label": qsTr("Tip"),
+                            "glyph": "check"
+                        },
+                        {
+                            "kind": "important",
+                            "label": qsTr("Important"),
+                            "glyph": "flag"
+                        },
+                        {
+                            "kind": "warning",
+                            "label": qsTr("Warning"),
+                            "glyph": "bell"
+                        },
+                        {
+                            "kind": "caution",
+                            "label": qsTr("Caution"),
+                            "glyph": "stop"
+                        }
+                    ]
+
+                    MenuEntry {
+                        required property var modelData
+                        text: modelData.label
+                        glyph: modelData.glyph
+                        glyphColor: Theme.calloutColor(modelData.kind)
+                        onTriggered: root.formatRequested("callout:" + modelData.kind)
+                    }
+                }
+            }
+        }
         FormatButton {
             glyph: "table"
             format: "table"

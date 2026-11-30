@@ -713,7 +713,7 @@ QVariantMap MarkdownStyler::format(const QString &action, int from, int to, cons
     } else if (action == u"codeblock") {
         step(codeBlock(working, from, to));
     } else if (action == u"callout") {
-        step(callout(working, from, to));
+        step(callout(working, from, to, argument.trimmed().isEmpty() ? u"NOTE"_s : argument));
     } else if (action == u"moveUp" || action == u"moveDown") {
         const std::optional<Edit> edit = moveBlock(working, from, to, action == u"moveUp");
         if (!edit)

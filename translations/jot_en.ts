@@ -499,6 +499,34 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Kind of callout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Callout: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Important</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Caution</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Table, or line up the one here</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1192,10 +1220,6 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Callout</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Divider</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1326,6 +1350,26 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Callout: note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Callout: tip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Callout: important</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Callout: warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Callout: caution</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

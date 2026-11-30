@@ -29,6 +29,8 @@ void TestSlashCommand::findsASlashAtTheStartOrAfterASpace_data()
     QTest::newRow("a space typed") << u"/a b"_s << -1 << QString();
     QTest::newRow("in code") << u"run `ls /tmp"_s << -1 << QString();
     QTest::newRow("after code") << u"`x` /date"_s << 4 << u"date"_s;
+    QTest::newRow("a callout's type") << u"/callout ti"_s << 0 << u"callout ti"_s;
+    QTest::newRow("callout and a space") << u"so /callout "_s << 3 << u"callout "_s;
 }
 
 void TestSlashCommand::findsASlashAtTheStartOrAfterASpace()

@@ -565,8 +565,38 @@ Rectangle {
                   },
                   {
                       "id": "callout",
-                      "text": qsTr("Callout"),
-                      "words": "callout note tip warning"
+                      "argument": "note",
+                      "text": qsTr("Callout: note"),
+                      "words": "callout note",
+                      "phrase": "callout note"
+                  },
+                  {
+                      "id": "callout",
+                      "argument": "tip",
+                      "text": qsTr("Callout: tip"),
+                      "words": "callout tip",
+                      "phrase": "callout tip"
+                  },
+                  {
+                      "id": "callout",
+                      "argument": "important",
+                      "text": qsTr("Callout: important"),
+                      "words": "callout important",
+                      "phrase": "callout important"
+                  },
+                  {
+                      "id": "callout",
+                      "argument": "warning",
+                      "text": qsTr("Callout: warning"),
+                      "words": "callout warning",
+                      "phrase": "callout warning"
+                  },
+                  {
+                      "id": "callout",
+                      "argument": "caution",
+                      "text": qsTr("Callout: caution"),
+                      "words": "callout caution",
+                      "phrase": "callout caution"
                   },
                   {
                       "id": "divider",
@@ -611,7 +641,7 @@ Rectangle {
             body.insertBlock(body.cursorPosition, Vault.templateBody(item.path))
             break
         default:
-            format(item.id, "")
+            format(item.id, item.argument ?? "")
         }
     }
 
@@ -1048,7 +1078,8 @@ Rectangle {
             body.cursorPosition = styler.lineStart(line - 1)
             body.forceActiveFocus()
         }
-        onFormatRequested: action => root.format(action, "")
+        // A callout's type comes after its action, as callout:tip.
+        onFormatRequested: action => root.format(action.split(":")[0], action.split(":")[1] ?? "")
         // Text kept as text is read again even when the mode was already set.
         onModePicked: root.readTable()
         // Other notes' links to its attachments are worth a question first.
@@ -1928,12 +1959,15 @@ Rectangle {
                         return
                     }
                     const typed = query.text.toLowerCase()
+                    // `/callout tip` names a callout's type after the word.
                     slashPopup.items = slashCommands.filter(each => typed === "" || each.words.split(
                                                                         " ").some(word
                                                                                   => word.startsWith(
                                                                                          typed))
                                                                     || each.text.toLowerCase(
-                                                                        ).includes(typed))
+                                                                        ).includes(typed) || (
+                                                                        each.phrase
+                                                                        ?? "").startsWith(typed))
                     slashPopup.highlighted = 0
                 }
 
