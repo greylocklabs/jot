@@ -49,6 +49,17 @@ public:
     /// retitle to `words`, or rm. `which` is `path:line`, as `jot todos --json` gives them, or
     /// words only one to-do's title holds.
     int changeTask(const QString &action, const QString &which, const QString &words, bool json);
+    /// Moves the note `name` names, or the notebook at `name`, to the vault's trash, as the app
+    /// does, keeping attachments other notes link into.
+    int remove(const QString &name, bool json);
+    /// What the trash holds, newest first, or what in it holds every word of `query`.
+    int listTrash(const QString &query, bool json);
+    /// Brings back the one note in the trash whose path is `which`, or which alone holds its
+    /// words.
+    int restoreFromTrash(const QString &which, bool json);
+    /// The past versions of the note `name` names, newest first; with `version`, from 1 for the
+    /// newest, prints that one, or with `restore` puts it back, keeping what it says now.
+    int history(const QString &name, int version, bool restore, bool json);
     /// The to-dos left in `view`, "all" when empty, with `tag` and of `priority`, p1 to p4 or
     /// none, when given; with `query`, those it finds, which the rest narrow further.
     int listTasks(bool json, const QString &view = {}, const QString &tag = {},

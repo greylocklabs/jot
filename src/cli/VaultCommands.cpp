@@ -4,6 +4,7 @@
 #include "jot/JoplinExport.h"
 #include "jot/JoplinImport.h"
 #include "jot/Layout.h"
+#include "jot/NoteHistory.h"
 #include "jot/NoteScan.h"
 #include "jot/QuickAdd.h"
 #include "jot/Rename.h"
@@ -15,6 +16,7 @@
 #include "jot/Templates.h"
 #include "jot/ToDos.h"
 #include "jot/TodoistImport.h"
+#include "jot/VaultTrash.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -318,6 +320,170 @@ int VaultCommands::changeTask(const QString &action, const QString &which, const
         print(m_out, QJsonObject{{u"path"_s, path}, {u"line"_s, line}, {u"action"_s, action}});
     else
         m_out << path << ":" << line << "\n";
+    return 0;
+}
+
+int VaultCommands::remove(const QString &name, bool json)
+{
+    if (!m_vault.writable()) {
+        m_err << tr("jot: this vault is from a newer Jot, so this one only reads it") << "\n";
+        return 1;
+    }
+    const QString folder = QDir::cleanPath(name.trimmed());
+    const bool notebook = !folder.isEmpty() && !folder.startsWith(u'.') &&
+                          QFileInfo(m_vault.absolute(folder)).isDir();
+    const QString path = notebook ? folder : find(name);
+    if (path.isEmpty() || path == u".") {
+        m_err << tr("jot: no note or notebook called %1").arg(name) << "\n";
+        return 1;
+    }
+    QString error;
+    QString location;
+    // Attachments another note links into stay, as in the app.
+    QStringList sharing =
+        notebook ? QStringList() : m_index.sourcesLinkingInto(Vault::assetsFolderFor(path));
+    sharing.removeAll(path);
+    const bool moved = notebook ? m_vault.trashFolder(path, &error, &location)
+                                : m_vault.trashNote(path, &error, !sharing.isEmpty(), &location);
+    if (!moved) {
+        m_err << tr("jot: could not move %1 to the trash: %2").arg(path, error) << "\n";
+        return 1;
+    }
+    m_index.refresh();
+    if (json)
+        print(m_out, QJsonObject{{u"path"_s, path}, {u"trash"_s, location}});
+    else
+        m_out << tr("%1 is in the trash; jot trash restore brings it back").arg(path) << "\n";
+    return 0;
+}
+
+int VaultCommands::listTrash(const QString &query, bool json)
+{
+    const VaultTrash trash(m_vault);
+    QList<TrashedNote> notes = trash.list();
+    if (!query.trimmed().isEmpty()) {
+        VaultTrash::readText(notes);
+        notes = VaultTrash::matching(notes, query);
+    }
+    if (json) {
+        QJsonArray array;
+        for (const TrashedNote &note : std::as_const(notes))
+            array.append(QJsonObject{{u"path"_s, note.path},
+                                     {u"deleted"_s, note.deleted.toString(Qt::ISODate)},
+                                     {u"location"_s, note.location}});
+        print(m_out, array);
+        return 0;
+    }
+    for (const TrashedNote &note : std::as_const(notes))
+        m_out << m_paint.dim(QLocale().toString(note.deleted, QLocale::ShortFormat)) << "  "
+              << note.path << "\n";
+    if (notes.isEmpty())
+        m_err << (query.trimmed().isEmpty() ? tr("The trash is empty.") : tr("Nothing matches."))
+              << "\n";
+    return 0;
+}
+
+int VaultCommands::restoreFromTrash(const QString &which, bool json)
+{
+    if (which.trimmed().isEmpty()) {
+        m_err << tr("usage: jot trash restore <path or words>") << "\n";
+        return 2;
+    }
+    const VaultTrash trash(m_vault);
+    QList<TrashedNote> notes = trash.list();
+    QList<TrashedNote> found;
+    for (const TrashedNote &note : std::as_const(notes)) {
+        if (note.path == which.trimmed() || note.path == which.trimmed() + u".md"_s)
+            found.append(note);
+    }
+    if (found.isEmpty()) {
+        VaultTrash::readText(notes);
+        found = VaultTrash::matching(notes, which);
+    }
+    if (found.size() != 1) {
+        m_err << (found.isEmpty() ? tr("jot: nothing in the trash says %1").arg(which)
+                                  : tr("jot: %1 notes in the trash say %2; give its path, as jot "
+                                       "trash lists them")
+                                        .arg(found.size())
+                                        .arg(which))
+              << "\n";
+        return 1;
+    }
+    QString error;
+    const std::optional<QString> path = trash.restore(found.first(), &error);
+    if (!path) {
+        m_err << tr("jot: could not bring %1 back: %2").arg(found.first().path, error) << "\n";
+        return 1;
+    }
+    if (!error.isEmpty())
+        m_err << tr("jot: %1").arg(error) << "\n";
+    m_index.update({*path});
+    if (json)
+        print(m_out, QJsonObject{{u"path"_s, *path}});
+    else
+        m_out << *path << "\n";
+    return 0;
+}
+
+int VaultCommands::history(const QString &name, int version, bool restore, bool json)
+{
+    const QString path = find(name);
+    if (path.isEmpty()) {
+        m_err << tr("jot: no note called %1").arg(name) << "\n";
+        return 1;
+    }
+    const NoteHistory history(m_vault);
+    const QList<NoteHistory::Version> versions = history.versions(path);
+    if (version <= 0) {
+        if (json) {
+            QJsonArray array;
+            for (qsizetype i = 0; i < versions.size(); ++i)
+                array.append(
+                    QJsonObject{{u"version"_s, int(i + 1)},
+                                {u"written"_s, versions.at(i).written.toString(Qt::ISODate)},
+                                {u"path"_s, versions.at(i).path}});
+            print(m_out, array);
+            return 0;
+        }
+        for (qsizetype i = 0; i < versions.size(); ++i)
+            m_out << (i + 1) << "  "
+                  << QLocale().toString(versions.at(i).written, QLocale::ShortFormat) << "\n";
+        if (versions.isEmpty())
+            m_err << tr("%1 has no past versions yet.").arg(path) << "\n";
+        return 0;
+    }
+    if (version > versions.size()) {
+        m_err << tr("jot: %1 has %n past versions", "", int(versions.size())).arg(path) << "\n";
+        return 1;
+    }
+    QString error;
+    const std::optional<QString> text =
+        notefile::read(m_vault.absolute(versions.at(version - 1).path), &error);
+    if (!text) {
+        m_err << tr("jot: could not read that version: %1").arg(error) << "\n";
+        return 1;
+    }
+    if (!restore) {
+        m_out << *text;
+        return 0;
+    }
+    if (!m_vault.writable()) {
+        m_err << tr("jot: this vault is from a newer Jot, so this one only reads it") << "\n";
+        return 1;
+    }
+    // What it says now is kept as a version first, so putting this one back can be undone.
+    const QString file = m_vault.absolute(path);
+    const std::optional<QString> now = notefile::read(file, &error);
+    if (!now || !history.keep(path, *now, QDateTime::currentDateTime(), &error) ||
+        !notefile::write(file, *text, &error)) {
+        m_err << tr("jot: could not put that version back: %1").arg(error) << "\n";
+        return 1;
+    }
+    m_index.update({path});
+    if (json)
+        print(m_out, QJsonObject{{u"path"_s, path}, {u"version"_s, version}});
+    else
+        m_out << tr("%1 is back as it was in version %2").arg(path).arg(version) << "\n";
     return 0;
 }
 

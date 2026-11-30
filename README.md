@@ -52,6 +52,9 @@ jot show "mara"                  # print a note, by title, alias or path
 jot open "mara"                  # or open it in the app
 jot daily tomorrow               # the path of tomorrow's daily note, made if need be
 jot rename Recipes Cooking       # a notebook or a note, with every link to it
+jot rm "old draft"               # a note or notebook to the vault's trash
+jot trash restore "old draft"    # list the trash, or bring one back
+jot history "mara" 2 --restore   # a note's past versions; print one, or put it back
 jot todos today                  # to-dos due today or overdue; also upcoming, anytime, all, done, inbox
 jot todos p1 #calls              # urgent to-dos with a tag
 jot todos due:..friday NOT tag:home  # those a search finds, as jot search reads it

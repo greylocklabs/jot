@@ -367,22 +367,22 @@ QJsonObject LspServer::initialize(const QJsonObject &params)
                            {u"change"_s, 1},
                            {u"save"_s, QJsonObject{{u"includeText"_s, false}}}};
     return {{u"capabilities"_s,
-             QJsonObject{
-                 {u"textDocumentSync"_s, sync},
-                 {u"definitionProvider"_s, true},
-                 {u"referencesProvider"_s, true},
-                 {u"hoverProvider"_s, true},
-                 {u"completionProvider"_s, completion},
-                 {u"documentSymbolProvider"_s, true},
-                 {u"workspaceSymbolProvider"_s, true},
-                 {u"executeCommandProvider"_s,
-                  QJsonObject{
-                      {u"commands"_s,
-                       QJsonArray{u"jot.follow"_s, u"jot.daily"_s, u"jot.new"_s, u"jot.toggle"_s,
-                                  u"jot.todos"_s, u"jot.tasks"_s, u"jot.search"_s, u"jot.tags"_s,
-                                  u"jot.diary"_s, u"jot.notes"_s, u"jot.todos.apply"_s,
-                                  u"jot.tasks.apply"_s, u"jot.vault"_s, u"jot.renameNotebook"_s}}}},
-                 {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
+             QJsonObject{{u"textDocumentSync"_s, sync},
+                         {u"definitionProvider"_s, true},
+                         {u"referencesProvider"_s, true},
+                         {u"hoverProvider"_s, true},
+                         {u"completionProvider"_s, completion},
+                         {u"documentSymbolProvider"_s, true},
+                         {u"workspaceSymbolProvider"_s, true},
+                         {u"executeCommandProvider"_s,
+                          QJsonObject{{u"commands"_s,
+                                       QJsonArray{u"jot.follow"_s, u"jot.daily"_s, u"jot.new"_s,
+                                                  u"jot.toggle"_s, u"jot.todos"_s, u"jot.tasks"_s,
+                                                  u"jot.search"_s, u"jot.tags"_s, u"jot.diary"_s,
+                                                  u"jot.notes"_s, u"jot.todos.apply"_s,
+                                                  u"jot.tasks.apply"_s, u"jot.vault"_s,
+                                                  u"jot.renameNotebook"_s, u"jot.trash"_s}}}},
+                         {u"renameProvider"_s, QJsonObject{{u"prepareProvider"_s, true}}}}},
             {u"serverInfo"_s, QJsonObject{{u"name"_s, u"jot"_s},
                                           {u"version"_s, QCoreApplication::applicationVersion()}}}};
 }
@@ -1068,6 +1068,21 @@ std::optional<QJsonValue> LspServer::execute(const QJsonObject &params, QString 
     }
     if (command == u"jot.vault")
         return QJsonObject{{u"root"_s, m_vault->root()}, {u"daily"_s, dailyFolder(*m_vault)}};
+    if (command == u"jot.trash") {
+        // A note moved to the vault's trash, as the app and jot rm do, so it can come back.
+        const std::optional<QString> path = pathOf(args.value(u"uri"_s).toString());
+        if (!path || !QFileInfo(m_vault->absolute(*path)).isFile()) {
+            *error = tr("That is not a note in the vault");
+            return std::nullopt;
+        }
+        QStringList sharing = m_index->sourcesLinkingInto(Vault::assetsFolderFor(*path));
+        sharing.removeAll(*path);
+        QString location;
+        if (!m_vault->trashNote(*path, error, !sharing.isEmpty(), &location))
+            return std::nullopt;
+        m_index->refresh();
+        return QJsonObject{{u"path"_s, *path}, {u"trash"_s, location}};
+    }
     if (command == u"jot.renameNotebook") {
         // A notebook by its path from the vault's top, renamed with every link into it, as the
         // app does; textDocument/rename does notes.
