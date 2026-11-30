@@ -813,10 +813,14 @@ void MarkdownStyler::applyFolds()
                               offset + int(list.end), true});
             taken.append(list.key);
         }
-        for (const CalloutFold &callout : calloutFolds(body, taken))
+        m_closedCallouts.clear();
+        for (const CalloutFold &callout : calloutFolds(body, taken)) {
             foldables.append({callout.key, offset + int(callout.position),
                               offset + int(callout.start), offset + int(callout.end), false, true,
                               callout.closed});
+            if (callout.closed)
+                m_closedCallouts.append(callout.key);
+        }
         std::ranges::stable_sort(foldables, {}, &Foldable::line);
         for (const Foldable &each : std::as_const(foldables)) {
             // One folded away with another has no arrow of its own, as the reader draws.

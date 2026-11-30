@@ -332,7 +332,10 @@ Rectangle {
             holdLine(view, view.cursorPosition)
         else
             holdHeading(view, view.positionAt(0, top + 1))
-        folded = styler.folds.filter(each => !!each.closed !== fold).map(each => each.key)
+        // Unfolded, every callout folded until opened is remembered open, those inside another
+        // fold too.
+        folded = fold ? styler.folds.filter(each => !each.closed).map(each => each.key) :
+                        styler.closedCallouts
         Vault.setFolds(Vault.current, folded)
         keepCursorShown()
     }
