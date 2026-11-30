@@ -12,6 +12,7 @@ class TestHtmlToMarkdown : public QObject
 private Q_SLOTS:
     void writesAPageAsMarkdown();
     void writesTablesAndCode();
+    void keepsPrivateUseCharacters();
     void leavesPlainTextToBePastedAsItIs();
     void knowsWebAddresses();
 };
@@ -40,6 +41,14 @@ void TestHtmlToMarkdown::writesTablesAndCode()
     QCOMPARE(htmlToMarkdown(html),
              u"| Name | Note |\n| --- | --- |\n| Mara | a \\| b c `x\\|y` |\n\n"
              u"```\nint x = 1;\nreturn *x;\n```"_s);
+}
+
+void TestHtmlToMarkdown::keepsPrivateUseCharacters()
+{
+    // An icon font's character is text, not a line break.
+    const QString icon(QChar(0xE000));
+    QCOMPARE(htmlToMarkdown(u"<p><b>Star</b> %1 here</p>"_s.arg(icon)),
+             u"**Star** %1 here"_s.arg(icon));
 }
 
 void TestHtmlToMarkdown::leavesPlainTextToBePastedAsItIs()
