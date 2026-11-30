@@ -8,8 +8,8 @@ import QtQuick.Controls
 Popup {
     id: root
 
-    /// Picking a note to move text to, rather than going to one; the note being edited is not
-    /// among them, and a new note can be named.
+    /// Picking a note to move text to, rather than going to one; the note being edited is left
+    /// out, and a new note can be named.
     property bool picking: false
 
     /// A note was picked to move text to: `path`, or a new one titled `title` when `path` is
@@ -19,6 +19,7 @@ Popup {
     /// Opens to pick a note to move text to.
     function pick() {
         picking = true
+        Vault.switcher.excluded = Vault.current
         open()
     }
 
@@ -62,7 +63,10 @@ Popup {
     padding: Theme.space3
     modal: true
     focus: true
-    onClosed: picking = false
+    onClosed: {
+        picking = false
+        Vault.switcher.excluded = ""
+    }
     onOpened: {
         input.text = ""
         Vault.switcher.query = ""

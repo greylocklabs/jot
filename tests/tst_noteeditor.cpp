@@ -1299,6 +1299,13 @@ void TestNoteEditor::movesASectionToAnotherNote()
         u"Intro\n\n## Packing\nBring [the pitch](Ashfall/Pitch.md).\n\n## Later\nlater on\n"_s;
     body->setProperty("text", text);
     body->setProperty("cursorPosition", int(text.indexOf(u"Bring")));
+    // The switcher leaves out the note the text comes from while picking.
+    m_vault->switcher()->setQuery(u"Welcome"_s);
+    QCOMPARE(m_vault->switcher()->pathAt(0), u"Welcome.md"_s);
+    m_vault->switcher()->setExcluded(u"Welcome.md"_s);
+    QVERIFY(m_vault->switcher()->pathAt(0) != u"Welcome.md"_s);
+    m_vault->switcher()->setExcluded({});
+    m_vault->switcher()->setQuery({});
     QSignalSpy requested(m_editor.get(), SIGNAL(moveToNoteRequested()));
     QVariant done;
     QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "startMove", Q_RETURN_ARG(QVariant, done)));
@@ -1328,6 +1335,18 @@ void TestNoteEditor::movesASectionToAnotherNote()
                                       Q_ARG(QVariant, false)));
     QVERIFY(done.toBool());
     QVERIFY(!body->property("text").toString().contains(u"later on"_s));
+
+    // Indented lines go as they are.
+    body->setProperty("text", u"- top\n  - nested item\n"_s);
+    QVERIFY(QMetaObject::invokeMethod(body, "select", Q_ARG(int, 6), Q_ARG(int, 22)));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "startMove", Q_RETURN_ARG(QVariant, done)));
+    QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "finishMove", Q_RETURN_ARG(QVariant, done),
+                                      Q_ARG(QVariant, QString()), Q_ARG(QVariant, u"Nested"_s),
+                                      Q_ARG(QVariant, false)));
+    QVERIFY(done.toBool());
+    QVERIFY(notefile::read(m_root + u"/Nested.md"_s, &error)
+                .value_or(error)
+                .endsWith(u"\n  - nested item\n"_s));
     QCOMPARE(notefile::read(m_root + u"/Someday.md"_s, &error)
                  .value_or(error)
                  .trimmed()

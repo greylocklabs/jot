@@ -1125,6 +1125,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The text changed while a note was picked, so nothing was moved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This vault has no notes yet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6105,6 +6109,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Could not make the note to move the text to: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not add the text to %1, so it stays here.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

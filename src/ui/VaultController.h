@@ -151,7 +151,7 @@ class VaultController : public QObject
     Q_PROPERTY(int tabIndex READ tabIndex NOTIFY tabsChanged)
     /// What went wrong with the note shown, such as a save that failed and is being
     /// retried; empty when all is well.
-    Q_PROPERTY(QString problem READ problem NOTIFY problemChanged)
+    Q_PROPERTY(QString problem READ problem WRITE setProblem NOTIFY problemChanged)
     /// The notes and notebooks kept out of view, by vault path.
     Q_PROPERTY(QStringList hiddenPaths READ hiddenPaths NOTIFY notesChanged)
     /// A Joplin import, or a look at what one would do, is under way in the background.
