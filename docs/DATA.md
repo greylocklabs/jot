@@ -1,0 +1,19 @@
+# Data files
+
+JSON, YAML, CSV and TSV files in a vault sit in their notebooks beside the notes, turn up in
+search and open from a link.
+
+- A file holding a list of records opens as a table: a row per record and a column per field.
+  Edit cells in place, sort by a column, filter rows, add, rename and remove rows and columns,
+  and undo. Saving rewrites only what changed, so the rest of the file keeps its formatting.
+- "Edit as text", or the Source mode, shows the file as it is, colored by its kind, with a line
+  over it saying where and why it stops reading as JSON, YAML or CSV.
+- New, in the title bar, and New file, in a notebook's menu, make a file that starts with one
+  example record.
+
+## Schemas
+
+A file with a JSON Schema beside it, as `cast.schema.json` for `cast.json`, or the file its
+`$schema` names, is checked against it: the table marks each value that breaks it, says why, and
+offers the values the schema lists as you type. From a terminal, `jot check data/*.json` prints
+`file:line:column: problem` for each and exits 1, for CI.
