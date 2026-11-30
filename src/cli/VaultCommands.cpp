@@ -671,10 +671,15 @@ QString readToDoWords(const QStringList &words, QString *view, QString *priority
         *view = rest.first().toLower();
         rest.removeFirst();
     }
+    // A priority NOT or OR joins to belongs to the search, as `NOT p1` lists all but urgent ones.
+    const auto joined = [&rest](qsizetype i) {
+        return (i > 0 && (rest.at(i - 1) == u"NOT" || rest.at(i - 1) == u"OR")) ||
+               (i + 1 < rest.size() && rest.at(i + 1) == u"OR");
+    };
     if (priority->isEmpty()) {
         for (qsizetype i = 0; i < rest.size(); ++i) {
             const QString word = rest.at(i).toLower();
-            if (priorityOf(word) > 0 || word == u"none") {
+            if ((priorityOf(word) > 0 || word == u"none") && !joined(i)) {
                 *priority = word;
                 rest.removeAt(i);
                 break;

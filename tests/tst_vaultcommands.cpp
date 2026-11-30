@@ -255,6 +255,15 @@ void TestVaultCommands::listsWhatIsLeftToDo()
     priority.clear();
     QCOMPARE(cli::readToDoWords({u"today"_s}, &view, &priority), u"today"_s);
     QCOMPARE(view, u"all"_s);
+    // One NOT or OR joins to is the search's.
+    view.clear();
+    QCOMPARE(cli::readToDoWords({u"NOT"_s, u"p1"_s}, &view, &priority), u"NOT p1"_s);
+    QCOMPARE(cli::readToDoWords({u"p1"_s, u"OR"_s, u"p2"_s}, &view, &priority), u"p1 OR p2"_s);
+    QVERIFY(priority.isEmpty());
+    QCOMPARE(run([](auto &c) { return c.listTasks(true, u"all"_s, {}, {}, u"NOT p1"_s); }), 0);
+    QVERIFY(!json().array().isEmpty());
+    for (const QJsonValue &each : json().array())
+        QVERIFY(each[u"priority"_s].toInt() != 1);
     // Or those a search finds, which the options narrow.
     QCOMPARE(run([](auto &c) { return c.listTasks(true, {}, {}, {}, u"soren OR mara"_s); }), 0);
     QCOMPARE(json().array().size(), 2);
