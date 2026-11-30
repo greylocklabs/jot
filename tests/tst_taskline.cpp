@@ -269,6 +269,8 @@ void TestTaskLine::readsWordsWithoutMarks()
     // Marks inside words, as in names, and escapes, are words.
     QCOMPARE(readableWords(u"Rename snake_case_name to 2*3 \\*stars\\*"_s),
              u"Rename snake_case_name to 2*3 *stars*"_s);
+    QCOMPARE(readableWords(u"Rename user__name and order__id, __not__ these"_s),
+             u"Rename user__name and order__id, not these"_s);
 }
 
 QTEST_GUILESS_MAIN(TestTaskLine)
