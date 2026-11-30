@@ -4201,6 +4201,14 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>1 cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>1 thing to do</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4817,10 +4825,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>usage: jot todos [today|upcoming|anytime|all|done|inbox] [p1|p2|p3|p4|none] [search] [--tag name]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>No day written</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4954,6 +4958,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>jot: could not set the title of %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot todos [today|upcoming|anytime|all|done|cancelled|inbox] [p1|p2|p3|p4|none] [search] [--tag name]</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
