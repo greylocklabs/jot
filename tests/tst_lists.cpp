@@ -50,6 +50,7 @@ private Q_SLOTS:
     void noteMenuOffersNoTask();
     void favoritesFromTheNoteMenuShowInTheSidebar();
     void inboxShowsInTheSidebarWhileItHasToDos();
+    void foldsTheSidebarsSections();
     void opensNotesInTabsFromTheList();
     void notebookMenuMakesANotebookInside();
     void notebookMenuMakesADataFile();
@@ -678,6 +679,35 @@ void TestLists::inboxShowsInTheSidebarWhileItHasToDos()
     QVERIFY(m_vault->setTaskDone(u"Inbox.md"_s, 1, true));
     QTRY_COMPARE(m_vault->tasks()->inboxCount(), 0);
     QTRY_VERIFY(!inbox->isVisible());
+}
+
+void TestLists::foldsTheSidebarsSections()
+{
+    auto *sidebar = qobject_cast<QQuickItem *>(m_sidebar.get());
+    QVERIFY(QTest::qWaitForWindowExposed(m_window.get()));
+    const auto row = [&](const QString &label) {
+        return findItem(
+            [&label](QQuickItem *item) {
+                return item->property("isSidebarRow").toBool() && item->property("label") == label;
+            },
+            sidebar);
+    };
+    auto *notebooks = sidebar->findChild<QQuickItem *>(u"notebooksHeading"_s);
+    auto *tags = sidebar->findChild<QQuickItem *>(u"tagsHeading"_s);
+    QVERIFY(notebooks && tags);
+    QTRY_VERIFY(row(u"Recipes"_s) && row(u"Recipes"_s)->isVisible());
+    QTRY_VERIFY(row(u"#ashfall"_s) && row(u"#ashfall"_s)->isVisible());
+
+    // A heading folds its rows away and leaves the other section's alone.
+    click(notebooks);
+    QTRY_VERIFY(!row(u"Recipes"_s)->isVisible());
+    QVERIFY(row(u"#ashfall"_s)->isVisible());
+    QCOMPARE(m_vault->foldedSidebar(), QStringList{u"notebooks"_s});
+    // The vault remembers it on this computer.
+    QCOMPARE(m_settings->foldedSidebar(m_root), QStringList{u"notebooks"_s});
+    click(notebooks);
+    QTRY_VERIFY(row(u"Recipes"_s)->isVisible());
+    QVERIFY(m_settings->foldedSidebar(m_root).isEmpty());
 }
 
 void TestLists::opensNotesInTabsFromTheList()

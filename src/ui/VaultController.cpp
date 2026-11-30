@@ -223,6 +223,7 @@ bool VaultController::openPath(const QString &path)
     }
     reloadModels();
     Q_EMIT openChanged();
+    Q_EMIT foldedSidebarChanged();
     // Typing still waiting for Save stays out of the sync.
     m_sync.setVault(m_vault->root(), [this] {
         if (m_settings.autosave())
@@ -1023,6 +1024,19 @@ QString VaultController::openDailyNote()
     }
     setCurrent(path);
     return path;
+}
+
+QStringList VaultController::foldedSidebar() const
+{
+    return m_vault ? m_settings.foldedSidebar(m_vault->root()) : QStringList();
+}
+
+void VaultController::setFoldedSidebar(const QStringList &sections)
+{
+    if (!m_vault || sections == foldedSidebar())
+        return;
+    m_settings.setFoldedSidebar(m_vault->root(), sections);
+    Q_EMIT foldedSidebarChanged();
 }
 
 bool VaultController::isDailyNote(const QString &path) const

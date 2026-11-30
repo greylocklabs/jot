@@ -315,6 +315,29 @@ QString syncGroup(const QString &vaultRoot)
 
 } // namespace
 
+QString sidebarKey(const QString &vaultRoot)
+{
+    return u"sidebar/"_s +
+           QString::fromLatin1(QCryptographicHash::hash(QDir(vaultRoot).absolutePath().toUtf8(),
+                                                        QCryptographicHash::Sha256)
+                                   .toHex()
+                                   .left(16)) +
+           u"/folded"_s;
+}
+
+QStringList Settings::foldedSidebar(const QString &vaultRoot) const
+{
+    return get(sidebarKey(vaultRoot)).toStringList();
+}
+
+void Settings::setFoldedSidebar(const QString &vaultRoot, const QStringList &sections)
+{
+    if (sections.isEmpty())
+        storeFor(sidebarKey(vaultRoot)).remove(sidebarKey(vaultRoot));
+    else
+        put(sidebarKey(vaultRoot), sections);
+}
+
 QString Settings::syncRemote(const QString &vaultRoot) const
 {
     return get(syncGroup(vaultRoot) + u"/remote"_s).toString();
