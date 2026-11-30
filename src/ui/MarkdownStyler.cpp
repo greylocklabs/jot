@@ -4,6 +4,7 @@
 #include "jot/Callout.h"
 #include "jot/Footnote.h"
 #include "jot/ImageSize.h"
+#include "jot/SlashCommand.h"
 #include "jot/TaskLine.h"
 
 #include "MarkdownHighlighter.h"
@@ -502,6 +503,21 @@ QVariantMap MarkdownStyler::footnoteAt(int position) const
     const QTextBlock block = m_document->textDocument()->findBlock(position);
     const std::optional<FootnoteQuery> query =
         jot::footnoteAt(block.text(), position - block.position());
+    if (!query)
+        return {};
+    return {{u"start"_s, block.position() + int(query->start)}, {u"text"_s, query->text}};
+}
+
+QVariantMap MarkdownStyler::slashAt(int position) const
+{
+    if (!m_document || !m_document->textDocument())
+        return {};
+    const QTextBlock block = m_document->textDocument()->findBlock(position);
+    // Code, math and front matter keep their slashes.
+    if (!block.isValid() || position < m_bodyStart ||
+        MarkdownHighlighter::kindOf(block.userState()) != MarkdownHighlighter::Normal)
+        return {};
+    const std::optional<SlashQuery> query = jot::slashAt(block.text(), position - block.position());
     if (!query)
         return {};
     return {{u"start"_s, block.position() + int(query->start)}, {u"text"_s, query->text}};

@@ -163,6 +163,8 @@ Comments show in the margin when the window has room for them.
 
 ## The rest
 
+- `/` at the start of a line, or after a space, offers headings, a to-do, a table, a code block,
+  a quote, a callout, a divider, today's date, a link to today's note and the vault's templates.
 - Pasting from a web page or a document writes its formatting as Markdown, and Ctrl+Shift+V
   pastes the plain text. Pasting a web address over selected words links them to it.
 - `:fox` and the start of an emoji's name offers emoji to put in.

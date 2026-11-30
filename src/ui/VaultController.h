@@ -212,7 +212,14 @@ public:
     /// one example record, and shows it. Gives its path.
     Q_INVOKABLE QString newFile(const QString &kind);
     /// The templates, as `{path, title}`: the notes in the vault's templates notebook.
+    /// The vault's templates, as `{path, title, slash}`: `slash` is the slash command its front
+    /// matter's `slash:` key names it by, or empty.
     Q_INVOKABLE QVariantList templates() const;
+    /// The template at `path` filled in for the note shown, without its front matter, to put in
+    /// the note, as a slash command does.
+    Q_INVOKABLE QString templateBody(const QString &path) const;
+    /// A link to today's daily note from the note shown, whether or not it is made yet.
+    Q_INVOKABLE QString dailyNoteLink() const;
     /// The value of `key` in the vault's `.jot/vault.yaml`, such as `language`.
     Q_INVOKABLE QString vaultSetting(const QString &key) const
     {
