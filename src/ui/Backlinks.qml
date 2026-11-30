@@ -3,12 +3,13 @@ import Jot.Ui
 import QtQuick
 import QtQuick.Controls
 
-/// Under a note: the lines in other notes that link to it, and the notes that name it
-/// without a link. Each opens its note, and each list folds under its heading.
+/// Under a note: the open to-dos in other notes that link to it, to tick here, the other lines
+/// that link to it, and the notes that name it without a link. Each opens its note, and each
+/// list folds under its heading.
 Column {
     id: root
 
-    visible: Vault.backlinks.linked + Vault.backlinks.unlinked > 0
+    visible: Vault.backlinks.toDos + Vault.backlinks.linked + Vault.backlinks.unlinked > 0
     spacing: Theme.space2
 
     // Folds the list under it, open to begin with. One with nothing under it does not fold.
@@ -69,6 +70,7 @@ Column {
         required property string title
         required property string excerpt
         required property bool mention
+        required property string task
 
         width: root.width
         height: content.implicitHeight + 2 * Theme.space3
@@ -117,10 +119,136 @@ Column {
         }
     }
 
+    // An open to-do elsewhere that links here: its box ticks it there, its words open it.
+    component ToDoEntry: Rectangle {
+        id: toDo
+
+        required property string path
+        required property string title
+        required property string excerpt
+        required property int line
+        required property string task
+        required property string due
+
+        width: root.width
+        height: Math.max(Theme.listRowHeight, words.implicitHeight + 2 * Theme.space3)
+        radius: Theme.radiusMd
+        color: rowHover.hovered ? Theme.surfaceAlt : Theme.surface
+        border.color: Theme.hairline
+
+        HoverHandler {
+            id: rowHover
+        }
+
+        AbstractButton {
+            id: box
+
+            objectName: "linkedToDoBox"
+            anchors {
+                left: parent.left
+                leftMargin: Theme.space4
+                verticalCenter: parent.verticalCenter
+            }
+            width: Theme.textBase + Theme.space1
+            height: width
+            enabled: Vault.writable
+            Accessible.name: qsTr("Done")
+            Accessible.role: Accessible.CheckBox
+            onClicked: Vault.setTaskDone(toDo.path, toDo.line, true, toDo.task)
+
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+            background: Rectangle {
+                radius: Theme.radiusSm
+                color: box.hovered ? Theme.tint(Theme.accent, 0.25) : Theme.surface
+                border.color: box.hovered ? Theme.accent : Theme.border
+                border.width: 2
+            }
+        }
+        AbstractButton {
+            anchors {
+                left: box.right
+                leftMargin: Theme.space3
+                right: parent.right
+                rightMargin: Theme.space4
+                top: parent.top
+                bottom: parent.bottom
+            }
+            topPadding: Theme.space3
+            bottomPadding: Theme.space3
+            Accessible.name: toDo.excerpt
+            onClicked: Vault.openAt(toDo.path, toDo.line)
+
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+            background: null
+            contentItem: Column {
+                id: words
+
+                spacing: Theme.space1
+
+                Text {
+                    width: parent.width
+                    text: toDo.excerpt
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textMd
+                }
+                Text {
+                    width: parent.width
+                    text: toDo.due !== "" ? qsTr("%1, due %2").arg(toDo.title).arg(toDo.due) :
+                                            toDo.title
+                    elide: Text.ElideRight
+                    color: Theme.textFaint
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textSm
+                }
+            }
+        }
+    }
+
     Rectangle {
         width: root.width
         height: 1
         color: Theme.hairline
+    }
+
+    Heading {
+        id: toDosHeading
+
+        objectName: "linkedToDosHeading"
+        visible: Vault.backlinks.toDos > 0
+        text: Vault.backlinks.toDos === 1 ? qsTr("1 open to-do links here") : qsTr(
+                                                "%1 open to-dos link here").arg(
+                                                Vault.backlinks.toDos)
+    }
+
+    Repeater {
+        model: Vault.backlinks
+
+        delegate: Loader {
+            id: toDoSlot
+
+            required property var model
+            required property string task
+
+            active: task !== ""
+            visible: active && toDosHeading.open
+            sourceComponent: ToDoEntry {
+                path: toDoSlot.model.path
+                title: toDoSlot.model.title
+                excerpt: toDoSlot.model.excerpt
+                line: toDoSlot.model.line
+                task: toDoSlot.model.task
+                due: toDoSlot.model.due
+            }
+        }
     }
 
     Heading {
@@ -138,7 +266,7 @@ Column {
         model: Vault.backlinks
 
         Entry {
-            visible: !mention && linkedHeading.open
+            visible: !mention && task === "" && linkedHeading.open
         }
     }
 

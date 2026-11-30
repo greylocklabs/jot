@@ -2287,6 +2287,8 @@ bool VaultController::rewriteNote(
     }
     m_index->update({path});
     reloadModels();
+    // Another note changing can change what links here, as a to-do ticked from this note's list.
+    m_backlinks.reload(m_vault.get(), m_index.get(), m_current);
     record(*text, *changed);
     return true;
 }

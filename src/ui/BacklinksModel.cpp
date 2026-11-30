@@ -1,9 +1,12 @@
 #include "BacklinksModel.h"
 
+#include "jot/TaskLine.h"
 #include "jot/Vault.h"
 
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSet>
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -30,8 +33,11 @@ void BacklinksModel::reload(const Vault *vault, const VaultIndex *index, const Q
     beginResetModel();
     m_rows.clear();
     m_linked = 0;
+    m_toDos = 0;
     if (vault && index && !path.isEmpty()) {
         QHash<QString, QStringList> lines;
+        // Each linking note's open to-dos, by line.
+        QHash<QString, QHash<int, QString>> open;
         QSet<QString> sources;
         for (const NoteLink &link : index->backlinks(path)) {
             if (!lines.contains(link.source)) {
@@ -39,6 +45,10 @@ void BacklinksModel::reload(const Vault *vault, const VaultIndex *index, const Q
                 lines.insert(link.source, notefile::read(vault->absolute(link.source), &error)
                                               .value_or(QString())
                                               .split(u'\n'));
+                QHash<int, QString> tasks;
+                for (const NoteTask &task : index->openTasksIn(link.source))
+                    tasks.insert(task.line, task.text);
+                open.insert(link.source, tasks);
             }
             const QString line = readable(lines.value(link.source).value(link.line - 1));
             // One row a line, though a line can link twice.
@@ -46,10 +56,19 @@ void BacklinksModel::reload(const Vault *vault, const VaultIndex *index, const Q
                 m_rows.last().line == link.line)
                 continue;
             const std::optional<NoteInfo> source = index->note(link.source);
+            const QString task = open.value(link.source).value(link.line);
+            // A to-do shows its words without its markers, and its day apart.
+            const TaskLine parts = readTaskLine(task);
+            const QDate due = QDate::fromString(parts.due.left(10), Qt::ISODate);
             m_rows.append({link.source, source ? source->title : Vault::titleFromPath(link.source),
-                           line, link.line, false});
+                           task.isEmpty() ? line : readable(parts.title), link.line, false, task,
+                           due.isValid() ? QLocale().toString(due, u"MMM d"_s) : QString()});
             sources.insert(link.source);
         }
+        // The open to-dos first, each list in the order it was found.
+        std::ranges::stable_partition(m_rows, [](const Row &row) { return !row.task.isEmpty(); });
+        m_toDos =
+            int(std::ranges::count_if(m_rows, [](const Row &row) { return !row.task.isEmpty(); }));
         m_linked = int(m_rows.size());
 
         // Mentions: the title or an alias, as a phrase, in notes that do not link here.
@@ -90,17 +109,17 @@ QVariant BacklinksModel::data(const QModelIndex &index, int role) const
     case TextRole: return row.text;
     case LineRole: return row.line;
     case MentionRole: return row.mention;
+    case TaskRole: return row.task;
+    case DueRole: return row.due;
     }
     return {};
 }
 
 QHash<int, QByteArray> BacklinksModel::roleNames() const
 {
-    return {{PathRole, "path"},
-            {TitleRole, "title"},
-            {TextRole, "excerpt"},
-            {LineRole, "line"},
-            {MentionRole, "mention"}};
+    return {{PathRole, "path"}, {TitleRole, "title"},     {TextRole, "excerpt"},
+            {LineRole, "line"}, {MentionRole, "mention"}, {TaskRole, "task"},
+            {DueRole, "due"}};
 }
 
 } // namespace jot
