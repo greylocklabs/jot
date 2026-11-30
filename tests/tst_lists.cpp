@@ -53,6 +53,7 @@ private Q_SLOTS:
     void foldsTheSidebarsSections();
     void choosesSeveralNotes();
     void opensNotesInTabsFromTheList();
+    void showsANoteOpenedFromElsewhere();
     void notebookMenuMakesANotebookInside();
     void notebookMenuMakesADataFile();
     void trashAsksFirst();
@@ -796,6 +797,25 @@ void TestLists::opensNotesInTabsFromTheList()
     clickWith(rowOf(u"Welcome.md"_s), Qt::MiddleButton, {});
     QTRY_COMPARE(m_vault->tabs().size(), 3);
     QCOMPARE(m_vault->current(), u"Welcome.md"_s);
+}
+
+void TestLists::showsANoteOpenedFromElsewhere()
+{
+    // Looking at Recipes, with Ashfall folded, a note in Ashfall/Places opens as a link would.
+    m_vault->notes()->setNotebook(u"Recipes"_s);
+    m_settings->setCollapsedNotebooks({u"Ashfall"_s});
+    m_vault->notebooks()->rebuild();
+    QTRY_VERIFY(!entry(u"Places"_s));
+    m_vault->setCurrent(u"Ashfall/Places/The Ferry.md"_s);
+    // Its notebook is shown and unfolded, and its row is in the list.
+    QTRY_COMPARE(m_vault->notes()->notebook(), u"Ashfall/Places"_s);
+    QVERIFY(!m_settings->collapsedNotebooks().contains(u"Ashfall"_s));
+    QTRY_VERIFY(entry(u"Places"_s));
+    QVERIFY(m_vault->notes()->rowOf(u"Ashfall/Places/The Ferry.md"_s) >= 0);
+    // Looking around afterwards leaves the note open.
+    m_vault->notes()->setNotebook(u"Recipes"_s);
+    QCOMPARE(m_vault->current(), u"Ashfall/Places/The Ferry.md"_s);
+    QCOMPARE(m_vault->notes()->notebook(), u"Recipes"_s);
 }
 
 void TestLists::notebookMenuMakesANotebookInside()

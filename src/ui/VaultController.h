@@ -620,6 +620,9 @@ public:
     [[nodiscard]] TaskModel *searchTasks() { return &m_searchTasks; }
     /// Leaves the tag's view for another, without going back to what was shown before it.
     Q_INVOKABLE void dropTag();
+    /// Shows the open note where it lives: its notebook, unfolded, in the sidebar and its row in
+    /// the note list, when the list does not hold it already. Tasks and the trash stay as they are.
+    Q_INVOKABLE void revealCurrent();
     [[nodiscard]] TrashModel *trash() { return &m_trash; }
     [[nodiscard]] TrashModel *trashHits() { return &m_trashHits; }
     [[nodiscard]] QString chosenTrashed() const { return m_chosenTrashed; }
