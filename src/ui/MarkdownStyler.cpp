@@ -876,7 +876,14 @@ void MarkdownStyler::applyFolds()
         // The section or list item focused on, shown as if it were the whole note, with the
         // headings it sits under for the bar above it.
         if (!m_focused.isEmpty() && !m_sourceMode) {
-            const auto found = std::ranges::find(foldables, m_focused, &Foldable::key);
+            auto found = std::ranges::find(foldables, m_focused, &Foldable::key);
+            // Its own words edited, it is known by the line it is on, which edits move along.
+            if (found == foldables.end() && !m_focusAnchor.isNull()) {
+                const int line = m_focusAnchor.block().position();
+                found = std::ranges::find(foldables, line, &Foldable::line);
+                if (found != foldables.end())
+                    m_focused = found->key;
+            }
             if (found != foldables.end()) {
                 QStringList trail;
                 int below = 7;
@@ -894,6 +901,8 @@ void MarkdownStyler::applyFolds()
                          {u"start"_s, found->line},
                          {u"end"_s, found->end},
                          {u"trail"_s, trail}};
+                m_focusAnchor = QTextCursor(doc);
+                m_focusAnchor.setPosition(found->line);
             }
         }
         const int focusStart = focus.isEmpty() ? 0 : focus.value(u"start"_s).toInt();
@@ -947,8 +956,10 @@ void MarkdownStyler::applyFolds()
     if (focus != m_focus) {
         m_focus = focus;
         // What was focused on is gone, as when its heading was deleted.
-        if (focus.isEmpty())
+        if (focus.isEmpty()) {
             m_focused.clear();
+            m_focusAnchor = QTextCursor();
+        }
         Q_EMIT focusChanged();
     }
     if (folds == m_folds && ranges == m_foldRanges)
@@ -963,6 +974,7 @@ void MarkdownStyler::setFocused(const QString &key)
     if (m_focused == key)
         return;
     m_focused = key;
+    m_focusAnchor = QTextCursor();
     applyFolds();
     // Lines shown or hidden move what is drawn over them.
     Q_EMIT imagesChanged();

@@ -7,6 +7,7 @@
 #include <QPointer>
 #include <QQmlEngine>
 #include <QQuickTextDocument>
+#include <QTextCursor>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -318,6 +319,8 @@ private:
     QStringList m_closedCallouts;
     QString m_focused;
     QVariantMap m_focus;
+    /// The focused line's start, which edits move along, to find it by when its words change.
+    QTextCursor m_focusAnchor;
     /// Each folded section, as `{key, start, end}` positions in the document.
     QList<std::tuple<QString, int, int>> m_foldRanges;
     QString m_indentUnit = QStringLiteral("\t");
