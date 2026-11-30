@@ -2682,6 +2682,9 @@ void TestNoteEditor::showsTabsOverTheNote()
     QTRY_VERIFY(tabAt(0));
     // A note in a notebook with an emoji shows it before its title; one at the top shows none.
     QCOMPARE(find(u"tabEmoji"_s, tabAt(1))->property("text").toString(), u"🥞"_s);
+    // One in a notebook with none of its own shows the nearest one's above it.
+    QCOMPARE(m_vault->notebookEmojiFor(u"Recipes/Baking/Rye.md"_s), u"🥞"_s);
+    QCOMPARE(m_vault->notebookEmojiFor(u"Welcome.md"_s), QString());
     QVERIFY(!find(u"tabEmoji"_s, tabAt(0))->isVisible());
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
                       tabAt(0)->mapToScene({20, tabAt(0)->height() / 2}).toPoint());

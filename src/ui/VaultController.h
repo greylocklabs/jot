@@ -604,6 +604,9 @@ public:
     Q_INVOKABLE static QString priorityName(int priority) { return jot::priorityName(priority); }
     [[nodiscard]] QStringList tags() const;
     [[nodiscard]] QVariantMap notebookEmoji() const { return m_notebookEmoji; }
+    /// The emoji of the notebook the note at `path` is in, or of the nearest one above it with
+    /// one; empty for none.
+    Q_INVOKABLE QString notebookEmojiFor(const QString &path) const;
     [[nodiscard]] QVariantMap currentTarget() const { return m_currentTarget; }
     [[nodiscard]] QVariantMap viewEmoji() const { return m_viewEmoji; }
     [[nodiscard]] NotebookModel *notebooks() { return &m_notebooks; }

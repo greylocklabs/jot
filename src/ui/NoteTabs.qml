@@ -49,15 +49,8 @@ Rectangle {
             readonly property bool shown: index === Vault.tabIndex
             /// Its notebook's emoji, or the nearest one above it, as a favicon; empty for none.
             readonly property string emoji: {
-                let folder = modelData.includes("/") ? modelData.slice(0, modelData.lastIndexOf(
-                                                                           "/")) : ""
-                while (folder !== "") {
-                    const own = Vault.notebookEmoji[folder] ?? ""
-                    if (own !== "")
-                        return own
-                    folder = folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : ""
-                }
-                return ""
+                Vault.notebookEmoji
+                return Vault.notebookEmojiFor(modelData)
             }
 
             objectName: "tab"
