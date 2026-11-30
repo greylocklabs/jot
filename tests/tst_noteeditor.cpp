@@ -1742,6 +1742,8 @@ void TestNoteEditor::keepsFoldArrowsInView()
     // With line numbers taking that margin, it shows at the start of the heading instead.
     m_settings->setLineNumbers(true);
     QTRY_COMPARE(arrow()->x(), 0.0);
+    // Unseen there, it takes no clicks, which belong to the heading's words.
+    QVERIFY(arrow()->opacity() == 0 && !arrow()->isEnabled());
     m_settings->setLineNumbers(false);
     editor->setWidth(900);
 }
