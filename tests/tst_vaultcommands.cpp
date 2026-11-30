@@ -321,6 +321,8 @@ void TestVaultCommands::trashesAndBringsBack()
     QCOMPARE(run([](auto &c) { return c.remove(u"Recipes"_s, false); }), 0);
     QVERIFY(!QFileInfo::exists(m_vault->absolute(u"Recipes"_s)));
     QCOMPARE(run([](auto &c) { return c.remove(u"Nobody"_s, false); }), 1);
+    QCOMPARE(run([](auto &c) { return c.remove(u"welcom"_s, false); }), 1);
+    QVERIFY(QFileInfo::exists(m_vault->absolute(u"Welcome.md"_s)));
 }
 
 void TestVaultCommands::showsAndRestoresPastVersions()

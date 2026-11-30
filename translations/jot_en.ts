@@ -4882,10 +4882,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>jot: no note or notebook called %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>jot: could not move %1 to the trash: %2</source>
         <translation type="unfinished"></translation>
     </message>
