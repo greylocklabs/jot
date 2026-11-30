@@ -2042,26 +2042,26 @@ Popup {
                     title: qsTr("From anywhere")
                     visible: root.tab === "keyboard"
 
+                    Text {
+                        objectName: "fromAnywhereHelp"
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: QuickCapture.available ? qsTr(
+                                                           "Give quick add, or any command, a key that works in every app, even with Jot's window closed. Your desktop asks to allow each one, and its shortcut settings can change the key.") :
+                                                       qsTr("Your desktop has no keys to give apps for use from anywhere. Bind one to jot-gui --quick-add in its shortcut settings to add a to-do from anywhere.")
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textSm
+                    }
                     Toggle {
                         objectName: "quickCaptureKey"
                         width: parent.width
                         visible: QuickCapture.available
-                        text: QuickCapture.trigger !== "" ? qsTr(
-                                                                "Add a to-do from anywhere with %1").arg(
+                        text: QuickCapture.trigger !== "" ? qsTr("Quick add with %1").arg(
                                                                 QuickCapture.trigger) : qsTr(
-                                                                "Add a to-do from anywhere with a key of its own")
+                                                                "Quick add")
                         checked: Settings.quickCaptureKey
                         onToggled: Settings.quickCaptureKey = checked
-                    }
-                    Text {
-                        width: parent.width
-                        wrapMode: Text.Wrap
-                        text: QuickCapture.available ? qsTr(
-                                                           "Your desktop asks to allow it the first time, and lets you choose another key in its own shortcut settings. Or bind any key to jot-gui --quick-add there.") :
-                                                       qsTr("Bind a key to jot-gui --quick-add in your desktop's shortcut settings to add a to-do from anywhere.")
-                        color: Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.textSm
                     }
                     // Any other command can have a key from anywhere too, the desktop's to give.
                     KeyRouter {
