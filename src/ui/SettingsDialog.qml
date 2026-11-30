@@ -2377,6 +2377,11 @@ Popup {
                             text: qsTr("Logs")
                             onClicked: Support.openLogs()
                         }
+                        StickerButton {
+                            objectName: "settingsFormat"
+                            text: qsTr("Settings file format")
+                            onClicked: Qt.openUrlExternally(Release.settingsFormat)
+                        }
                     }
                     Text {
                         width: parent.width

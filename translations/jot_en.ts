@@ -3892,6 +3892,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Settings file format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Your notes are only ever the files in your notes folder. The search index is rebuilt from them whenever it is missing.</source>
         <translation type="unfinished"></translation>
     </message>

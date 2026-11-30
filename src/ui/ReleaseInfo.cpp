@@ -114,6 +114,12 @@ QUrl ReleaseInfo::history() const
     return QUrl(u"https://github.com/greylocklabs/jot/blob/main/CHANGELOG.md"_s);
 }
 
+QUrl ReleaseInfo::settingsFormat() const
+{
+    const QString ref = devel() ? u"main"_s : u'v' + version();
+    return QUrl(u"https://github.com/greylocklabs/jot/blob/%1/docs/SETTINGS.md"_s.arg(ref));
+}
+
 bool ReleaseInfo::takeUpdateNotice()
 {
     Settings *settings = SettingsForeign::create(nullptr, nullptr);

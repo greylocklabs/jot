@@ -91,9 +91,7 @@ notebooks and tags, the to-do view shown, the quick capture shortcut, and the la
 Sign-ins stay in the system keyring, and a vault's own settings in its `.jot/vault.yaml`.
 
 Shortcuts can be changed in Keyboard shortcuts, in the help menu: click one and press the new keys.
-They are kept in `settings.ini` under `[keys]`, one line for each that differs from Jot's own, such
-as `bold=Ctrl+J`, `syncNow=` for none, or `settings="Ctrl+,; F12"` for two, in quotes since a `;`
-otherwise starts a comment, so they can be edited there too.
+[docs/SETTINGS.md](docs/SETTINGS.md) lists every key both files take, `[keys]` included.
 
 ## Development
 
