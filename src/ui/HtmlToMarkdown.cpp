@@ -36,15 +36,26 @@ bool isCode(const QTextCharFormat &format)
 }
 
 /// `text` between `mark`s, the spaces at its ends kept outside, as emphasis must hug words.
+/// Where a hard break goes while a block is written, so emphasis stays clear of it and one at
+/// the block's end can be dropped.
+constexpr QChar kBreak(0xE000);
+
+bool isOuter(QChar c)
+{
+    return c.isSpace() || c == kBreak;
+}
+
 QString wrapped(const QString &text, const QString &mark)
 {
-    const qsizetype start = text.size() - QStringView(text).trimmed().size() == 0
-                                ? 0
-                                : text.indexOf(QStringView(text).trimmed());
-    const QString inner = text.trimmed();
-    if (inner.isEmpty())
+    qsizetype first = 0;
+    while (first < text.size() && isOuter(text.at(first)))
+        ++first;
+    qsizetype last = text.size();
+    while (last > first && isOuter(text.at(last - 1)))
+        --last;
+    if (first == last)
         return text;
-    return text.first(start) + mark + inner + mark + text.mid(start + inner.size());
+    return text.first(first) + mark + text.sliced(first, last - first) + mark + text.mid(last);
 }
 
 /// A block's words as Markdown, with its emphasis, code and links; a heading's or a table
@@ -73,11 +84,14 @@ QString inlineMarkdown(const QTextBlock &block, bool inTable, bool heading = fal
             text.replace(QChar::Nbsp, u' ');
             if (isCode(format)) {
                 piece = wrapped(text.replace(QChar::LineSeparator, u' '), u"`"_s);
+                // GFM reads a pipe as a cell's end even in code.
+                if (inTable)
+                    piece.replace(u'|', u"\\|"_s);
             } else {
                 piece = escaped(text);
                 // A line break within a block is a hard break in Markdown, but a space in a
                 // table's cell or a heading, which must stay on one line.
-                piece.replace(QChar::LineSeparator, inTable || heading ? u" "_s : u"\\\n"_s);
+                piece.replace(QChar::LineSeparator, inTable || heading ? QChar(u' ') : kBreak);
                 if (inTable)
                     piece.replace(u'|', u"\\|"_s);
                 if (format.fontStrikeOut())
@@ -99,7 +113,12 @@ QString inlineMarkdown(const QTextBlock &block, bool inTable, bool heading = fal
         }
     }
     closeLink();
-    return out;
+    // Breaks at the block's ends break nothing.
+    while (!out.isEmpty() && isOuter(out.back()))
+        out.chop(1);
+    while (!out.isEmpty() && isOuter(out.front()))
+        out.remove(0, 1);
+    return out.replace(kBreak, u"\\\n"_s);
 }
 
 QString tableMarkdown(QTextTable *table)
