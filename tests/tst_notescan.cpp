@@ -448,6 +448,8 @@ void TestNoteScan::readsCancelledToDos()
     QVERIFY(!scan.tasks.at(3).cancelled && !scan.tasks.at(3).done);
     // Read, a cancelled one is its words struck through, with no box.
     QCOMPARE(readingMarkdown(u"- [-] Fair @cancelled 2026-11-29\n"_s), u"- ~~Fair 🚫 Nov 29~~\n"_s);
+    // Said cancelled in words, its box goes too, as the reader lists no box for it.
+    QCOMPARE(readingMarkdown(u"- [ ] Rope @cancelled 2026-11-29\n"_s), u"- ~~Rope 🚫 Nov 29~~\n"_s);
 }
 
 QTEST_GUILESS_MAIN(TestNoteScan)
