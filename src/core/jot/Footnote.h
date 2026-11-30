@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -49,6 +50,10 @@ struct FootnoteQuery
     QString text;
 };
 [[nodiscard]] std::optional<FootnoteQuery> footnoteAt(QStringView text, qsizetype position);
+
+/// The text of each footnote defined in `body`, by footnoteKey(): its first line's words and
+/// the indented lines that carry it on, joined; the first definition of a label counts.
+[[nodiscard]] QHash<QString, QString> footnoteDefinitions(QStringView body);
 
 /// The labels defined in `body`, in order, outside code fences.
 [[nodiscard]] QStringList footnoteLabels(QStringView body);

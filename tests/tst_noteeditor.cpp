@@ -1195,6 +1195,10 @@ void TestNoteEditor::drawsFootnotes()
     QCOMPARE(rope.value(u"position"_s).toInt(), int(text.indexOf(u"Hemp"_s)));
     QCOMPARE(hit(int(text.indexOf(u"Oil"_s))).value(u"target"_s).toString(), u"Oil."_s);
     QCOMPARE(hit(int(text.indexOf(u"none"_s))).value(u"position"_s).toInt(), -1);
+    // A definition carried onto the next line is read whole.
+    body->setProperty("text", u"A mark[^m].\n\n[^m]:\n    Said below.\n"_s);
+    QCOMPARE(hit(7).value(u"target"_s).toString(), u"Said below."_s);
+    body->setProperty("text", text);
 
     // Clicking a mark goes to its definition.
     body->setProperty("cursorPosition", int(text.size()));

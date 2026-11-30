@@ -481,6 +481,8 @@ QVariantList MarkdownStyler::footnoteSuggestions(const QString &typed) const
         return suggestions;
     QStringList seen;
     bool fenced = false;
+    const QHash<QString, QString> texts =
+        footnoteDefinitions(m_document->textDocument()->toPlainText());
     for (QTextBlock block = m_document->textDocument()->begin(); block.isValid();
          block = block.next()) {
         const QString text = block.text();
@@ -492,7 +494,8 @@ QVariantList MarkdownStyler::footnoteSuggestions(const QString &typed) const
             seen.contains(footnoteKey(note->label)))
             continue;
         seen.append(footnoteKey(note->label));
-        suggestions.append(QVariantMap{{u"label"_s, note->label}, {u"text"_s, note->text}});
+        suggestions.append(QVariantMap{{u"label"_s, note->label},
+                                       {u"text"_s, texts.value(footnoteKey(note->label))}});
     }
     return suggestions;
 }

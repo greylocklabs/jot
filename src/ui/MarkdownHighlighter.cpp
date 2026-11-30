@@ -1439,14 +1439,17 @@ MarkdownHighlighter::Hit MarkdownHighlighter::hitAt(int position) const
             continue;
         if (ref.isInline())
             return {Hit::Footnote, ref.text, -1};
-        // Its text and where it starts, from the first definition of its label.
+        // Where the first definition of its label starts, and its whole text, lines carrying
+        // it on included.
         const QString key = footnoteKey(ref.label);
         for (QTextBlock line = document()->begin(); line.isValid(); line = line.next()) {
             if (kindOf(line.userState()) != Normal)
                 continue;
             if (const std::optional<FootnoteDefinition> note = readFootnoteDefinition(line.text());
                 note && footnoteKey(note->label) == key)
-                return {Hit::Footnote, note->text, line.position() + int(note->textStart)};
+                return {Hit::Footnote,
+                        footnoteDefinitions(document()->toPlainText()).value(key, note->text),
+                        line.position() + int(note->textStart)};
         }
         return {Hit::Footnote, {}, -1};
     }
