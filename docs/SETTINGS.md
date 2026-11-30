@@ -38,10 +38,10 @@ Jot rewrites these files as settings change, so edit them while it is closed.
 
 ### [notes]
 
-| Key                | Values                                           | Default   |
-| ------------------ | ------------------------------------------------ | --------- |
-| `sort`             | Note list order: `updated`, `created` or `title` | `updated` |
-| `openTodayAtStart` | Open today's daily note when Jot starts          | `false`   |
+| Key                | Values                                                                                       | Default   |
+| ------------------ | -------------------------------------------------------------------------------------------- | --------- |
+| `sort`             | Note list order: `updated`, `created` or `title`; a leading `-`, as `-title`, turns it round | `updated` |
+| `openTodayAtStart` | Open today's daily note when Jot starts                                                      | `false`   |
 
 ### [tasks]
 
