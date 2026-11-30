@@ -1025,6 +1025,67 @@ QString VaultController::openDailyNote()
     return path;
 }
 
+bool VaultController::isDailyNote(const QString &path) const
+{
+    if (!m_vault)
+        return false;
+    const QString folder = dailyFolder(*m_vault);
+    if (!path.startsWith(folder + u'/') || !path.endsWith(u".md"_s))
+        return false;
+    const QString name = path.sliced(folder.size() + 1).chopped(3);
+    return !name.contains(u'/') && QDate::fromString(name, Qt::ISODate).isValid();
+}
+
+bool VaultController::openNextDailyNote(int step)
+{
+    if (!m_vault || !m_index || !isDailyNote(m_current))
+        return false;
+    QStringList days;
+    for (const NoteInfo &note : m_index->notesIn(dailyFolder(*m_vault))) {
+        if (isDailyNote(note.path))
+            days.append(note.path);
+    }
+    // Named by their days, they sort in order.
+    std::ranges::sort(days);
+    const qsizetype at = days.indexOf(m_current);
+    const qsizetype next = at + (step < 0 ? -1 : 1);
+    if (at < 0 || next < 0 || next >= days.size())
+        return false;
+    setCurrent(days.at(next));
+    return true;
+}
+
+QVariantList VaultController::daySuggestions(const QString &typed) const
+{
+    QVariantList found;
+    if (!m_vault)
+        return found;
+    const QDate today = m_today.isValid() ? m_today : QDate::currentDate();
+    const QString words = typed.trimmed().toLower();
+    const auto offer = [&](const QDate &day, const QString &detail) {
+        const QString path = dailyNotePath(*m_vault, day);
+        for (const QVariant &each : std::as_const(found)) {
+            if (each.toMap().value(u"path"_s) == path)
+                return;
+        }
+        found.append(QVariantMap{
+            {u"text"_s, Vault::titleFromPath(path)}, {u"detail"_s, detail}, {u"path"_s, path}});
+    };
+    // The words a link's target starts with, as Today and Tomorrow, before a whole day is said.
+    const std::pair<QString, int> named[] = {
+        {tr("today"), 0}, {tr("tomorrow"), 1}, {tr("yesterday"), -1}};
+    for (const auto &[name, days] : named) {
+        if ((words.isEmpty() && days >= 0) || (!words.isEmpty() && name.startsWith(words)))
+            offer(today.addDays(days), name.first(1).toUpper() + name.mid(1));
+    }
+    if (!words.isEmpty()) {
+        const QString day = dueNamedAlone(words, QDateTime(today, QTime(12, 0)));
+        if (const QDate date = QDate::fromString(day.left(10), Qt::ISODate); date.isValid())
+            offer(date, typed.trimmed());
+    }
+    return found;
+}
+
 QVariantList VaultController::exportFormats()
 {
     QVariantList formats;

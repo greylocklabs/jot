@@ -1069,6 +1069,9 @@ ApplicationWindow {
 
         case "noteTypes":
             return Vault.isOpen
+        case "previousDay":
+        case "nextDay":
+            return note && Vault.isDailyNote(Vault.current)
         case "dailyNote":
         case "newNotebook":
             return Vault.isOpen && Vault.writable
@@ -1202,6 +1205,10 @@ ApplicationWindow {
             Vault.showingTasks = false
             Vault.showingTrash = false
             Vault.openDailyNote()
+            break
+        case "previousDay":
+        case "nextDay":
+            Vault.openNextDailyNote(id === "nextDay" ? 1 : -1)
             break
         case "goTo":
             switcher.open()

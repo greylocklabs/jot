@@ -263,6 +263,14 @@ public:
     void setPandoc(const QString &program) { m_pandoc = program; }
     /// Shows today's daily note, making it from the daily template, or empty, the first time.
     Q_INVOKABLE QString openDailyNote();
+    /// Whether the note at `path` is a daily note, `<daily folder>/YYYY-MM-DD.md`.
+    Q_INVOKABLE bool isDailyNote(const QString &path) const;
+    /// Opens the daily note before the one shown, or after it with `step` 1, skipping days with
+    /// none; false when the note shown is no daily note or there is none that way.
+    Q_INVOKABLE bool openNextDailyNote(int step);
+    /// The days `typed` names, as quick add reads them, for completing a link to their daily
+    /// notes, made or not: `{text, detail, path}` each, Today and Tomorrow when nothing is typed.
+    Q_INVOKABLE QVariantList daySuggestions(const QString &typed) const;
     /// For tests: the day openDailyNote() takes as today.
     void setToday(QDate today) { m_today = today; }
     /// Gives the note shown a new title, renaming its file and the links to it. A note still

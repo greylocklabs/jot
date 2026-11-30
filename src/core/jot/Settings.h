@@ -55,6 +55,9 @@ class Settings : public QObject
     /// Moving a section or selection to another note leaves a link to that note where it was.
     Q_PROPERTY(bool moveLeavesLink READ moveLeavesLink WRITE setMoveLeavesLink NOTIFY
                    moveLeavesLinkChanged)
+    /// Jot opens today's daily note when it starts, making it if need be.
+    Q_PROPERTY(bool openTodayAtStart READ openTodayAtStart WRITE setOpenTodayAtStart NOTIFY
+                   openTodayAtStartChanged)
     /// What Tab indents with, and Shift+Tab takes off: "tab", "2" or "4" spaces.
     Q_PROPERTY(QString indent READ indent WRITE setIndent NOTIFY indentChanged)
     /// The text of one indent, as `indent` chooses it.
@@ -178,6 +181,8 @@ public:
     void setLineWidth(int characters);
     [[nodiscard]] bool moveLeavesLink() const { return m_moveLeavesLink; }
     void setMoveLeavesLink(bool leave);
+    [[nodiscard]] bool openTodayAtStart() const { return m_openTodayAtStart; }
+    void setOpenTodayAtStart(bool open);
     [[nodiscard]] static QStringList indents();
     [[nodiscard]] QString indent() const { return m_indent; }
     void setIndent(const QString &indent);
@@ -279,6 +284,7 @@ Q_SIGNALS:
     void noteZoomChanged();
     void lineWidthChanged();
     void moveLeavesLinkChanged();
+    void openTodayAtStartChanged();
     void sidebarWidthChanged();
     void noteListWidthChanged();
     void sourceModeChanged();
@@ -320,6 +326,7 @@ private:
     int m_noteZoom = 100;
     int m_lineWidth = 120;
     bool m_moveLeavesLink = true;
+    bool m_openTodayAtStart = false;
     int m_sidebarWidth = 0;
     int m_noteListWidth = 0;
     bool m_sourceMode = false;

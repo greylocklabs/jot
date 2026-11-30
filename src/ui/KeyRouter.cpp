@@ -98,6 +98,8 @@ QList<KeyAction> KeyRouter::actions()
         act(u"newFromTemplate"_s, tr("New note from a template"), window, {}, {}, u"N"_s),
         act(u"newOfType"_s, tr("New note of a type"), window, {}),
         act(u"dailyNote"_s, tr("Today's note"), window, {}, {}, u"j"_s),
+        act(u"previousDay"_s, tr("The daily note before this one"), window, {u"Alt+PgUp"_s}),
+        act(u"nextDay"_s, tr("The daily note after this one"), window, {u"Alt+PgDown"_s}),
         act(u"quickAdd"_s, tr("Add a to-do to the inbox"), window, {u"Ctrl+Shift+A"_s}, {}, u"a"_s),
         act(u"goTo"_s, tr("Go to a note"), window, {u"Ctrl+P"_s}, {}, u"p"_s),
         act(u"foldAll"_s, tr("Fold away what is under every heading"), window, {}),

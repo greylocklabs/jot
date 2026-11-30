@@ -40,6 +40,7 @@ private Q_SLOTS:
     void keepsTheIndent();
     void keepsTextSizes();
     void keepsTheLineWidth();
+    void keepsDailyAndMoveChoices();
 };
 
 void TestSettings::startsWithDefaults()
@@ -507,6 +508,20 @@ void TestSettings::keepsTheLineWidth()
     QCOMPARE(settings.lineWidth(), 0);
     settings.setLineWidth(100);
     QCOMPARE(Settings(path).lineWidth(), 100);
+}
+
+void TestSettings::keepsDailyAndMoveChoices()
+{
+    QTemporaryDir dir;
+    const QString path = dir.filePath(u"settings.ini"_s);
+    Settings settings(path);
+    // Today's note at start is off, and a link left after a move is on, until chosen.
+    QVERIFY(!settings.openTodayAtStart());
+    QVERIFY(settings.moveLeavesLink());
+    settings.setOpenTodayAtStart(true);
+    settings.setMoveLeavesLink(false);
+    QVERIFY(Settings(path).openTodayAtStart());
+    QVERIFY(!Settings(path).moveLeavesLink());
 }
 
 void TestSettings::keepsTextSizes()
