@@ -7,6 +7,7 @@
 
 #include "jot/Callout.h"
 #include "jot/Diagram.h"
+#include "jot/Footnote.h"
 #include "jot/FrontMatter.h"
 #include "jot/ImageSize.h"
 #include "jot/NoteScan.h"
@@ -277,8 +278,10 @@ void NoteReader::render()
         from = end;
     }
     m_shown += parts.body.sliced(from);
+    int footnotes = 0;
     QString markdown = readingMarkdown(
-        calloutsForReading(m_shown), [this, &theme](const QString &tex, bool display) {
+        calloutsForReading(footnotesForReading(m_shown, parts.body, &footnotes)),
+        [this, &theme](const QString &tex, bool display) {
             const MathRenderer::Drawn drawn = MathRenderer::instance().draw(
                 tex, display, m_pixelSize, theme.text(), pixelRatio());
             return drawn.ok() ? QUrl::fromLocalFile(drawn.path).toString() : QString();
@@ -298,6 +301,9 @@ void NoteReader::render()
         if (block.textList())
             listBlocks.append(block);
     }
+    // The footnotes' list at the end is no list of the note's.
+    m_footnoteBlocks = listBlocks.mid(std::max(qsizetype(0), listBlocks.size() - footnotes));
+    listBlocks.resize(listBlocks.size() - m_footnoteBlocks.size());
 
     m_tasks.clear();
     for (const NoteScan::Task &task : scanNote(parts.body, firstLine).tasks) {
@@ -422,6 +428,14 @@ void NoteReader::findLines(QStringView body, int firstLine,
             }
         }
     }
+}
+
+int NoteReader::footnotePosition(int number) const
+{
+    if (number < 1 || number > m_footnoteBlocks.size() ||
+        !m_footnoteBlocks.at(number - 1).isValid())
+        return -1;
+    return m_footnoteBlocks.at(number - 1).position();
 }
 
 int NoteReader::positionOfLine(int line) const
@@ -685,6 +699,22 @@ void NoteReader::style()
             if (const std::optional<CalloutKind> kind = header(first))
                 run.insert(u"color"_s, calloutColor(theme.spec(), *kind));
             m_quoteBlocks.append({first, block, run});
+        }
+    }
+    // A footnote's mark raised and small, its number in the accent, as a link to its note.
+    for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QTextFragment fragment = it.fragment();
+            if (!fragment.charFormat().anchorHref().startsWith(u"jot-footnote:"_s))
+                continue;
+            QTextCharFormat mark;
+            mark.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+            mark.setFontUnderline(false);
+            mark.setForeground(theme.accent());
+            QTextCursor span(doc);
+            span.setPosition(fragment.position());
+            span.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
+            span.mergeCharFormat(mark);
         }
     }
     // Tables in the theme's borders, close around their cells.

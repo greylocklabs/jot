@@ -2,6 +2,7 @@
 #include "MathRenderer.h"
 
 #include "jot/Callout.h"
+#include "jot/Footnote.h"
 #include "jot/ImageSize.h"
 #include "jot/TaskLine.h"
 
@@ -459,6 +460,41 @@ QVariantMap MarkdownStyler::markerAt(int position) const
     if (!query)
         return {};
     return {{u"start"_s, int(query->start)}, {u"text"_s, query->text}};
+}
+
+QVariantMap MarkdownStyler::footnoteAt(int position) const
+{
+    if (!m_document || !m_document->textDocument())
+        return {};
+    const QTextBlock block = m_document->textDocument()->findBlock(position);
+    const std::optional<FootnoteQuery> query =
+        jot::footnoteAt(block.text(), position - block.position());
+    if (!query)
+        return {};
+    return {{u"start"_s, block.position() + int(query->start)}, {u"text"_s, query->text}};
+}
+
+QVariantList MarkdownStyler::footnoteSuggestions(const QString &typed) const
+{
+    QVariantList suggestions;
+    if (!m_document || !m_document->textDocument())
+        return suggestions;
+    QStringList seen;
+    bool fenced = false;
+    for (QTextBlock block = m_document->textDocument()->begin(); block.isValid();
+         block = block.next()) {
+        const QString text = block.text();
+        if (text.trimmed().startsWith(u"```") || text.trimmed().startsWith(u"~~~"))
+            fenced = !fenced;
+        const std::optional<FootnoteDefinition> note =
+            fenced ? std::nullopt : readFootnoteDefinition(text);
+        if (!note || !note->label.startsWith(typed, Qt::CaseInsensitive) ||
+            seen.contains(footnoteKey(note->label)))
+            continue;
+        seen.append(footnoteKey(note->label));
+        suggestions.append(QVariantMap{{u"label"_s, note->label}, {u"text"_s, note->text}});
+    }
+    return suggestions;
 }
 
 QVariantMap MarkdownStyler::frontMatterAt(int position) const
@@ -1059,7 +1095,7 @@ QVariantMap MarkdownStyler::hitAt(int position) const
     if (!m_highlighter)
         return {};
     const MarkdownHighlighter::Hit hit = m_highlighter->hitAt(position);
-    static const char *kinds[] = {"", "link", "url", "task"};
+    static const char *kinds[] = {"", "link", "url", "task", "footnote"};
     return {{u"kind"_s, QLatin1String(kinds[hit.kind])},
             {u"target"_s, hit.target},
             {u"position"_s, hit.position}};

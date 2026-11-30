@@ -121,14 +121,15 @@ public:
     /// none.
     using Resolver = std::function<QString(const QString &target)>;
 
-    /// What sits under a position: a link's target, or the box of a task.
+    /// What sits under a position: a link's target, the box of a task, or a footnote's mark.
     struct Hit
     {
-        enum Kind { None, Link, Url, TaskBox };
+        enum Kind { None, Link, Url, TaskBox, Footnote };
         Kind kind = None;
-        /// The link's target as written, without its label.
+        /// The link's target as written, without its label; a footnote's text.
         QString target;
-        /// For a task box, where its mark (space or x) is in the document.
+        /// For a task box, where its mark (space or x) is in the document; for a footnote, where
+        /// its definition's text starts, or -1 for one inline or not defined.
         int position = -1;
     };
 

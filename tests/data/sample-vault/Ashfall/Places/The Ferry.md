@@ -3,7 +3,7 @@ type: location
 tags: [ashfall]
 tasks: off
 ---
-A flat-bottomed boat on a rope line, rebuilt three times. [Mara Vey](../Characters/Mara%20Vey.md) sleeps aboard.
+A flat-bottomed boat on a rope line[^rope], rebuilt three times^[Twice after floods.]. [Mara Vey](../Characters/Mara%20Vey.md) sleeps aboard.
 
 ![The ferry at its landing|360](The%20Ferry.assets/ferry.png)
 
@@ -26,3 +26,4 @@ Before each crossing, a checklist rather than to-dos, so `tasks: off` keeps it o
 > No crossing when the river covers the lowest step.
 
 [route]: ../Route.md
+[^rope]: Hemp, mostly, and older than anyone who rides it.

@@ -148,12 +148,16 @@ CommonMark with the GitHub extensions (tables, task lists, strikethrough, autoli
   in any case, are drawn as the nearest of those five, and its title after the type
   (`> [!tip] Packing`) is shown in place of the type's name. A `-` after the type, as
   `> [!tip]- Packing`, folds the callout until it is opened, and a `+` lets it fold.
+- footnotes: a mark `[^label]` with its definition `[^label]: The note.` at the start of a line
+  anywhere in the note, carried on by lines indented four spaces, and Pandoc's inline notes,
+  `^[The note.]`. Labels match without regard to case, and the first definition of one counts.
+  Read mode numbers them in the order they come and lists them at the end.
 - a YouTube or Vimeo video, written as an image on a line of its own:
   `![](https://www.youtube.com/watch?v=...)`, `youtu.be`, Shorts and `vimeo.com` links among them.
   Jot draws a card in its place and fetches nothing until play is pressed, then plays the site's
   own player there, from `youtube-nocookie.com` for YouTube. Other images from the web are links.
 
-Jot keeps any other Markdown as written, footnotes among them, and does not draw those yet.
+Jot keeps any other Markdown as written.
 Wikilinks, such as `[[Note]]`, are words to Jot, as they are to other Markdown tools.
 
 ## Links

@@ -172,8 +172,9 @@ public:
     /// until Jot closes.
     Q_INVOKABLE void acceptWord(const QString &word, bool forNow);
 
-    /// What is at `position`: `{kind, target, position}`, where kind is "", "link", "url" or
-    /// "task"; for a task, `position` is where its mark is.
+    /// What is at `position`: `{kind, target, position}`, where kind is "", "link", "url",
+    /// "task" or "footnote"; for a task, `position` is where its mark is; for a footnote,
+    /// `target` is its text and `position` where its definition's text starts, or -1.
     Q_INVOKABLE QVariantMap hitAt(int position) const;
 
     /// Formats the text from `from` to `to` as one step to undo, and gives the selection
@@ -197,6 +198,11 @@ public:
     /// The to-do marker being typed at `position`: `{start, text}`, where `start` is its @ and
     /// `text` the letters after it. Empty when there is none.
     Q_INVOKABLE QVariantMap markerAt(int position) const;
+    /// The footnote label being typed at `position`, after `[^`: `{start, text}`, where `start`
+    /// is just after the `[^`. Empty when there is none.
+    Q_INVOKABLE QVariantMap footnoteAt(int position) const;
+    /// The note's footnote labels that start with `typed`, as `{label, text}` for each.
+    Q_INVOKABLE QVariantList footnoteSuggestions(const QString &typed) const;
     /// The markers offered for `typed`, the letters after an @, as of today: `{text, shown,
     /// detail}` for each.
     Q_INVOKABLE static QVariantList markerSuggestions(const QString &typed);

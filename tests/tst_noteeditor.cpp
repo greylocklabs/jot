@@ -86,6 +86,7 @@ private Q_SLOTS:
     void sizesPicturesFromTheirAltText();
     void drawsCallouts();
     void foldsCallouts();
+    void drawsFootnotes();
     void drawsDiagramsInPlaceOfTheirText();
     void listsHeadingsInPlaceOfAContentsMarker();
     void readingFindsTheHeadingAContentsEntryNames();
@@ -1169,6 +1170,67 @@ void TestNoteEditor::foldsCallouts()
     QTRY_VERIFY(hidden(u"Deep inside"_s));
     QVERIFY(QMetaObject::invokeMethod(m_editor.get(), "foldAll", Q_ARG(QVariant, false)));
     QTRY_VERIFY(!hidden(u"Deep inside"_s));
+}
+
+void TestNoteEditor::drawsFootnotes()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    const QString text = u"A rope[^rope] and a lamp^[Oil.] and[^none].\n\n"
+                         u"[^rope]: Hemp, mostly.\n"_s;
+    body->forceActiveFocus();
+    body->setProperty("text", text);
+    body->setProperty("cursorPosition", int(text.size()));
+    const auto hit = [styler](int at) {
+        QVariantMap found;
+        QMetaObject::invokeMethod(styler, "hitAt", Q_RETURN_ARG(QVariantMap, found),
+                                  Q_ARG(int, at));
+        return found;
+    };
+    // A mark knows its text and where it is defined; one inline holds its own.
+    const QVariantMap rope = hit(int(text.indexOf(u"rope]"_s)));
+    QCOMPARE(rope.value(u"kind"_s).toString(), u"footnote"_s);
+    QCOMPARE(rope.value(u"target"_s).toString(), u"Hemp, mostly."_s);
+    QCOMPARE(rope.value(u"position"_s).toInt(), int(text.indexOf(u"Hemp"_s)));
+    QCOMPARE(hit(int(text.indexOf(u"Oil"_s))).value(u"target"_s).toString(), u"Oil."_s);
+    QCOMPARE(hit(int(text.indexOf(u"none"_s))).value(u"position"_s).toInt(), -1);
+
+    // Clicking a mark goes to its definition.
+    body->setProperty("cursorPosition", int(text.size()));
+    QTest::qWait(50);
+    QRectF mark;
+    QVERIFY(QMetaObject::invokeMethod(body, "positionToRectangle", Q_RETURN_ARG(QRectF, mark),
+                                      Q_ARG(int, int(text.indexOf(u"rope]"_s)) + 1)));
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {},
+                      body->mapToScene(mark.center()).toPoint());
+    QTRY_COMPARE(body->property("cursorPosition").toInt(), int(text.indexOf(u"Hemp"_s)));
+
+    // `[^` offers the note's labels, and picking one closes the mark.
+    body->setProperty("cursorPosition", int(text.indexOf(u"\n")));
+    for (const QChar c : u" More[^r"_s)
+        QTest::keyClick(m_window.get(), c.toLatin1());
+    auto *popup = m_editor->findChild<QObject *>(u"footnotePopup"_s);
+    QVERIFY(popup);
+    QTRY_COMPARE(popup->property("items").toList().size(), 1);
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    QTRY_VERIFY(body->property("text").toString().contains(u". More[^rope]\n"_s));
+
+    // Read mode numbers them in order and lists them at the end.
+    body->setProperty("text", text);
+    m_settings->setReadMode(true);
+    QQuickItem *reader = find(u"reader"_s);
+    QTRY_VERIFY(reader->isVisible());
+    auto *reading = m_editor->findChild<QObject *>(u"reading"_s);
+    QTextDocument *doc =
+        reader->property("textDocument").value<QQuickTextDocument *>()->textDocument();
+    QTRY_VERIFY(doc->toPlainText().contains(u"A rope1 and a lamp2 and[^none]."_s));
+    int at = -1;
+    QVERIFY(QMetaObject::invokeMethod(reading, "footnotePosition", Q_RETURN_ARG(int, at),
+                                      Q_ARG(int, 2)));
+    QCOMPARE(doc->findBlock(at).text(), u"Oil."_s);
+    QVERIFY(!doc->toPlainText().contains(u"[^rope]:"_s));
+    m_settings->setReadMode(false);
 }
 
 void TestNoteEditor::listsHeadingsInPlaceOfAContentsMarker()
