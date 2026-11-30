@@ -80,14 +80,14 @@ public:
         std::optional<WebVideo> web;
     };
 
-    /// A table of contents shown in place of a `${toc}` line: room for `rows` headings,
-    /// each `rowHeight` tall.
     /// Front matter's closing line, with whether the line after it was blank when it kept its gap.
     struct FrontMatterEnd : QTextBlockUserData
     {
         bool blankAfter = false;
     };
 
+    /// A table of contents shown in place of a `${toc}` line: room for `rows` headings,
+    /// each `rowHeight` tall.
     struct Toc : QTextBlockUserData
     {
         int rows = 0;
