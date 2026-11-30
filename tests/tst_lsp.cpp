@@ -834,6 +834,14 @@ void TestLsp::listsForThePlugin()
     QCOMPARE(titles(u"jot.todos"_s, {{u"query"_s, u"act sort:title"_s}}),
              (QStringList{u"decide what he wants by act two"_s,
                           u"Fares for act two #ashfall/act-two"_s}));
+    // Not while a note it would rewrite has edits the editor has not saved.
+    open(u"Recipes/Pancakes.md"_s, u"Unsaved.\n"_s);
+    QVERIFY(command(run, u"jot.renameNotebook"_s,
+                    {{u"path"_s, u"Recipes"_s}, {u"name"_s, u"Cooking"_s}})
+                .contains(u"error"_s));
+    QFile pancakes(m_root + u"/Recipes/Pancakes.md"_s);
+    QVERIFY(pancakes.open(QIODevice::ReadOnly));
+    open(u"Recipes/Pancakes.md"_s, QString::fromUtf8(pancakes.readAll()));
     // A notebook renamed, with its notes' links, as the app does.
     QCOMPARE(command(run, u"jot.renameNotebook"_s,
                      {{u"path"_s, u"Recipes"_s}, {u"name"_s, u"Cooking"_s}})

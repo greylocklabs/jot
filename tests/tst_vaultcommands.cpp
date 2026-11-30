@@ -221,6 +221,23 @@ void TestVaultCommands::makesDailyNotesAndRenames()
     QVERIFY(QFileInfo::exists(m_vault->absolute(u"Cooking/Pancakes.md"_s)));
     QCOMPARE(run([](auto &c) { return c.rename(u"Nobody"_s, u"Someone"_s, false); }), 1);
     QCOMPARE(run([](auto &c) { return c.rename(u"Cooking"_s, u"a/b"_s, false); }), 2);
+    // Its own name is no rename; a name the file cannot hold goes in the title key, and out.
+    QCOMPARE(run([](auto &c) { return c.rename(u"Mara Vale"_s, u"Mara Vale"_s, true); }), 0);
+    QCOMPARE(json().object().value(u"to"_s).toString(), u"Ashfall/Characters/Mara Vale.md"_s);
+    QCOMPARE(run([](auto &c) { return c.rename(u"Mara Vale"_s, u"Who: Mara?"_s, true); }), 0);
+    const QString who = json().object().value(u"to"_s).toString();
+    QString error;
+    QVERIFY(notefile::read(m_vault->absolute(who), &error)->contains(u"title: \"Who: Mara?\""_s) ||
+            notefile::read(m_vault->absolute(who), &error)->contains(u"title: 'Who: Mara?'"_s));
+    QCOMPARE(run([](auto &c) { return c.rename(u"Who: Mara?"_s, u"Mara Vey"_s, true); }), 0);
+    QVERIFY(!notefile::read(m_vault->absolute(u"Ashfall/Characters/Mara Vey.md"_s), &error)
+                 ->contains(u"title:"_s));
+    // A notebook's name is one every disk takes.
+    QCOMPARE(run([](auto &c) { return c.rename(u"Cooking"_s, u"Pots: pans"_s, false); }), 0);
+    QVERIFY(!QFileInfo::exists(m_vault->absolute(u"Pots: pans"_s)));
+    QVERIFY(!QFileInfo::exists(m_vault->absolute(u"Cooking"_s)));
+    // Only a note named exactly, as a near one may not be what was meant.
+    QCOMPARE(run([](auto &c) { return c.rename(u"mara ve"_s, u"Someone"_s, false); }), 1);
 }
 
 void TestVaultCommands::showsANoteByTitleAliasOrPath()

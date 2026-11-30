@@ -4801,6 +4801,22 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>jot: a notebook&apos;s name cannot start with .</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: no note or notebook called exactly %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: %1 is a data file; rename it in the app</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: could not set the title of %1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>jot: no note called %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4850,10 +4866,6 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>jot: could not rename %1: %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>jot: no note or notebook called %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6664,7 +6676,11 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>A notebook needs a name without /</source>
+        <source>A notebook needs a name without / that does not start with .</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save %1 first, as renaming the notebook rewrites it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

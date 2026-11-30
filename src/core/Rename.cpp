@@ -45,6 +45,14 @@ QString literalPath(const QString &raw, const QString &folder)
 
 } // namespace
 
+QString withTitleFor(const QString &text, const QString &path, const QString &wanted)
+{
+    const bool fits = Vault::titleFromPath(path) == wanted;
+    if (fits && !readFrontMatter(splitFrontMatter(text).frontMatter).contains(u"title"_s))
+        return text;
+    return setFrontMatterKey(text, u"title"_s, fits ? QVariant() : QVariant(wanted));
+}
+
 QString retarget(const QString &raw, const QString &source, const QString &to)
 {
     const qsizetype hash = raw.indexOf(u'#');

@@ -1308,11 +1308,8 @@ bool VaultController::renameCurrent(const QString &title)
     }
     // The title key holds what the file name cannot; when the name can, it goes. A data file
     // has no front matter, so its name is all it has.
-    const QVariantMap meta = readFrontMatter(splitFrontMatter(m_currentText).frontMatter);
-    const bool fits = Vault::titleFromPath(to) == wanted;
-    if (!data && (!fits || meta.contains(u"title"_s))) {
-        const QString text =
-            setFrontMatterKey(m_currentText, u"title"_s, fits ? QVariant() : QVariant(wanted));
+    if (!data) {
+        const QString text = withTitleFor(m_currentText, to, wanted);
         if (text != m_currentText) {
             m_currentText = text;
             setUnsaved(true);
