@@ -4,6 +4,7 @@
 #include "jot/JoplinExport.h"
 #include "jot/JoplinImport.h"
 #include "jot/Layout.h"
+#include "jot/NoteScan.h"
 #include "jot/QuickAdd.h"
 #include "jot/Rename.h"
 #include "jot/SearchQuery.h"
@@ -220,6 +221,96 @@ int VaultCommands::create(const QString &title, const QString &notebook, const Q
         print(m_out, QJsonObject{{u"path"_s, *path}, {u"file"_s, m_vault.absolute(*path)}});
     else
         m_out << *path << "\n";
+    return 0;
+}
+
+int VaultCommands::changeTask(const QString &action, const QString &which, const QString &words,
+                              bool json)
+{
+    static const QStringList actions = {u"tick"_s, u"untick"_s, u"cancel"_s, u"retitle"_s, u"rm"_s};
+    if (!actions.contains(action) || which.trimmed().isEmpty() ||
+        (action == u"retitle" && words.trimmed().isEmpty())) {
+        m_err << tr("usage: jot todo tick|untick|cancel|rm <path:line or words>\n"
+                    "       jot todo retitle <path:line or words> <new words>")
+              << "\n";
+        return 2;
+    }
+    if (!m_vault.writable()) {
+        m_err << tr("jot: this vault is from a newer Jot, so this one only reads it") << "\n";
+        return 1;
+    }
+    // A place as path:line, else the one to-do whose title holds the words; a ticked one for
+    // untick, an open one for the rest.
+    QString path;
+    int line = 0;
+    QString text;
+    static const QRegularExpression place(uR"(^(.+):(\d+)$)"_s);
+    if (const QRegularExpressionMatch m = place.match(which.trimmed());
+        m.hasMatch() && QFileInfo(m_vault.absolute(m.captured(1))).isFile()) {
+        path = m.captured(1);
+        line = m.captured(2).toInt();
+    } else {
+        const auto says = [&which](const ToDo &each) {
+            return each.title.contains(which.trimmed(), Qt::CaseInsensitive);
+        };
+        QList<ToDo> found;
+        // Open ones for all but untick; ticked ones for untick, and cancelled ones for cancel,
+        // which opens them again.
+        if (action != u"untick") {
+            for (const ToDo &each : gatherToDos(m_index, false)) {
+                if (says(each))
+                    found.append(each);
+            }
+        }
+        if (action == u"untick" || action == u"cancel") {
+            for (const ToDo &each : gatherToDos(m_index, true)) {
+                if (says(each) && (action == u"untick" ? !each.cancelled : each.cancelled))
+                    found.append(each);
+            }
+        }
+        if (found.size() != 1) {
+            m_err << (found.isEmpty() ? tr("jot: no to-do says %1").arg(which)
+                                      : tr("jot: %1 to-dos say %2; give one as path:line, as "
+                                           "jot todos --json lists them")
+                                            .arg(found.size())
+                                            .arg(which))
+                  << "\n";
+            return 1;
+        }
+        path = found.first().path;
+        line = found.first().line;
+        text = found.first().text;
+    }
+    QString error;
+    const QString file = m_vault.absolute(path);
+    const std::optional<QString> note = notefile::read(file, &error);
+    if (!note) {
+        m_err << tr("jot: could not read %1: %2").arg(path, error) << "\n";
+        return 1;
+    }
+    const QDate today = QDate::currentDate();
+    std::optional<QString> changed;
+    if (action == u"tick" || action == u"untick")
+        changed = setTaskDone(*note, line, action == u"tick", text, today);
+    else if (action == u"cancel")
+        changed = setTaskCancelled(*note, line, text, today);
+    else if (action == u"retitle")
+        changed = setTaskText(*note, line, text, words.trimmed());
+    else
+        changed = removeTask(*note, line, text);
+    if (!changed) {
+        m_err << tr("jot: no to-do on line %1 of %2").arg(line).arg(path) << "\n";
+        return 1;
+    }
+    if (!notefile::write(file, *changed, &error)) {
+        m_err << tr("jot: could not change %1: %2").arg(path, error) << "\n";
+        return 1;
+    }
+    m_index.update({path});
+    if (json)
+        print(m_out, QJsonObject{{u"path"_s, path}, {u"line"_s, line}, {u"action"_s, action}});
+    else
+        m_out << path << ":" << line << "\n";
     return 0;
 }
 
