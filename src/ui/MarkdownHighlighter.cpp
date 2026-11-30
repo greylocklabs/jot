@@ -341,6 +341,11 @@ qreal MarkdownHighlighter::calloutIconRoom(int pixelSize)
     return pixelSize * 1.5;
 }
 
+int MarkdownHighlighter::calloutIconSize(int pixelSize)
+{
+    return qRound(pixelSize * 0.95);
+}
+
 bool MarkdownHighlighter::contentsLine(const QString &text)
 {
     if (m_cursorHere || !isTocMarker(text))

@@ -9,8 +9,8 @@ Repeater {
 
     /// The TextEdit the callouts are drawn in.
     required property TextEdit view
-    /// The callouts, as `{position, line, end, kind, color, room, before}`: the icon goes in the
-    /// room after `position`, or before it with `before`.
+    /// The callouts, as `{position, line, end, kind, color, room, size, before}`: the icon, `size`
+    /// across, goes in the room after `position`, or before it with `before`.
     required property var callouts
     /// Bumped when the view's lines move.
     property int tick: 0
@@ -39,7 +39,7 @@ Repeater {
                    "caution": "stop"
                })[modelData.kind] ?? "note"
         color: modelData.color
-        width: Math.round(modelData.room / 1.6)
+        width: modelData.size
         height: width
         x: Math.round(modelData.before ? at.x - modelData.room : at.x)
         y: Math.round(at.y + (at.height - height) / 2)

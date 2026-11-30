@@ -184,8 +184,10 @@ public:
             return std::nullopt;
         return std::pair{CalloutKind(((state >> 2) & 7) - 1), (state >> 5) & 31};
     }
-    /// How wide the room on a callout's first line is for its icon and the gap after it.
+    /// How wide the room on a callout's first line is for its icon and the gap after it, and how
+    /// large the icon is.
     [[nodiscard]] static qreal calloutIconRoom(int pixelSize);
+    [[nodiscard]] static int calloutIconSize(int pixelSize);
 
 protected:
     void highlightBlock(const QString &text) override;

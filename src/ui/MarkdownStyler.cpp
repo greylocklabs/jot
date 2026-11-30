@@ -1003,7 +1003,8 @@ QVariantList MarkdownStyler::callouts() const
                 {u"end"_s, block.position() + block.length() - 1},
                 {u"kind"_s, calloutKindName(callout->kind)},
                 {u"color"_s, calloutColor(ThemeController::instance()->spec(), callout->kind)},
-                {u"room"_s, MarkdownHighlighter::calloutIconRoom(m_pixelSize)}});
+                {u"room"_s, MarkdownHighlighter::calloutIconRoom(m_pixelSize)},
+                {u"size"_s, MarkdownHighlighter::calloutIconSize(m_pixelSize)}});
     }
     return callouts;
 }
