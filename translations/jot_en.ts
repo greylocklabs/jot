@@ -5429,10 +5429,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Paste an image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5606,6 +5602,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Next match</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste an image, a web page&apos;s text as Markdown, or a link over the selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Paste as plain text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

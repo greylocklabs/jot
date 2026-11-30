@@ -1,5 +1,7 @@
 #include "VaultController.h"
 
+#include "HtmlToMarkdown.h"
+
 #include "jot/Conflicts.h"
 #include "jot/Export.h"
 #include "jot/FrontMatter.h"
@@ -28,6 +30,7 @@
 #include <QImage>
 #include <QImageReader>
 #include <QLocale>
+#include <QMimeData>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -1694,6 +1697,22 @@ QString VaultController::pasteImage()
         return {};
     }
     return u"![](%1)"_s.arg(Vault::linkTarget(m_current, *path));
+}
+
+QVariantMap VaultController::pasteText(const QString &selected) const
+{
+    const QMimeData *data = QGuiApplication::clipboard()->mimeData();
+    if (!data)
+        return {};
+    const QString plain = data->text();
+    if (!selected.isEmpty() && !selected.contains(QChar::ParagraphSeparator) &&
+        !selected.contains(u'\n') && isWebAddress(plain))
+        return {{u"text"_s, u"[%1](%2)"_s.arg(selected, plain.trimmed())}};
+    if (data->hasHtml()) {
+        if (const QString markdown = htmlToMarkdown(data->html()); !markdown.isEmpty())
+            return {{u"text"_s, markdown}};
+    }
+    return {};
 }
 
 bool VaultController::attachToNoteEnd(const QString &note, const QUrl &file)

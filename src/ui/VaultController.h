@@ -344,6 +344,10 @@ public:
     /// Keeps the clipboard's image as an attachment of the note shown and gives the Markdown
     /// that shows it, or nothing when the clipboard holds no image.
     Q_INVOKABLE QString pasteImage();
+    /// What pasting puts in, as `{text}`, when it is more than the clipboard's plain text: a web
+    /// address over `selected` words makes them a link to it, and a web page's or a document's
+    /// HTML is written as Markdown. Empty when the plain text is what goes in.
+    Q_INVOKABLE QVariantMap pasteText(const QString &selected) const;
     /// Copies files dropped on the note into its attachments and gives the Markdown that
     /// shows images and links the rest, a line each.
     Q_INVOKABLE QString attachFiles(const QList<QUrl> &files)
