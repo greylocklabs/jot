@@ -34,8 +34,10 @@ class TaskModel : public QAbstractListModel
 public:
     enum Role {
         PathRole = Qt::UserRole + 1,
-        /// The to-do's words.
+        /// The to-do's words as they read, without their tags.
         TitleRole,
+        /// Its inline tags, without their `#`.
+        TagsRole,
         /// The note it is in.
         NoteRole,
         LineRole,
@@ -59,6 +61,14 @@ public:
     };
 
     explicit TaskModel(QObject *parent = nullptr);
+
+    /// How many of `tags`, drawn as chips in `font` with `padding` either side and `spacing`
+    /// between, fit in `room` pixels, keeping room for a "+ N more" chip after them when not
+    /// all do.
+    Q_INVOKABLE static int tagsThatFit(const QStringList &tags, qreal room, const QFont &font,
+                                       qreal padding, qreal spacing);
+    /// What the chip for `count` tags that do not fit says.
+    Q_INVOKABLE static QString moreTags(int count);
 
     void reload(const VaultIndex *index);
     /// Takes the note at `path`'s to-dos from `index` again, the others as they were, for a

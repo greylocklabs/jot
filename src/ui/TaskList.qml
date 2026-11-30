@@ -295,6 +295,7 @@ Rectangle {
 
             required property string path
             required property string title
+            required property var tags
             required property string note
             required property int line
             required property string due
@@ -416,18 +417,97 @@ Rectangle {
                         font.weight: Theme.weightStrong
                         font.strikeout: item.cancelled
                     }
-                    // Where it is written, unless the heading says so, and whether it repeats.
-                    Text {
-                        width: parent.width
-                        visible: text !== ""
-                        text: [item.repeats ? "🔁" : "", item.note !== "" && item.note
-                            !== item.ListView.section ? item.note : ""].filter(part => part !== "").join(
-                            "  ")
+                    // Where it is written, unless the heading says so, whether it repeats, and its
+                    // tags as chips after that, those that do not fit as one "+ N more".
+                    Row {
+                        id: whereRow
 
-                        elide: Text.ElideRight
-                        color: Theme.textFaint
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.textSm
+                        /// How many tags fit beside the note's name.
+                        readonly property int fitting: Vault.tasks.tagsThatFit(item.tags, width - (
+                                                                                   where.visible
+                                                                                   ? where.width
+                                                                                     + spacing : 0),
+                                                                               chipFont.font,
+                                                                               Theme.space2,
+                                                                               spacing)
+
+                        width: parent.width
+                        visible: where.text !== "" || item.tags.length > 0
+                        spacing: Theme.space2
+
+                        FontMetrics {
+                            id: chipFont
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textXs
+                            font.weight: Theme.weightBold
+                        }
+                        Text {
+                            id: where
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, whereRow.width)
+                            visible: text !== ""
+                            text: [item.repeats ? "🔁" : "", item.note !== "" && item.note
+                                !== item.ListView.section ? item.note : ""].filter(part => part
+                                                                                           !== "").join(
+                                "  ")
+                            elide: Text.ElideRight
+                            color: Theme.textFaint
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textSm
+                        }
+                        Repeater {
+                            model: item.tags.slice(0, whereRow.fitting)
+
+                            AbstractButton {
+                                id: chip
+
+                                required property string modelData
+
+                                objectName: "tagChip"
+                                anchors.verticalCenter: parent.verticalCenter
+                                leftPadding: Theme.space2
+                                rightPadding: Theme.space2
+                                focusPolicy: Qt.NoFocus
+                                Accessible.name: qsTr("Show #%1").arg(modelData)
+                                onClicked: Vault.shownTag = modelData
+
+                                HoverHandler {
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+                                contentItem: Text {
+                                    text: chip.modelData
+                                    color: Theme.accent
+                                    font: chipFont.font
+                                }
+                                background: Rectangle {
+                                    radius: height / 2
+                                    color: Theme.tint(Theme.accent, chip.hovered ? 0.28 : 0.16)
+                                }
+                            }
+                        }
+                        Label {
+                            objectName: "moreTags"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: whereRow.fitting < item.tags.length
+                            leftPadding: Theme.space2
+                            rightPadding: Theme.space2
+                            text: Vault.tasks.moreTags(item.tags.length - whereRow.fitting)
+                            color: Theme.textMuted
+                            font: chipFont.font
+                            background: Rectangle {
+                                radius: height / 2
+                                color: Theme.surfaceAlt
+                            }
+
+                            HoverHandler {
+                                id: moreHover
+                            }
+                            ToolTip.visible: moreHover.hovered
+                            ToolTip.text: item.tags.slice(whereRow.fitting).map(tag => "#"
+                                                                                       + tag).join(
+                                              ", ")
+                        }
                     }
                 }
                 // Its priority, flagged in the priority's color.

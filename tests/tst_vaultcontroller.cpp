@@ -13,6 +13,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFont>
 #include <QGuiApplication>
 #include <QImage>
 #include <QProcess>
@@ -127,6 +128,7 @@ private Q_SLOTS:
     void syncsWithAGitRepository();
     void resolvesAConflictCopy();
     void showsToDoWordsAsTheyRead();
+    void showsToDoTagsApartFromTheirWords();
     void listsAndReopensDoneToDos();
     void keepsAnUndoStepThatCouldNotBeWritten();
     void addsToDosToTheInbox();
@@ -3075,6 +3077,32 @@ void TestVaultController::showsToDoWordsAsTheyRead()
     QCOMPARE(tasks->index(row).data(TaskModel::TitleRole).toString(), u"Move website to AWS"_s);
     QCOMPARE(tasks->index(row).data(TaskModel::WordsRole).toString(),
              u"Move [website](https://website.com) to **AWS**"_s);
+}
+
+void TestVaultController::showsToDoTagsApartFromTheirWords()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    TaskModel *tasks = m_vault->tasks();
+    tasks->setView(u"all"_s);
+    // Fares for act two #ashfall/act-two: the words without the tag, which comes on its own.
+    int row = -1;
+    for (int i = 0; i < tasks->rowCount(); ++i) {
+        if (tasks->index(i).data(TaskModel::WordingRole).toString().startsWith(u"Fares"_s))
+            row = i;
+    }
+    QVERIFY(row >= 0);
+    QCOMPARE(tasks->index(row).data(TaskModel::TitleRole).toString(), u"Fares for act two"_s);
+    QCOMPARE(tasks->index(row).data(TaskModel::TagsRole).toStringList(),
+             QStringList{u"ashfall/act-two"_s});
+    // As many chips as fit, keeping room for "+ N more" after them.
+    QFont font;
+    font.setPixelSize(12);
+    const QStringList tags{u"calls"_s, u"cast/lead"_s, u"urgent"_s};
+    QCOMPARE(TaskModel::tagsThatFit(tags, 10000, font, 4, 4), 3);
+    QCOMPARE(TaskModel::tagsThatFit(tags, 0, font, 4, 4), 0);
+    const int some = TaskModel::tagsThatFit(tags, 120, font, 4, 4);
+    QVERIFY(some > 0 && some < 3);
+    QCOMPARE(TaskModel::moreTags(2), u"+ 2 more"_s);
 }
 
 void TestVaultController::listsAndReopensDoneToDos()
