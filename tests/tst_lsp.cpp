@@ -901,7 +901,7 @@ void TestLsp::editsToDosFromAList()
     // the inbox, and one whose to-do no longer says what the list did.
     const QJsonObject result =
         command(
-            run, u"jot.tasks.apply"_s,
+            run, u"jot.todos.apply"_s,
             {{u"changes"_s,
               QJsonArray{
                   QJsonObject{{u"uri"_s, uri(crossings)},
