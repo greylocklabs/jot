@@ -1827,6 +1827,7 @@ Rectangle {
                     if (text === heard)
                         return
                     heard = text
+                    styler.cursorLineDrawn = false
                     if (root.loading || root.loaded !== Vault.current)
                         return
                     Vault.edit(text)
@@ -2170,7 +2171,13 @@ Rectangle {
 
                 // A selection, as Select All makes, also stays out of the hidden front matter.
                 onSelectionStartChanged: root.keepOutOfFrontMatter()
+                /// The cursor moves only to stay in view of a scroll, so its line keeps its
+                /// pictures rather than opening them to their text under the pointer.
+                property bool followingView: false
                 onCursorPositionChanged: {
+                    if (!followingView)
+                        styler.cursorLineDrawn = false
+                    followingView = false
                     root.keepOutOfFrontMatter()
                     // Going outside what is focused on shows the whole note again.
                     if (styler.focus.start !== undefined && !root.inFocus(cursorPosition))
@@ -2371,7 +2378,12 @@ Rectangle {
                     onMatchesChanged: styler.setMatches(matches)
                     onCommandLineRequested: statusLine.openCommand()
                     // Leaving insert mode puts suggestions away; they come again with typing.
+                    onFollowingView: {
+                        body.followingView = true
+                        styler.cursorLineDrawn = true
+                    }
                     onModeChanged: {
+                        styler.cursorLineDrawn = false
                         if (mode !== "insert")
                             Qt.callLater(body.findSuggestions)
                     }

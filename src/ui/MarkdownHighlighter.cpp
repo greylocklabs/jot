@@ -430,23 +430,34 @@ void MarkdownHighlighter::setCursorPosition(int position)
         return;
     const int before = m_cursorBlock;
     m_cursorBlock = block;
-    // A diagram or display math shows as its text while the cursor is anywhere in it.
-    const auto refresh = [this](int number) {
-        const QTextBlock line = document()->findBlockByNumber(number);
-        auto [first, last] = diagramFence(line);
-        if (first < 0)
-            std::tie(first, last) = mathFence(line);
-        if (first < 0) {
-            rehighlightBlock(line);
-            return;
-        }
-        for (int i = first; i <= last; ++i)
-            rehighlightBlock(document()->findBlockByNumber(i));
-    };
     if (before >= 0)
-        refresh(before);
-    refresh(block);
+        refreshAround(before);
+    refreshAround(block);
     refreshFocus();
+}
+
+void MarkdownHighlighter::setCursorLineDrawn(bool drawn)
+{
+    if (m_cursorLineDrawn == drawn)
+        return;
+    m_cursorLineDrawn = drawn;
+    if (document() && m_cursorBlock >= 0)
+        refreshAround(m_cursorBlock);
+}
+
+void MarkdownHighlighter::refreshAround(int number)
+{
+    // A diagram or display math shows as its text while the cursor is anywhere in it.
+    const QTextBlock line = document()->findBlockByNumber(number);
+    auto [first, last] = diagramFence(line);
+    if (first < 0)
+        std::tie(first, last) = mathFence(line);
+    if (first < 0) {
+        rehighlightBlock(line);
+        return;
+    }
+    for (int i = first; i <= last; ++i)
+        rehighlightBlock(document()->findBlockByNumber(i));
 }
 
 void MarkdownHighlighter::refreshFocus()
@@ -726,7 +737,7 @@ void MarkdownHighlighter::styleBlock(const QString &text)
 {
     const int state = kindOf(previousBlockState());
     const bool first = currentBlock().blockNumber() == 0;
-    m_cursorHere = currentBlock().blockNumber() == m_cursorBlock;
+    m_cursorHere = currentBlock().blockNumber() == writtenBlock();
     setCurrentBlockState(Normal);
     setCurrentBlockUserData(nullptr);
 
@@ -791,7 +802,7 @@ void MarkdownHighlighter::styleBlock(const QString &text)
     const QRegularExpressionMatch fence = fencePattern().match(text);
     if (state == InFence || fence.hasMatch()) {
         if (const auto [first, last] = diagramFence(currentBlock());
-            first >= 0 && (m_cursorBlock < first || m_cursorBlock > last)) {
+            first >= 0 && (writtenBlock() < first || writtenBlock() > last)) {
             const int number = currentBlock().blockNumber();
             if (number == first && diagramLine(text, last)) {
                 setCurrentBlockState(fenceState(fence.captured(2), {}));
@@ -1183,7 +1194,7 @@ bool MarkdownHighlighter::mathLine(const QString &text, int state)
     if (opening || (state == InMath && !fence))
         setCurrentBlockState(InMath);
     const auto [first, last] = mathFence(currentBlock());
-    const bool away = first >= 0 && !m_source && (m_cursorBlock < first || m_cursorBlock > last);
+    const bool away = first >= 0 && !m_source && (writtenBlock() < first || writtenBlock() > last);
     if (away && number == first) {
         QString latex = single;
         if (latex.isEmpty()) {

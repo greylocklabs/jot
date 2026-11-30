@@ -107,6 +107,9 @@ void ViEditor::keepCursorInView()
     int position = cursor();
     QMetaObject::invokeMethod(m_target, "positionAt", Q_RETURN_ARG(int, position),
                               Q_ARG(qreal, at.x()), Q_ARG(qreal, y));
+    if (position == cursor())
+        return;
+    Q_EMIT followingView();
     setCursor(position);
 }
 

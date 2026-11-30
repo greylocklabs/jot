@@ -144,6 +144,9 @@ public:
     void setAmbiguity(std::function<bool(const QString &target)> ambiguous);
     /// The block the cursor is in shows its marks; others fold them away.
     void setCursorPosition(int position);
+    /// Draws the cursor's line as any other, its pictures shown and its marks folded, as while
+    /// the cursor only moves to stay in view.
+    void setCursorLineDrawn(bool drawn);
     /// Shows the Markdown exactly as written, in the monospace font and highlighted, but with
     /// nothing folded, resized or shown as an image.
     void setSourceMode(bool source);
@@ -248,9 +251,14 @@ private:
     QList<std::pair<int, int>> inlineMathStyles(const QString &text, int from);
     /// The line's Inlines, made if it has nothing else; null when it holds something else.
     Inlines *inlines();
+    /// The block shown as written for the cursor, or -1 when none is.
+    [[nodiscard]] int writtenBlock() const { return m_cursorLineDrawn ? -1 : m_cursorBlock; }
+    /// Styles the block numbered `number` again, with the whole diagram or math it is in.
+    void refreshAround(int number);
 
     Look m_look;
     int m_cursorBlock = -1;
+    bool m_cursorLineDrawn = false;
     bool m_cursorHere = false;
     bool m_source = false;
     /// The labels the document defines, as labelKey() writes them, read again after a change.

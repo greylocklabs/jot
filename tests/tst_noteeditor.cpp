@@ -160,6 +160,7 @@ private Q_SLOTS:
     void viActsOnWhatTheMouseSelects();
     void viActsOnTextObjects();
     void viKeepsTheCursorInViewOnScroll();
+    void viScrollLeavesPicturesDrawn();
     void viKeysAndClicksKeepUpWithTheGlide();
     void readingStaysPutOnAClick();
     void opensAToDoInTheMiddleOfTheView();
@@ -4743,6 +4744,52 @@ void TestNoteEditor::viKeepsTheCursorInViewOnScroll()
     QTRY_COMPARE(body->property("cursorPosition").toInt(), saved);
     QTRY_VERIFY(inView());
     m_settings->setViMode(false);
+}
+
+void TestNoteEditor::viScrollLeavesPicturesDrawn()
+{
+    QString lines;
+    for (int i = 0; i < 60; ++i)
+        lines += (i == 30 ? u"![](The%20Ferry.assets/ferry.png)\n\n"_s
+                          : u"Line %1 of a long note.\n\n"_s.arg(i));
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Ashfall/Places/Pictured.md"_s, lines, &error));
+    m_settings->setViMode(true);
+    const auto restore = qScopeGuard([this] { m_settings->setViMode(false); });
+    m_vault->setCurrent(u"Ashfall/Places/Pictured.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    QTRY_VERIFY(body->property("text").toString().contains(u"Line 59"_s));
+    QQuickItem *scroll = find(u"scroll"_s);
+    const auto pictures = [body] {
+        int count = 0;
+        for (QQuickItem *child : body->childItems())
+            count += child->objectName() == u"notePicture"_s && child->isVisible() ? 1 : 0;
+        return count;
+    };
+    QTRY_COMPARE(pictures(), 1);
+    body->forceActiveFocus();
+    body->setProperty("cursorPosition", 0);
+    const int picture = int(body->property("text").toString().indexOf(u"!["_s));
+
+    // Scrolled down past it a little at a time, the cursor following the view comes onto the
+    // picture's line, which stays a picture rather than opening to its link.
+    QTRY_VERIFY(scroll->property("contentHeight").toReal() > 2 * scroll->height());
+    bool landed = false;
+    const qreal end = scroll->property("contentHeight").toReal() - scroll->height();
+    for (qreal y = 0; y < end && !landed; y += 8) {
+        scroll->setProperty("contentY", y);
+        QCoreApplication::processEvents();
+        landed = body->property("cursorPosition").toInt() == picture;
+    }
+    QVERIFY(landed);
+    QCOMPARE(pictures(), 1);
+
+    // Gone to with the keys, the line shows its link to edit.
+    QTest::keyClick(m_window.get(), Qt::Key_J);
+    QTRY_VERIFY(body->property("cursorPosition").toInt() != picture);
+    QTest::keyClick(m_window.get(), Qt::Key_K);
+    QTRY_COMPARE(body->property("cursorPosition").toInt(), picture);
+    QTRY_COMPARE(pictures(), 0);
 }
 
 void TestNoteEditor::viKeysAndClicksKeepUpWithTheGlide()
