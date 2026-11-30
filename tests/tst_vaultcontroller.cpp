@@ -639,16 +639,16 @@ void TestVaultController::setsANotesType()
     QVERIFY(result.value(u"offerTemplate"_s).toBool());
     QCOMPARE(
         m_vault->currentText(),
-        u"---\ntype: Hero\nmood: brave\npublished: false\nnotes:\n---\nAlready has words.\n"_s);
+        u"---\ntype: Hero\nmood: brave\npublished: false\nnotes:\n---\n\nAlready has words.\n"_s);
     m_vault->applyTypeTemplate();
     QCOMPARE(m_vault->currentText(), u"---\ntype: Hero\nmood: brave\npublished: "
-                                     u"false\nnotes:\n---\nAlready has words.\n\n## Backstory\n\n"
+                                     u"false\nnotes:\n---\n\nAlready has words.\n\n## Backstory\n\n"
                                      u"## Soren's goals\n"_s);
     // Undone in one step, as any edit is.
     m_vault->undo();
     QCOMPARE(
         m_vault->currentText(),
-        u"---\ntype: Hero\nmood: brave\npublished: false\nnotes:\n---\nAlready has words.\n"_s);
+        u"---\ntype: Hero\nmood: brave\npublished: false\nnotes:\n---\n\nAlready has words.\n"_s);
 
     // A type the vault does not have is written as given, and none takes it away.
     m_vault->setType(u"Sidekick"_s);

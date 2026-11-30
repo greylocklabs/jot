@@ -192,7 +192,14 @@ void MarkdownStyler::readFrontMatter()
     int bodyStart = 0;
     if (m_document && m_document->textDocument()) {
         const QString text = m_document->textDocument()->toPlainText();
-        bodyStart = int(splitFrontMatter(text).body.data() - text.data());
+        const NoteParts parts = splitFrontMatter(text);
+        bodyStart = int(parts.body.data() - text.data());
+        // The blank line Jot writes after front matter goes with it, out of sight behind the
+        // properties.
+        if (parts.hasFrontMatter && parts.body.startsWith(u'\n'))
+            bodyStart += 1;
+        else if (parts.hasFrontMatter && parts.body.startsWith(u"\r\n"))
+            bodyStart += 2;
         const VaultController *vault = VaultController::instance();
         for (const PropertyRow &row : propertyRows(text, vault ? vault->types() : NoteTypes()))
             properties.append(propertyMap(row));

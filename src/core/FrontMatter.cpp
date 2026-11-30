@@ -326,6 +326,13 @@ QString yamlScalar(const QString &text)
     return quoted + u'"';
 }
 
+QString afterFrontMatter(QStringView body, QStringView newline)
+{
+    if (body.startsWith(u'\n') || body.startsWith(u"\r\n"))
+        return body.toString();
+    return newline.toString() + body.toString();
+}
+
 QString setFrontMatterKey(const QString &note, const QString &key, const QVariant &value)
 {
     const bool remove = !value.isValid() || value.isNull();
@@ -367,7 +374,8 @@ QString setFrontMatterKey(const QString &note, const QString &key, const QVarian
             return note;
         const QString prefix = note.first(span.bodyStart);
         return prefix + u"---"_s + newline + valueLines({}, false).join(newline) + newline +
-               u"---"_s + newline + note.sliced(span.bodyStart);
+               u"---"_s + newline +
+               afterFrontMatter(QStringView(note).sliced(span.bodyStart), newline);
     }
 
     QStringList lines = linesOf(QStringView(note).sliced(span.start, span.end - span.start));

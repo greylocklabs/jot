@@ -154,6 +154,7 @@ private Q_SLOTS:
     void rightClickOffersEditing();
     void savesByHandFromTheBar();
     void showsTheClosingFenceWithRoomBelow();
+    void hidesTheBlankLineAfterFrontMatter();
     void suggestsOnlyWhileTypingInVi();
     void undoesTitleEdits();
     void showsWhereViIsAlongTheFoot();
@@ -4637,6 +4638,27 @@ void TestNoteEditor::suggestsOnlyWhileTypingInVi()
     QTRY_COMPARE(vi->property("mode").toString(), u"insert"_s);
     QTest::qWait(50);
     QVERIFY(popup->property("items").toList().isEmpty());
+}
+
+void TestNoteEditor::hidesTheBlankLineAfterFrontMatter()
+{
+    m_vault->setCurrent(u"Welcome.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    body->forceActiveFocus();
+    // Where the first word of the body is drawn, with the cursor at the note's end.
+    const auto top = [&](const QString &text) {
+        body->setProperty("text", text);
+        body->setProperty("cursorPosition", int(text.size()));
+        QTest::qWait(100);
+        QRectF line;
+        QMetaObject::invokeMethod(body, "positionToRectangle", Q_RETURN_ARG(QRectF, line),
+                                  Q_ARG(int, int(text.indexOf(u"Body"_s))));
+        return line.y();
+    };
+    // Behind the properties, and below a bare fence, the blank line Jot writes after front
+    // matter takes no room of its own.
+    QCOMPARE(top(u"---\nmood: calm\n---\n\nBody\n"_s), top(u"---\nmood: calm\n---\nBody\n"_s));
+    QVERIFY(qAbs(top(u"---\n---\n\nBody\n"_s) - top(u"---\n---\nBody\n"_s)) <= 2);
 }
 
 void TestNoteEditor::showsTheClosingFenceWithRoomBelow()

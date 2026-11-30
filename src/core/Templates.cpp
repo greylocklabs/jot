@@ -161,8 +161,8 @@ QString noteFromTemplate(const QString &made, const QString &filled)
         if (!skipping && !line.isEmpty())
             kept << line;
     }
-    return u"---\n"_s + kept.join(u'\n') + u"\n---\n"_s + mine.body.toString() +
-           theirs.body.toString();
+    return u"---\n"_s + kept.join(u'\n') + u"\n---\n"_s +
+           afterFrontMatter(mine.body.toString() + theirs.body.toString());
 }
 
 QString withTemplateKeys(const QString &note, const QString &filled, const QStringList &skip)
@@ -189,7 +189,7 @@ QString withTemplateKeys(const QString &note, const QString &filled, const QStri
         return note;
     const QString lines = added.join(u'\n') + u'\n';
     if (!mine.hasFrontMatter)
-        return u"---\n"_s + lines + u"---\n"_s + note;
+        return u"---\n"_s + lines + u"---\n"_s + afterFrontMatter(note);
     const qsizetype end = mine.frontMatter.data() - note.data() + mine.frontMatter.size();
     return note.first(end) + lines + note.sliced(end);
 }

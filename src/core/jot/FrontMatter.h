@@ -29,6 +29,10 @@ NoteParts splitFrontMatter(QStringView note);
 /// the YAML that notes use, not every YAML document.
 [[nodiscard]] QVariantMap readFrontMatter(QStringView yaml);
 
+/// `body` as it follows a front matter block Jot writes: after one blank line, or as it is when it
+/// already starts with one.
+[[nodiscard]] QString afterFrontMatter(QStringView body, QStringView newline = u"\n");
+
 /// `note` with `key` set to `value`, a QString, QStringList, bool or number, or removed when
 /// `value` is null. Only that key's lines change, so the rest of the front matter keeps its order,
 /// comments and quoting. A note without front matter gets some.

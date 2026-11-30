@@ -332,7 +332,7 @@ void TestJoplinImport::writesTasksAndLeavesTrashOut()
              u"Q&A / call: ferry office?"_s);
     QVERIFY(!readFrontMatter(openParts.frontMatter).contains(u"task"_s));
     QCOMPARE(openParts.body.toString(),
-             u"- [ ] Q&A / call: ferry office? @due %1\n\nAsk about times.\n"_s.arg(
+             u"\n- [ ] Q&A / call: ferry office? @due %1\n\nAsk about times.\n"_s.arg(
                  at(10, 17).toLocalTime().toString(u"yyyy-MM-dd HH:mm"_s)));
     QCOMPARE(read(u"Book tickets.md"_s).section(u'\n', -2, -2),
              u"- [x] Book tickets @done %1"_s.arg(at(3).toLocalTime().toString(u"yyyy-MM-dd"_s)));
