@@ -59,8 +59,9 @@ class MarkdownStyler : public QObject
     /// opened that are open. Source mode shows everything.
     Q_PROPERTY(QStringList folded READ folded WRITE setFolded NOTIFY foldsChanged)
     /// The headings, list items and callouts that have something under them to fold, as
-    /// `{key, position, end, closed, folded}`: the name to fold it by, where its line starts and
-    /// ends, whether it is a callout folded until opened, and whether it is folded.
+    /// `{key, position, end, until, list, callout, closed, folded}`: the name to fold it by,
+    /// where its line starts and ends, where what it folds ends, whether it is a list item or a
+    /// callout, whether it is a callout folded until opened, and whether it is folded.
     Q_PROPERTY(QVariantList folds READ folds NOTIFY foldsChanged)
     /// The note's words and characters, front matter left out, as `{words, characters}`.
     Q_PROPERTY(QVariantMap count READ count NOTIFY imagesChanged)

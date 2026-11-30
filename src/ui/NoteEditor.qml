@@ -412,8 +412,8 @@ Rectangle {
         const at = root.readShown ? -1 : body.cursorPosition
         let found = null
         for (const each of styler.folds) {
-            // A list item's, only on the item or the lines under it; a heading's, below it.
-            if (each.position <= at && (!each.list || at < each.until))
+            // A list item's or callout's, only on it or the lines under it; a heading's, below it.
+            if (each.position <= at && ((!each.list && !each.callout) || at < each.until))
                 found = each
         }
         return found
