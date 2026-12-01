@@ -729,7 +729,6 @@ Rectangle {
     /// reports, as when its font changes, belongs to no other file.
     property string loaded
 
-    /// Starts recording from the microphone, or stops and puts the recording in at the cursor.
     /// Asks for files to attach, which go in where the cursor is as the picker opens, as a drop
     /// puts them in.
     function attach() {
@@ -764,6 +763,7 @@ Rectangle {
         }
     }
 
+    /// Starts recording from the microphone, or stops and puts the recording in at the cursor.
     function record() {
         if (recorder.recording) {
             recorder.stop()
