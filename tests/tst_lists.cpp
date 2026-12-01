@@ -69,6 +69,7 @@ private Q_SLOTS:
     void columnBordersDragToResize();
     void deleteAsksFirstForNotesAndNotebooks();
     void searchHandsTheKeysBackToTheList();
+    void badgesShowADotOrHowMany();
     void sortTurnsRoundBesideItsMenu();
     void searchFindsToDosToTick();
     void searchSuggestsKeysAndValues();
@@ -1436,6 +1437,37 @@ void TestLists::searchSuggestsKeysAndValues()
     QTest::keyClick(m_window.get(), Qt::Key_Escape);
     QVERIFY(!popup->property("visible").toBool());
     QCOMPARE(m_vault->notes()->property("query").toString(), u"type:Character s"_s);
+}
+
+void TestLists::badgesShowADotOrHowMany()
+{
+    QQmlComponent component(m_engine.get());
+    component.loadFromModule("Jot.Ui", "Badge");
+    std::unique_ptr<QObject> badge(component.create());
+    QVERIFY2(badge, qPrintable(component.errorString()));
+    auto *item = qobject_cast<QQuickItem *>(badge.get());
+    const auto shown = [&] {
+        for (QQuickItem *child : item->childItems()) {
+            if (child->isVisible())
+                return child->property("text").toString();
+        }
+        return QString();
+    };
+    // With no count, a round dot.
+    QCOMPARE(item->width(), item->height());
+    QCOMPARE(shown(), QString());
+    // A count, wider for more digits, and 99+ past that.
+    badge->setProperty("count", 3);
+    QCOMPARE(shown(), u"3"_s);
+    const qreal one = item->width();
+    badge->setProperty("count", 42);
+    QVERIFY(item->width() >= one);
+    badge->setProperty("count", 120);
+    QCOMPARE(shown(), u"99+"_s);
+    // Down with the button's face as it is pressed.
+    const qreal y = item->y();
+    badge->setProperty("sink", 2);
+    QCOMPARE(item->y(), y + 2);
 }
 
 QTEST_MAIN(TestLists)

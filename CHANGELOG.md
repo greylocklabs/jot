@@ -15,6 +15,12 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   the search; `jot search` says so too, and takes `--limit` for fewer or more. Searches that find
   many notes are quicker as well.
 
+### Changed
+
+- The count on the broom, of attachments no note links to, is a badge like the dot that says a
+  release is out: on the button's corner, ringed in the background so it stands off, reading 99+
+  past 99, and going down with the button as it is pressed.
+
 ## 0.9.0 - 2026-12-01
 
 ### Added
