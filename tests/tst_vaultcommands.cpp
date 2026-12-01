@@ -13,6 +13,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <limits>
+
 using namespace jot;
 using namespace Qt::StringLiterals;
 
@@ -179,6 +181,11 @@ void TestVaultCommands::searchesWithFilters()
     QCOMPARE(json().array().size(), 1);
     QVERIFY2(m_err.contains(u"only the first 1 notes are listed"_s), qPrintable(m_err));
     QCOMPARE(run([](auto &c) { return c.search(u"the"_s, true, 0); }), 2);
+    // The largest limit lists them all, and says nothing of more.
+    QCOMPARE(run([](auto &c) { return c.search(u"the"_s, true, std::numeric_limits<int>::max()); }),
+             0);
+    QVERIFY(json().array().size() > 1);
+    QVERIFY2(!m_err.contains(u"only the first"_s), qPrintable(m_err));
 
     // What it cannot read is pointed out, and nothing searched.
     QCOMPARE(run([](auto &c) { return c.search(u"ferry mood:happy"_s, false); }), 2);

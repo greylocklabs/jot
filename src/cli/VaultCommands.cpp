@@ -29,6 +29,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <limits>
 
 using namespace Qt::StringLiterals;
 
@@ -162,7 +163,8 @@ int VaultCommands::search(const QString &query, bool json, int limit)
         return 2;
     }
     // One more than is listed, to tell whether there were more.
-    QList<SearchHit> hits = m_index.search(*parsed, limit + 1);
+    QList<SearchHit> hits =
+        m_index.search(*parsed, limit < std::numeric_limits<int>::max() ? limit + 1 : limit);
     if (hits.size() > limit) {
         hits.resize(limit);
         m_err << tr("jot: only the first %1 notes are listed; narrow the search, or raise --limit")
