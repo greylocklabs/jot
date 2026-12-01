@@ -1908,7 +1908,6 @@ void TestNoteEditor::viFindsWithSlash()
     QVERIFY(notefile::write(m_root + u"/Pins.md"_s, text, &error));
     QTest::qWait(600);
     QVERIFY(bar->isVisible());
-    qWarning() << "DBG focus" << m_window->activeFocusItem() << body->hasActiveFocus();
 
     // Opened as Ctrl+F opens it, Return goes on to the next match, as without vi.
     QTest::keyClick(m_window.get(), Qt::Key_Escape);
