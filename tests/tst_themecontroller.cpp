@@ -119,6 +119,12 @@ void TestThemeController::everyBuiltInThemeReads()
         QVERIFY2(greylock::color::contrastRatio(theme->dangerText(), theme->danger()) >= 4.5,
                  qPrintable(id));
         QCOMPARE(theme->dangerText() == theme->text() || theme->dangerText() == theme->bg(), true);
+        // A plain button's edge shows against the background, as a primary button's does, and
+        // sits under its face rather than lighter than it.
+        QVERIFY2(greylock::color::contrastRatio(theme->buttonEdge(), theme->bg()) >= 1.15,
+                 qPrintable(id));
+        QVERIFY2(theme->buttonEdge().lightnessF() <= theme->surfaceAlt().lightnessF(),
+                 qPrintable(id));
         // Vi's mode labels read on their stickers.
         QVERIFY2(greylock::color::contrastRatio(theme->insertModeText(), theme->insertMode()) >=
                      4.5,

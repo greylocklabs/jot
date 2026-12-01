@@ -52,7 +52,9 @@ AbstractButton {
                 bottomMargin: -Theme.stickerEdge
             }
             radius: Theme.radiusMd
-            color: root.filledRed ? Theme.dangerEdge : root.accent ? Theme.accentEdge : Theme.edge
+            color: root.filledRed ? Theme.dangerEdge : root.accent ? Theme.accentEdge :
+                                                                     Theme.buttonEdge
+
         }
         Rectangle {
             width: parent.width
