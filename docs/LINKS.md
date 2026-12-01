@@ -25,3 +25,5 @@ there, and the notes that name it without a link.
 
 `jot check` lists the links in a vault that reach no note or file, and exits 1 when there are
 any. Editors on `jot lsp` mark them as you type, along with links to headings a note lacks.
+It also lists attachments no note links to anymore, with `"attachment": true` under `--json`;
+those alone leave the exit code at 0.
