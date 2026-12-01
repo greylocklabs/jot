@@ -366,6 +366,22 @@ void TestNoteEditor::attachesPickedFilesAtTheCursor()
                      body->property("text").toString().contains(u"Trip.assets/ticket.pdf)"_s) &&
                      body->property("text").toString().endsWith(u"After.\n"_s),
                  qPrintable(body->property("text").toString()));
+
+    // Files picked for a note left meanwhile go to its end; when that note is gone, it says so.
+    QVERIFY(notefile::write(m_root + u"/Other.md"_s, u"Else.\n"_s, &error));
+    QTRY_VERIFY(m_vault->index()->note(u"Other.md"_s));
+    QMetaObject::invokeMethod(m_editor.get(), "format", Q_RETURN_ARG(QVariant, done),
+                              Q_ARG(QVariant, u"attach"_s), Q_ARG(QVariant, QString()));
+    m_vault->setCurrent(u"Other.md"_s);
+    QTRY_COMPARE(body->property("text").toString(), u"Else.\n"_s);
+    QVERIFY(QFile::remove(m_root + u"/Trip.md"_s));
+    picker->setProperty("selectedFile", QUrl::fromLocalFile(ticket.fileName()));
+    QMetaObject::invokeMethod(picker, "accepted");
+    auto *problem = m_editor->findChild<QObject *>(u"attachProblem"_s);
+    QVERIFY(problem);
+    QTRY_VERIFY2(problem->property("text").toString().contains(u"Trip"_s),
+                 qPrintable(problem->property("text").toString()));
+    problem->setProperty("text", QString());
 }
 
 void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()

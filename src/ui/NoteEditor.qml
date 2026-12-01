@@ -753,8 +753,11 @@ Rectangle {
         onAccepted: {
             // Another note opened meanwhile has them added at its end, as a recording does.
             if (Vault.current !== note) {
-                for (const file of selectedFiles)
-                    Vault.attachToNoteEnd(note, file)
+                const failed = Array.from(selectedFiles).filter(file => !Vault.attachToNoteEnd(note,
+                                                                                               file))
+                if (failed.length > 0)
+                    attachProblem.text = qsTr("%n files could not be added to %1.", "",
+                                              failed.length).arg(Vault.titleOf(note))
                 return
             }
             const markdown = Vault.attachFiles(selectedFiles)
@@ -797,13 +800,13 @@ Rectangle {
             root.recordNote = ""
             root.recordLeft = false
             if (note === "") {
-                recordingProblem.text = qsTr(
+                attachProblem.text = qsTr(
                             "The recording was not kept, as the notes folder changed.")
                 return
             }
             if (Vault.current !== note) {
                 if (!Vault.attachToNoteEnd(note, url))
-                    recordingProblem.text = qsTr("The recording could not be added to %1.").arg(
+                    attachProblem.text = qsTr("The recording could not be added to %1.").arg(
                                 Vault.titleOf(note))
                 return
             }
@@ -811,7 +814,7 @@ Rectangle {
             if (markdown !== "")
                 body.insertBlock(body.cursorPosition, markdown)
         }
-        onFailed: why => recordingProblem.text = qsTr("Could not record: %1").arg(why)
+        onFailed: why => attachProblem.text = qsTr("Could not record: %1").arg(why)
     }
     // Leaving the note stops recording into it.
     Connections {
@@ -3338,7 +3341,7 @@ Rectangle {
                                                                              parent.bottom
             bottomMargin: Theme.space3
         }
-        visible: recorder.recording || recordingProblem.text !== ""
+        visible: recorder.recording || attachProblem.text !== ""
         width: recordingRow.implicitWidth + 2 * Theme.space3
         height: recordingRow.implicitHeight + 2 * Theme.space2
         radius: Theme.radiusLg
@@ -3352,7 +3355,9 @@ Rectangle {
             spacing: Theme.space3
 
             Text {
-                id: recordingProblem
+                id: attachProblem
+
+                objectName: "attachProblem"
 
                 anchors.verticalCenter: parent.verticalCenter
                 visible: text !== ""
@@ -3377,7 +3382,7 @@ Rectangle {
             StickerButton {
                 anchors.verticalCenter: parent.verticalCenter
                 text: recorder.recording ? qsTr("Stop") : qsTr("OK")
-                onClicked: recorder.recording ? recorder.stop() : recordingProblem.text = ""
+                onClicked: recorder.recording ? recorder.stop() : attachProblem.text = ""
             }
         }
     }
