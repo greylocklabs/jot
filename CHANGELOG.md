@@ -14,6 +14,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   more, the note list's count reads "10,000+ notes" and a line under the results says to narrow
   the search; `jot search` says so too, and takes `--limit` for fewer or more. Searches that find
   many notes are quicker as well.
+- The X on the popup of chosen notes and notebooks highlights as a circle when pointed at, as the
+  pill around it is round.
 
 ### Changed
 

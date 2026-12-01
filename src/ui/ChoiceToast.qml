@@ -64,6 +64,7 @@ Popup {
             anchors.verticalCenter: parent.verticalCenter
             glyph: "close"
             danger: false
+            round: true
             Accessible.name: qsTr("Let them go")
             onClicked: root.cleared()
         }

@@ -758,6 +758,11 @@ void TestLists::choosesSeveralNotes()
     auto *bar = m_noteList->findChild<QObject *>(u"choiceToast"_s);
     QTRY_VERIFY(bar->property("visible").toBool());
     QCOMPARE(bar->property("what").toString(), u"2 notes chosen"_s);
+    // Its X's highlight is round, as the pill around it is.
+    auto *clear = bar->findChild<QQuickItem *>(u"choiceClear"_s);
+    QVERIFY(clear);
+    auto *highlight = clear->property("background").value<QQuickItem *>();
+    QCOMPARE(highlight->property("radius").toReal(), highlight->height() / 2);
     QVERIFY(rowOf(u"Recipes/Sourdough.md"_s)->property("chosen").toBool());
     // Ctrl+click again lets it go.
     clickWith(rowOf(u"Recipes/Sourdough.md"_s), Qt::ControlModifier);
