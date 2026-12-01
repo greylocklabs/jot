@@ -95,6 +95,22 @@ struct SearchQuery
 [[nodiscard]] SearchQuery parseSearch(const QString &text, const QDate &today,
                                       const QStringList &frontMatterKeys = {});
 
+/// The word a cursor is in, and the filter it is, for a guide to that filter.
+struct SearchWordAt
+{
+    /// "tag" for a `#tag`, one of searchKeys() (`priority:` as "p"), "property" for a front
+    /// matter key, or empty for words.
+    QString key;
+    /// The key as typed, as `due:` or `#`.
+    QString typed;
+    /// Where the word is, a quoted phrase being one; both the cursor between words.
+    qsizetype start = 0;
+    qsizetype end = 0;
+};
+
+/// The word at `cursor` in `text`, a search being typed.
+[[nodiscard]] SearchWordAt searchWordAt(const QString &text, qsizetype cursor);
+
 /// Something a search could say at the cursor, put in place of `length` characters from `start`.
 struct SearchSuggestion
 {

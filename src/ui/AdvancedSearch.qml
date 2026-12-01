@@ -134,29 +134,11 @@ Popup {
     /// The search was run to be listed in the note list.
     signal listRequested
 
-    /// The word the cursor is in, as [start, end).
-    function wordAt(text, cursor) {
-        const start = text.lastIndexOf(" ", cursor - 1) + 1
-        const end = text.indexOf(" ", cursor)
-        return [start, end < 0 ? text.length : end]
-    }
-
     /// Finds the filter the cursor is in, for the guide.
     function findKey() {
-        const [start, end] = wordAt(input.text, input.cursorPosition)
-        let word = input.text.slice(start, end)
-        if (word.startsWith("-"))
-            word = word.slice(1)
-        if (word.startsWith("#")) {
-            key = "tag"
-            keyText = "#"
-            return
-        }
-        const keyed = /^([A-Za-z][\w-]*):/.exec(word)
-        const name = keyed ? keyed[1].toLowerCase() : ""
-        key = name === "" ? "" : name === "priority" ? "p" : guides[name] && name !== "property"
-                                                       ? name : "property"
-        keyText = keyed ? keyed[1] + ":" : ""
+        const at = Vault.searchWordAt(input.text, input.cursorPosition)
+        key = at.key
+        keyText = at.typed
     }
 
     /// Puts `text` in the box and searches for it, with the cursor at `cursor`.
@@ -178,9 +160,8 @@ Popup {
 
     /// Puts an example in place of the word the cursor is in.
     function useExample(text) {
-        const [start, end] = wordAt(input.text, input.cursorPosition)
-        const search = input.text.slice(0, start) + text + input.text.slice(end)
-        setSearch(search, start + text.length)
+        const changed = Vault.searchWithWord(input.text, input.cursorPosition, text)
+        setSearch(changed.search, changed.cursor)
         input.forceActiveFocus()
     }
 

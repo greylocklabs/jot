@@ -565,6 +565,12 @@ public:
     /// gives it, from this vault's keys, tags, notebooks and types. Each is `{text, detail,
     /// search, cursor}`: the search with it in place, and where the cursor goes then.
     Q_INVOKABLE QVariantList searchSuggestions(const QString &text, int cursor) const;
+    /// The word at `cursor` in a search being typed, as searchWordAt() finds it: `key`, `typed`,
+    /// `start` and `end`.
+    Q_INVOKABLE static QVariantMap searchWordAt(const QString &text, int cursor);
+    /// The search with `word` in place of the word at `cursor`: `search`, and `cursor` after it.
+    Q_INVOKABLE static QVariantMap searchWithWord(const QString &text, int cursor,
+                                                  const QString &word);
     /// The past versions of the note at `path`, newest first, each a map with `path` (the
     /// version's own vault path), `written`, and `label`, when it was written in words.
     Q_INVOKABLE QVariantList historyOf(const QString &path) const;

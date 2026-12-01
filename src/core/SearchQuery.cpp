@@ -339,6 +339,36 @@ SearchQuery parseSearch(const QString &text, const QDate &today, const QStringLi
     return query;
 }
 
+SearchWordAt searchWordAt(const QString &text, qsizetype cursor)
+{
+    cursor = std::clamp<qsizetype>(cursor, 0, text.size());
+    SearchWordAt at{{}, {}, cursor, cursor};
+    for (const Token &token : tokensOf(text)) {
+        if (cursor < token.start || cursor > token.start + token.length)
+            continue;
+        at.start = token.start;
+        at.end = token.start + token.length;
+        if (token.quoted)
+            return at;
+        QString word = token.text;
+        if (word.startsWith(u'-'))
+            word.remove(0, 1);
+        if (word.startsWith(u'#')) {
+            at.key = u"tag"_s;
+            at.typed = u"#"_s;
+            return at;
+        }
+        static const QRegularExpression keyed(u"^([A-Za-z][\\w-]*):"_s);
+        if (const QRegularExpressionMatch m = keyed.match(word); m.hasMatch()) {
+            const QString key = m.captured(1).toLower();
+            at.typed = m.captured(1) + u':';
+            at.key = key == u"priority" ? u"p"_s : searchKeys().contains(key) ? key : u"property"_s;
+        }
+        return at;
+    }
+    return at;
+}
+
 QList<SearchSuggestion> searchSuggestions(const QString &text, qsizetype cursor,
                                           const SearchVocabulary &words, int limit)
 {
