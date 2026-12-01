@@ -96,6 +96,14 @@ Popup {
 
     /// What the search box holds: only actions whose names or keys hold it are listed.
     property string filter
+    /// Whether a search is typed, which shows what it finds on every tab.
+    readonly property bool searching: filter.trim() !== ""
+
+    /// The name its side tab gives the tab `id`.
+    function tabLabel(id) {
+        const found = generalTabs.model.concat(viTabs.model).find(each => each.id === id)
+        return found ? found.label : ""
+    }
 
     /// `list` without the rows the search leaves out.
     function matching(list) {
@@ -372,19 +380,28 @@ Popup {
                     onClicked: root.moveKey()
                 }
                 Table {
-                    visible: root.tab === "general"
+                    tabId: "general"
                     title: qsTr("Anywhere")
                     rows: root.rows("window", "keys").concat(root.rows("list", "keys"))
                 }
 
                 Table {
-                    visible: root.tab === "editor"
+                    tabId: "editor"
                     title: qsTr("While writing")
                     rows: root.rows("note", "keys")
                 }
 
                 Text {
-                    visible: root.tab === "vi"
+                    objectName: "keyNoMatch"
+                    visible: root.searching && !content.children.some(each => each.shownRows !== undefined
+                                                                              && each.visible)
+                    text: qsTr("No shortcut matches.")
+                    color: Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.textSm
+                }
+                Text {
+                    visible: root.tab === "vi" && !root.searching
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: Settings.viMode ? qsTr(
@@ -396,7 +413,7 @@ Popup {
                 }
                 Table {
                     objectName: "viCommands"
-                    visible: root.tab === "viCommands"
+                    tabId: "viCommands"
                     title: Settings.leaderKey === ":" ? qsTr("Commands, after Space") : qsTr(
                                                             "Commands, after :")
                     rows: [
@@ -437,23 +454,23 @@ Popup {
                 // Every command the palette has, as the command line offers it.
                 Table {
                     objectName: "viPaletteCommands"
-                    visible: root.tab === "viCommands"
+                    tabId: "viCommands"
                     title: qsTr("The palette's commands, by name in any case")
                     rows: root.paletteCommands()
                 }
                 Table {
-                    visible: root.tab === "vi"
+                    tabId: "vi"
                     title: qsTr("Out of the note")
                     rows: root.rows("window", "vi")
                 }
                 Table {
-                    visible: root.tab === "vi"
+                    tabId: "vi"
                     title: qsTr("In the note, normal mode")
                     rows: root.rows("note", "vi")
                 }
                 Table {
                     objectName: "viTextObjects"
-                    visible: root.tab === "viObjects"
+                    tabId: "viObjects"
                     title: qsTr("Text objects, after d, c, y or v")
                     rows: [
                         {
@@ -478,7 +495,7 @@ Popup {
                     ]
                 }
                 Table {
-                    visible: root.tab === "viVisual"
+                    tabId: "viVisual"
                     title: qsTr("In the note, visual mode")
                     rows: root.rows("visual", "vi").concat([
                                                                {
@@ -489,12 +506,12 @@ Popup {
                                                            ])
                 }
                 Table {
-                    visible: root.tab === "viRead"
+                    tabId: "viRead"
                     title: qsTr("In Read mode")
                     rows: root.rows("read", "vi")
                 }
                 Table {
-                    visible: root.tab === "viLeader"
+                    tabId: "viLeader"
                     title: qsTr("After the leader (%1)").arg(Settings.leaderKey === " " ? qsTr(
                                                                                               "Space") :
                                                                                           Settings.leaderKey)
@@ -510,8 +527,12 @@ Popup {
 
         required property string title
         required property var rows
+        /// The side tab it is under; a search shows it under any, with that tab's name.
+        required property string tabId
         /// The rows the search leaves; with none, the table's title goes too.
         readonly property var shownRows: root.matching(rows)
+
+        visible: root.searching ? shownRows.length > 0 : root.tab === tabId
 
         width: parent.width
         spacing: Theme.space2
@@ -523,7 +544,8 @@ Popup {
         }
         Text {
             visible: table.shownRows.length > 0
-            text: table.title
+            text: root.searching ? qsTr("%1: %2").arg(root.tabLabel(table.tabId)).arg(table.title) :
+                                   table.title
             color: Theme.textFaint
             font.family: Theme.fontFamily
             font.pixelSize: Theme.textSm
