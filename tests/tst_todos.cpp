@@ -297,6 +297,9 @@ void TestToDos::searchesToDos()
     QCOMPARE(found(u"is:done #home"_s), QStringList{u"Pay rent #home"_s});
     // Words only in a note, not in its to-dos, find none of them.
     QVERIFY(found(u"words"_s).isEmpty());
+    // title: is the note's title, which a to-do's own words need not have.
+    QCOMPARE(found(u"title:taxes"_s), QStringList{u"Taxes #home"_s});
+    QCOMPARE(found(u"title:inbox p:1"_s), QStringList{u"Call Soren #calls"_s});
     QCOMPARE(found(u"p:1 sort:title"_s), (QStringList{u"Call Soren #calls"_s, u"Taxes #home"_s}));
 }
 

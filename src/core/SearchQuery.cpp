@@ -91,6 +91,13 @@ bool hasTag(const QStringList &tags, const QString &tag)
     });
 }
 
+bool startsAWord(const QString &text, const QString &words)
+{
+    const QRegularExpression found(u"(?<![\\p{L}\\p{N}])"_s + QRegularExpression::escape(words),
+                                   QRegularExpression::CaseInsensitiveOption);
+    return found.match(text).hasMatch();
+}
+
 bool SearchQuery::wantsDone() const
 {
     for (const QList<SearchTerm> &group : groups) {
@@ -104,7 +111,8 @@ bool SearchQuery::wantsDone() const
 
 QStringList searchKeys()
 {
-    return {u"tag"_s, u"in"_s, u"type"_s, u"is"_s, u"due"_s, u"created"_s, u"p"_s, u"sort"_s};
+    return {u"tag"_s, u"in"_s,      u"title"_s, u"type"_s, u"is"_s,
+            u"due"_s, u"created"_s, u"p"_s,     u"sort"_s};
 }
 
 QStringList searchValues(const QString &key)
@@ -281,6 +289,9 @@ SearchQuery parseSearch(const QString &text, const QDate &today, const QStringLi
                 term.value = value;
             } else if (key == u"type") {
                 term.kind = SearchTerm::Kind::Type;
+                term.value = value;
+            } else if (key == u"title") {
+                term.kind = SearchTerm::Kind::Title;
                 term.value = value;
             } else if (key == u"is") {
                 term.kind = SearchTerm::Kind::Is;

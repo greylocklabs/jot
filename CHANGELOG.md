@@ -3,6 +3,14 @@
 What changed in each version of Jot, for the people using it. Notes collect under Unreleased
 as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Fixed
+
+- `title:` in a search finds notes by their title, written in their front matter or taken from
+  the file's name, and by their aliases, matching at the start of a word as search's words do.
+  For to-dos it is their note's title. It used to be refused as a front matter key no note has.
+
 ## 0.9.0 - 2026-12-01
 
 ### Added
