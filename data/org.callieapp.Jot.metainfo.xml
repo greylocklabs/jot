@@ -36,6 +36,56 @@
   </categories>
 
   <releases>
+    <release version="0.9.0" date="2026-12-01">
+      <description>
+        <ul>
+          <li>Callouts: a quote that starts &gt; [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION] is drawn with its color and icon, as on GitHub, and Obsidian's types and titles work too. [!tip]- folds one until opened, and [!tip]+ lets it fold. The format row's flag button makes one.</li>
+          <li>Footnotes: [^1] marks one, written below as [^1]: The note., and ^[The note.] holds one in place. Its mark shows the note on hover and goes to it on click, in Styled and Read, and typing [^ offers the labels.</li>
+          <li>A picture's size can follow | in its alt text, as !Map|300, |300x200 or |50%, and dragging its corner writes one.</li>
+          <li>/ at the start of a line, or after a space, offers headings, a to-do, a table, a code block, a quote, a callout, a divider, today's date, a link to today's note and the vault's templates.</li>
+          <li>Alt+Up and Alt+Down move the list item at the cursor, with the items under it, or a heading's section, a table's row or a paragraph; Shift+Alt+Left and Right raise or lower a heading.</li>
+          <li>Pasting from a web page or a document writes its formatting as Markdown, and Ctrl+Shift+V pastes the plain text.</li>
+          <li>"Move section to note..." and "Move selection to note...", in the right-click menu, move text to the end of another note, and can leave a link to it where the text was.</li>
+          <li>Ctrl+click a heading's fold arrow, or a list item's, to show that section alone; the bar over it shows the whole note again.</li>
+          <li>When a link's name fits more than one note, as Mara with a Mara in two notebooks, clicking it asks which, and can write the one picked into the link.</li>
+          <li>Cancelled to-dos: - [-] with @cancelled and the day marks one that will not be done. It leaves the lists without counting as done. "Cancel to-do" in the right-click menu writes both, and jot todos shows it as [-]. Tasks has a Cancelled view of them beside Done, and jot todos cancelled lists them too.</li>
+          <li>Clicking a to-do's box in a note moves it on: open to done, done to cancelled, and cancelled to open again.</li>
+          <li>Under a note, its backlinks list the open to-dos elsewhere that link to it, with their due days, to tick there.</li>
+          <li>Daily notes: Alt+Page Up and Alt+Page Down go to the day before and after, a link to a day not made yet makes it from the Daily template when followed, and Settings, Writing, can open today's note when Jot starts.</li>
+          <li>Choose several notes in the note list with Ctrl+click, Shift+click or Ctrl+A (v in vi mode), and move, tag, star, hide or trash them at once from the popup at the window's foot, which says how many are chosen; several notebooks can be chosen in the sidebar the same way. One undo takes it all back. Opening a note in a tab moves to Alt+click, or a middle click.</li>
+          <li>Settings, Keyboard, can give any command a key that works from any app on the desktop, through the desktop's own shortcut settings, as quick add's already could.</li>
+          <li>jot:// links: jot://open?vault=&lt;folder&gt;&amp;note=&lt;note&gt; opens a note, and jot://capture?title=&amp;url=&amp;text= opens quick add with a page's title, address and selection, as from a browser bookmarklet; the README has one. Nothing is added until Enter.</li>
+          <li>The Notebooks and Tags sections of the sidebar fold, each vault remembering which.</li>
+          <li>The note column is as wide as 120 characters of the note's font, by default, so a 120-character line fits in Styled and Source alike. Settings, Writing, sets the width, and a vault can set its own with lineWidth in .jot/vault.yaml.</li>
+          <li>jot todos takes a view, a priority and a tag as plain words, as jot todos today p1 #calls, with the rest a search; jot tasks still works. jot todo tick, untick, cancel, retitle and rm change a to-do by its words or path:line.</li>
+          <li>jot daily [day] gives the path of a day's note, making it if need be, and jot rename renames a note or notebook with every link to it.</li>
+          <li>jot rm moves a note or notebook to the vault's trash, jot trash lists the trash and jot trash restore brings one back, and jot history lists, prints or restores a note's past versions.</li>
+          <li>jot check with no files lists the links that reach no note or file, and exits 1 when there are any.</li>
+          <li>jot lsp names its to-do commands jot.todos and jot.todos.apply (the jot.tasks names still work), takes a search in jot.todos and says what one cannot read, renames notebooks with jot.renameNotebook, and moves notes to the trash with jot.trash.</li>
+          <li>docs/ has a short page on each part of Jot, and docs/SETTINGS.md lists every key of settings.ini and local.ini, linked from Settings, Developer.</li>
+          <li>Attachments no note links to anymore, as a recording whose line was deleted, show as a broom in the title bar. Hovering lists them; clicking offers to move them to Jot's trash, with Undo, and Trash lists them to bring back later. jot check lists them too.</li>
+          <li>In Tasks, a to-do's tags show as chips beside its note's name, those that do not fit as "+ N more", and its words show as they read, without Markdown's marks.</li>
+          <li>Opening a note from a link, the switcher or a search shows it in the sidebar and the note list.</li>
+          <li>/callout tip and a menu beside the format row's flag button insert any kind of callout.</li>
+          <li>Keyboard shortcuts has a search box, and a key another action has can be moved to the one being set.</li>
+          <li>Tabs show their notebook's emoji, close from a right-click menu (Close, Close others, Close all to the right), and change with vi's gt and gT.</li>
+          <li>The editor's right-click menu has Paste as plain text, and shows the keys beside its entries.</li>
+          <li>A note Jot gives front matter, as a new or daily note, starts with a blank line after it.</li>
+          <li>Vi's f, F, t and T, and the operators and repeats that use them, match a letter in either case.</li>
+          <li>A heading's fold arrow shows inside the text when the margin has no room for it.</li>
+          <li>Playing a video or sound no longer prints FFmpeg's own output, unless debug logging is on.</li>
+          <li>The website's features and screenshots are up to date.</li>
+          <li>Footnotes in Read mode are smaller and muted, as asides.</li>
+          <li>The command palette shows long command names whole, on two lines if need be.</li>
+          <li>A new notebook's name is kept when a click lands elsewhere, not only on Return.</li>
+          <li>Focusing on a section puts away the pictures, players, properties and backlinks of the rest.</li>
+          <li>With line numbers on, a fold arrow takes its line's number's place.</li>
+          <li>Unticking a to-do takes away the day it was said done.</li>
+          <li>A note with nothing to fold no longer keeps the fold arrows of the note opened before it.</li>
+          <li>In vi mode, scrolling past a picture, video or diagram no longer flips it to its link and back.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.5" date="2026-11-29">
       <description>
         <ul>
