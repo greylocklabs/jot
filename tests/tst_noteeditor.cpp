@@ -9,6 +9,7 @@
 #include "jot/Settings.h"
 #include "jot/Vault.h"
 
+#include <QDataStream>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -385,11 +386,35 @@ void TestNoteEditor::attachesPickedFilesAtTheCursor()
     problem->setProperty("text", QString());
 }
 
+namespace {
+
+/// A tenth of a second of silence, as a WAV file a player can open.
+QByteArray silentWav()
+{
+    const quint32 rate = 8000;
+    const QByteArray samples(int(rate / 10) * 2, '\0');
+    QByteArray wav;
+    QDataStream out(&wav, QIODevice::WriteOnly);
+    out.setByteOrder(QDataStream::LittleEndian);
+    out.writeRawData("RIFF", 4);
+    out << quint32(36 + samples.size());
+    out.writeRawData("WAVEfmt ", 8);
+    out << quint32(16) << quint16(1) << quint16(1) << rate << quint32(rate * 2) << quint16(2)
+        << quint16(16);
+    out.writeRawData("data", 4);
+    out << quint32(samples.size());
+    out.writeRawData(samples.constData(), int(samples.size()));
+    return wav;
+}
+
+} // namespace
+
 void TestNoteEditor::showsAttachmentsAsSettingsSay()
 {
     QVERIFY(QDir().mkpath(m_root + u"/Docs.assets"_s));
     for (const auto &[name, bytes] : {std::pair{u"ticket.pdf"_s, QByteArray("%PDF-1.4\n")},
-                                      std::pair{u"report.txt"_s, QByteArray("A report.\n")}}) {
+                                      std::pair{u"report.txt"_s, QByteArray("A report.\n")},
+                                      std::pair{u"memo.wav"_s, silentWav()}}) {
         QFile file(m_root + u"/Docs.assets/"_s + name);
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(bytes);
@@ -398,7 +423,8 @@ void TestNoteEditor::showsAttachmentsAsSettingsSay()
     QVERIFY(notefile::write(m_root + u"/Docs.md"_s,
                             u"The ticket:\n\n![](Docs.assets/ticket.pdf)\n\nThe report:\n\n"
                             u"[report.txt](Docs.assets/report.txt)\n\nInline, the "
-                            u"[report](Docs.assets/report.txt) stays a link.\n"_s,
+                            u"[report](Docs.assets/report.txt) stays a link.\n\n"
+                            u"![](Docs.assets/memo.wav)\n"_s,
                             &error));
     QTRY_VERIFY(m_vault->index()->note(u"Docs.md"_s));
     m_vault->setCurrent(u"Docs.md"_s);
@@ -438,6 +464,24 @@ void TestNoteEditor::showsAttachmentsAsSettingsSay()
     m_settings->setAttachmentShow(u"other"_s, u"link"_s);
     QTRY_COMPARE(cards(reading, "sounds"), QStringList{u"ticket.pdf"_s});
     m_settings->setAttachmentShow(u"other"_s, u"card"_s);
+
+    // A sound plays where it is, unless a card or a link is asked for.
+    const auto players = [&reading] {
+        int count = 0;
+        for (const QVariant &each : reading->property("sounds").toList())
+            count += each.toMap().contains(u"source"_s);
+        return count;
+    };
+    QTRY_COMPARE(players(), 1);
+    m_settings->setAttachmentShow(u"audio"_s, u"card"_s);
+    QTRY_COMPARE(cards(reading, "sounds"),
+                 (QStringList{u"ticket.pdf"_s, u"report.txt"_s, u"memo.wav"_s}));
+    QCOMPARE(players(), 0);
+    m_settings->setAttachmentShow(u"audio"_s, u"link"_s);
+    QTRY_COMPARE(cards(reading, "sounds"), (QStringList{u"ticket.pdf"_s, u"report.txt"_s}));
+    QCOMPARE(players(), 0);
+    m_settings->setAttachmentShow(u"audio"_s, u"preview"_s);
+    QTRY_COMPARE(players(), 1);
 }
 
 void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()

@@ -19,9 +19,9 @@ class Settings : public QObject
     Q_PROPERTY(QString vaultPath READ vaultPath WRITE setVaultPath NOTIFY vaultPathChanged)
     /// A built-in theme id or a theme file path; empty is the default theme.
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
-    /// How the note list is ordered: "updated", "created" or "title".
     /// attachmentShow() for each of attachmentKinds(), by kind.
     Q_PROPERTY(QVariantMap attachmentShows READ attachmentShows NOTIFY attachmentShowChanged)
+    /// How the note list is ordered: "updated", "created" or "title".
     Q_PROPERTY(QString noteSort READ noteSort WRITE setNoteSort NOTIFY noteSortChanged)
     /// Which to-dos Tasks shows: "today", "upcoming", "anytime", "all", "done", "cancelled" or
     /// "inbox".
