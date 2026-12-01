@@ -120,6 +120,24 @@ QColor ThemeController::tint(const QColor &color, qreal alpha) const
     return tinted;
 }
 
+QColor ThemeController::buttonEdge() const
+{
+    const QColor accent = m_spec.colors.accent.toHsl();
+    const QColor accentEdge = m_spec.colors.accentEdge.toHsl();
+    const double darkening =
+        accent.lightnessF() > 0
+            ? std::clamp<double>(accentEdge.lightnessF() / accent.lightnessF(), 0.0, 1.0)
+            : 1.0;
+    const QColor face = m_spec.colors.surfaceAlt.toHsl();
+    double lightness = face.lightnessF() * darkening;
+    // On a dark background a plain button's face is barely lighter than it, and an edge darker
+    // still would vanish: it stays a step above the background, under the face.
+    const double ground = m_spec.colors.background.toHsl().lightnessF();
+    if (ground < face.lightnessF())
+        lightness = std::min<double>(face.lightnessF(), std::max(lightness, ground + 0.06));
+    return QColor::fromHslF(face.hslHueF(), face.hslSaturationF(), float(lightness)).toRgb();
+}
+
 QColor ThemeController::dangerEdge() const
 {
     return m_spec.colors.danger.darker(140);

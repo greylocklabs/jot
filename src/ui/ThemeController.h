@@ -105,6 +105,9 @@ class ThemeController : public QObject
     /// on an edge of it, with ink that reads on it.
     Q_PROPERTY(QColor dangerEdge READ dangerEdge NOTIFY changed)
     Q_PROPERTY(QColor dangerText READ dangerText NOTIFY changed)
+    /// The edge under a plain raised button, `surfaceAlt` darkened as far as the theme darkens
+    /// its accent for `accentEdge`, so a plain button and a primary one read as the same height.
+    Q_PROPERTY(QColor buttonEdge READ buttonEdge NOTIFY changed)
     /// Vi's Insert and Visual modes, as stickers in the theme's calendar colors: green and amber.
     Q_PROPERTY(QColor insertMode READ insertMode NOTIFY changed)
     Q_PROPERTY(QColor insertModeText READ insertModeText NOTIFY changed)
@@ -272,6 +275,7 @@ public:
     int text2xl() const { return scaled(28); }
 
     QColor dangerEdge() const;
+    QColor buttonEdge() const;
     QColor dangerText() const;
     QColor insertMode() const { return sticker(kInsertHue, Part::Fill); }
     QColor insertModeText() const { return sticker(kInsertHue, Part::Ink); }

@@ -22,6 +22,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - The count on the broom, of attachments no note links to, is a badge like the dot that says a
   release is out: on the button's corner, ringed in the background so it stands off, reading 99+
   past 99, and going down with the button as it is pressed.
+- A plain button beside a primary one, as Cancel beside Delete, reads as the same height: its
+  edge is drawn as plainly as the primary's, in light and dark themes alike.
 
 ## 0.9.0 - 2026-12-01
 
