@@ -64,6 +64,7 @@ private Q_SLOTS:
     void makesANotebookFromTheKeyboard();
     void columnsGiveWayToTheNote();
     void showsTheSyntaxGuide();
+    void advancedSearchGuidesAndFinds();
     void filtersToDosByPriority();
     void viKeysMoveThroughTheListShownAndTheSidebar();
     void aTagShowsItsNotesAndToDos();
@@ -1508,16 +1509,27 @@ void TestDialogs::columnsGiveWayToTheNote()
     QTRY_VERIFY(sidebar->isVisible() && list->isVisible());
     QVERIFY(!m_settings->columnsHidden());
 
-    // Searching brings the list back to search in, however it was put away.
+    // A search listed brings the list back to show it, however it was put away.
+    const auto searchAndList = [&] {
+        QMetaObject::invokeMethod(main.get(), "run", Q_ARG(QVariant, u"search"_s));
+        auto *search =
+            find(window->contentItem(), u"advancedSearch"_s)->property("popup").value<QObject *>();
+        QTRY_VERIFY(search->property("opened").toBool());
+        QMetaObject::invokeMethod(search, "setSearch", Q_ARG(QVariant, u"text"_s),
+                                  Q_ARG(QVariant, 4));
+        QMetaObject::invokeMethod(search, "list");
+        QTRY_VERIFY(!search->property("opened").toBool());
+    };
     widen(600);
     QTRY_VERIFY(!list->isVisible());
-    QMetaObject::invokeMethod(main.get(), "run", Q_ARG(QVariant, u"search"_s));
+    searchAndList();
     QTRY_VERIFY(list->isVisible());
     widen(1280);
     click();
     QTRY_VERIFY(!list->isVisible());
-    QMetaObject::invokeMethod(main.get(), "run", Q_ARG(QVariant, u"search"_s));
+    searchAndList();
     QTRY_VERIFY(list->isVisible());
+    m_vault->notes()->setQuery({});
     QVERIFY(!m_settings->columnsHidden());
 
     // So does stepping through the notes, which then opens the next one.
@@ -1536,6 +1548,115 @@ void TestDialogs::columnsGiveWayToTheNote()
     const QString first = m_vault->current();
     QMetaObject::invokeMethod(main.get(), "run", Q_ARG(QVariant, u"nextNote"_s));
     QTRY_VERIFY(m_vault->current() != first);
+}
+
+void TestDialogs::advancedSearchGuidesAndFinds()
+{
+    QTest::failOnWarning();
+    QString error;
+    const QString root = m_vault->root();
+    QVERIFY(notefile::write(root + u"/Ferry.md"_s,
+                            u"The lamp on the prow.\n\n- [ ] Buy lamp oil\n"_s, &error));
+    QVERIFY(notefile::write(root + u"/Dock.md"_s, u"Ropes.\n"_s, &error));
+    QTRY_VERIFY(m_vault->index()->note(u"Ferry.md"_s) && m_vault->index()->note(u"Dock.md"_s));
+    m_vault->forgetSearches();
+    m_vault->notes()->setQuery(u"ropes"_s);
+
+    QQuickWindow window;
+    window.resize(900, 700);
+    window.show();
+    window.requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(&window));
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import Jot.Ui\nAdvancedSearch {}\n", QUrl(u"qrc:/test.qml"_s));
+    std::unique_ptr<QObject> search(component.create());
+    QVERIFY2(search, qPrintable(component.errorString()));
+    search->setProperty("parent", QVariant::fromValue(window.contentItem()));
+    const auto open = [&] {
+        QMetaObject::invokeMethod(search.get(), "open");
+        QTRY_VERIFY(search->property("opened").toBool());
+    };
+    const auto find = [&search](const QString &name) {
+        return search->property("contentItem").value<QQuickItem *>()->findChild<QQuickItem *>(name);
+    };
+    const auto type = [&search, &find](const QString &text) {
+        QQuickItem *box = find(u"advancedSearchBox"_s);
+        box->setProperty("text", text);
+        box->setProperty("cursorPosition", text.size());
+        QMetaObject::invokeMethod(search.get(), "searchTyped");
+    };
+
+    // It starts from the list's search, and the hint names the main filters.
+    open();
+    QQuickItem *box = find(u"advancedSearchBox"_s);
+    QVERIFY(box->hasActiveFocus());
+    QCOMPARE(box->property("text").toString(), u"ropes"_s);
+    QVERIFY(find(u"advancedSearchHint"_s)->property("text").toString().contains(u"due:"_s));
+
+    // What it finds: the to-do first, then the note.
+    type(u"lamp"_s);
+    QCOMPARE(m_vault->notes()->query(), u"lamp"_s);
+    QTRY_COMPARE(search->property("resultCount").toInt(), 2);
+    QCOMPARE(search->property("toDoCount").toInt(), 1);
+
+    // In a filter, the guide says what it finds and offers examples to put in its place.
+    type(u"lamp due:"_s);
+    QCOMPARE(search->property("key").toString(), u"due"_s);
+    QVERIFY(find(u"advancedSearchExamples"_s)->isVisible());
+    QMetaObject::invokeMethod(search.get(), "useExample", Q_ARG(QVariant, u"due:today"_s));
+    QCOMPARE(box->property("text").toString(), u"lamp due:today"_s);
+    // A key no note has is pointed out, and named as front matter in the guide.
+    type(u"lamp mood:"_s);
+    QCOMPARE(search->property("key").toString(), u"property"_s);
+    type(u"lamp mood:dark"_s);
+    QTRY_VERIFY(find(u"advancedSearchProblems"_s)->isVisible());
+
+    // Escape puts the list's search back.
+    QTest::keyClick(&window, Qt::Key_Escape);
+    QTRY_VERIFY(!search->property("opened").toBool());
+    QCOMPARE(m_vault->notes()->query(), u"ropes"_s);
+    QVERIFY(m_vault->recentSearches().isEmpty());
+
+    // Enter opens what is highlighted, and the search is kept for next time.
+    open();
+    type(u"lamp"_s);
+    QTRY_COMPARE(search->property("resultCount").toInt(), 2);
+    QTest::keyClick(&window, Qt::Key_Down);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QTRY_VERIFY(!search->property("opened").toBool());
+    QCOMPARE(m_vault->current(), u"Ferry.md"_s);
+    QCOMPARE(m_vault->notes()->query(), u"lamp"_s);
+    QCOMPARE(m_vault->recentSearches(), QStringList{u"lamp"_s});
+
+    // An empty box offers it again, then examples; ? asks for the guide.
+    m_vault->notes()->setQuery({});
+    open();
+    QCOMPARE(box->property("text").toString(), QString());
+    QSignalSpy guide(search.get(), SIGNAL(guideRequested()));
+    QTest::keyClick(&window, Qt::Key_Question, Qt::ShiftModifier);
+    QCOMPARE(guide.count(), 1);
+    QCOMPARE(box->property("text").toString(), QString());
+    QTest::keyClick(&window, Qt::Key_Down);
+    QTest::keyClick(&window, Qt::Key_Return);
+    QCOMPARE(box->property("text").toString(), u"lamp"_s);
+    // Ctrl+Enter leaves the search in the list.
+    QSignalSpy listed(search.get(), SIGNAL(listRequested()));
+    QTest::keyClick(&window, Qt::Key_Return, Qt::ControlModifier);
+    QCOMPARE(listed.count(), 1);
+    QCOMPARE(m_vault->notes()->query(), u"lamp"_s);
+
+    // The last eight are kept, newest first, once each.
+    for (int i = 0; i < 9; ++i)
+        m_vault->rememberSearch(u"search %1"_s.arg(i));
+    m_vault->rememberSearch(u"search 3"_s);
+    QCOMPARE(m_vault->recentSearches().size(), 8);
+    QCOMPARE(m_vault->recentSearches().first(), u"search 3"_s);
+    QCOMPARE(m_vault->recentSearches().count(u"search 3"_s), 1);
+    QCOMPARE(m_settings->recentSearches(root), m_vault->recentSearches());
+    m_vault->forgetSearches();
+    QVERIFY(m_vault->recentSearches().isEmpty());
+    m_vault->notes()->setQuery({});
 }
 
 void TestDialogs::showsTheSyntaxGuide()
@@ -1726,9 +1847,15 @@ void TestDialogs::aTagShowsItsNotesAndToDos()
     m_vault->setCurrent(u"Harbor.md"_s);
     QMetaObject::invokeMethod(main.get(), "run", Q_ARG(QVariant, u"rename"_s));
     QTRY_COMPARE(window->activeFocusItem()->objectName(), u"title"_s);
-    // Searching is in the notes, so it leaves the tag for them.
+    // A search listed is in the notes, so it leaves the tag for them.
     QMetaObject::invokeMethod(main.get(), "run", Q_ARG(QVariant, u"search"_s));
+    auto *search =
+        find(window->contentItem(), u"advancedSearch"_s, {})->property("popup").value<QObject *>();
+    QTRY_VERIFY(search->property("opened").toBool());
+    QMetaObject::invokeMethod(search, "setSearch", Q_ARG(QVariant, u"dawn"_s), Q_ARG(QVariant, 4));
+    QMetaObject::invokeMethod(search, "list");
     QTRY_VERIFY(m_vault->shownTag().isEmpty());
+    m_vault->notes()->setQuery({});
     QTRY_VERIFY(find(window->contentItem(), u"noteList"_s, {})->isVisible());
     m_vault->setShownTag(u"harbor"_s);
     QTRY_VERIFY(view->isVisible());

@@ -228,6 +228,7 @@ bool VaultController::openPath(const QString &path)
     reloadModels();
     Q_EMIT openChanged();
     Q_EMIT foldedSidebarChanged();
+    Q_EMIT recentSearchesChanged();
     // Typing still waiting for Save stays out of the sync.
     m_sync.setVault(m_vault->root(), [this] {
         if (m_settings.autosave())
@@ -1080,6 +1081,32 @@ void VaultController::setFoldedSidebar(const QStringList &sections)
         return;
     m_settings.setFoldedSidebar(m_vault->root(), sections);
     Q_EMIT foldedSidebarChanged();
+}
+
+QStringList VaultController::recentSearches() const
+{
+    return m_vault ? m_settings.recentSearches(m_vault->root()) : QStringList();
+}
+
+void VaultController::rememberSearch(const QString &search)
+{
+    constexpr qsizetype kRecentSearches = 8;
+    const QString kept = search.trimmed();
+    if (!m_vault || kept.isEmpty())
+        return;
+    QStringList searches = recentSearches();
+    searches.removeAll(kept);
+    searches.prepend(kept);
+    m_settings.setRecentSearches(m_vault->root(), searches.mid(0, kRecentSearches));
+    Q_EMIT recentSearchesChanged();
+}
+
+void VaultController::forgetSearches()
+{
+    if (!m_vault || recentSearches().isEmpty())
+        return;
+    m_settings.setRecentSearches(m_vault->root(), {});
+    Q_EMIT recentSearchesChanged();
 }
 
 bool VaultController::openLinkedVault(const QString &path)

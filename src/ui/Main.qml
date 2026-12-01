@@ -567,6 +567,10 @@ ApplicationWindow {
                             onTriggered: syntaxGuide.open()
                         }
                         MenuEntry {
+                            text: qsTr("Search syntax")
+                            onTriggered: searchGuide.open()
+                        }
+                        MenuEntry {
                             text: qsTr("What's new")
                             visible: Release.notes !== "" || Release.breaking !== ""
                             height: visible ? implicitHeight : 0
@@ -913,6 +917,26 @@ ApplicationWindow {
     LazyPopup {
         id: syntaxGuide
         sourceComponent: SyntaxGuide {}
+    }
+    LazyPopup {
+        id: searchGuide
+        sourceComponent: SyntaxGuide {
+            heading: qsTr("Search syntax")
+            markdown: Support.searchGuide()
+        }
+    }
+    LazyPopup {
+        id: advancedSearch
+        objectName: "advancedSearch"
+        sourceComponent: AdvancedSearch {
+            onGuideRequested: searchGuide.open()
+            onListRequested: {
+                // Searching is in the notes, so it leaves a tag's view for them.
+                Vault.dropTag()
+                columns.revealList()
+                noteList.focusList()
+            }
+        }
     }
     LazyPopup {
         id: about
@@ -1300,10 +1324,7 @@ ApplicationWindow {
             palette.open()
             break
         case "search":
-            // Searching is in the notes, so it leaves a tag's view for them.
-            Vault.dropTag()
-            columns.revealList()
-            noteList.focusSearch()
+            advancedSearch.open()
             break
         case "find":
             // With no note to find in, the vault is searched instead.

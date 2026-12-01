@@ -82,6 +82,7 @@ qt_add_qml_module(jotui
     QML_FILES
         Main.qml
         AboutDialog.qml
+        AdvancedSearch.qml
         Backlinks.qml
         Badge.qml
         AttachmentCard.qml
@@ -175,11 +176,11 @@ qt_add_resources(jotui "jot_logo"
     FILES "${PROJECT_SOURCE_DIR}/assets/logo.png"
 )
 
-# The syntax guide the help menu shows.
+# The syntax guides the help menu and advanced search show.
 qt_add_resources(jotui "jot_syntax"
     PREFIX "/jot"
     BASE "${PROJECT_SOURCE_DIR}/data"
-    FILES "${PROJECT_SOURCE_DIR}/data/syntax.md"
+    FILES "${PROJECT_SOURCE_DIR}/data/syntax.md" "${PROJECT_SOURCE_DIR}/data/search-syntax.md"
 )
 
 # Names for the emoji picker's search, made by data/emoji.pl.

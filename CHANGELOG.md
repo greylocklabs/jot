@@ -14,6 +14,12 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   in its own app, or as a link. PDFs and files Jot can't draw show as cards to begin with, and a
   link to an attachment alone on its line shows as a card unless its kind is set to Link. The
   note's text stays as written.
+- Advanced search, on Ctrl+Shift+F, `/` in vi mode outside a note, and in the command palette,
+  searches the whole vault as you type and lists the to-dos and notes it finds. Under the box, a
+  guide follows the filter the cursor is in, with examples to put in its place. An empty box
+  offers recent searches, kept per vault on this computer, and examples to start from. "Syntax
+  guide", or `?` in an empty box, opens a guide to every filter, also in the help menu as
+  "Search syntax". Ctrl+F still finds in the note, and opens advanced search with no note open.
 
 ### Fixed
 

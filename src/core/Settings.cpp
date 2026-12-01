@@ -80,7 +80,8 @@ const QStringList kLocalKeys{
 
 bool isLocal(const QString &key)
 {
-    return kLocalKeys.contains(key) || key.startsWith(u"sync/"_s) || key.startsWith(u"sidebar/"_s);
+    return kLocalKeys.contains(key) || key.startsWith(u"sync/"_s) ||
+           key.startsWith(u"sidebar/"_s) || key.startsWith(u"searches/"_s);
 }
 
 /// A saved width within its bounds; 0 stays 0, the theme's own.
@@ -366,7 +367,26 @@ QString sidebarKey(const QString &vaultRoot)
     return u"sidebar/"_s + vaultKey(vaultRoot) + u"/folded"_s;
 }
 
+/// Where a vault's recent searches are kept.
+QString searchesKey(const QString &vaultRoot)
+{
+    return u"searches/"_s + vaultKey(vaultRoot);
+}
+
 } // namespace
+
+QStringList Settings::recentSearches(const QString &vaultRoot) const
+{
+    return get(searchesKey(vaultRoot)).toStringList();
+}
+
+void Settings::setRecentSearches(const QString &vaultRoot, const QStringList &searches)
+{
+    if (searches.isEmpty())
+        storeFor(searchesKey(vaultRoot)).remove(searchesKey(vaultRoot));
+    else
+        put(searchesKey(vaultRoot), searches);
+}
 
 QStringList Settings::foldedSidebar(const QString &vaultRoot) const
 {

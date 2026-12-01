@@ -55,6 +55,8 @@ class VaultController : public QObject
     /// The sidebar's sections folded shut in this vault on this computer: "notebooks", "tags".
     Q_PROPERTY(QStringList foldedSidebar READ foldedSidebar WRITE setFoldedSidebar NOTIFY
                    foldedSidebarChanged)
+    /// The searches last run in this vault on this computer, newest first.
+    Q_PROPERTY(QStringList recentSearches READ recentSearches NOTIFY recentSearchesChanged)
     /// How many characters a note's line holds: the vault's `lineWidth`, else the app's
     /// setting; 0 fills the window.
     Q_PROPERTY(int lineWidth READ lineWidth NOTIFY lineWidthChanged)
@@ -608,6 +610,10 @@ public:
     [[nodiscard]] bool isOpen() const { return m_vault != nullptr; }
     [[nodiscard]] QStringList foldedSidebar() const;
     void setFoldedSidebar(const QStringList &sections);
+    [[nodiscard]] QStringList recentSearches() const;
+    /// Puts `search` first among the recent searches, keeping the last few.
+    Q_INVOKABLE void rememberSearch(const QString &search);
+    Q_INVOKABLE void forgetSearches();
     [[nodiscard]] QString root() const;
     [[nodiscard]] QUrl rootUrl() const { return isOpen() ? QUrl::fromLocalFile(root()) : QUrl(); }
     [[nodiscard]] static QVariantList dataKinds();
@@ -733,6 +739,7 @@ public:
 
 Q_SIGNALS:
     void foldedSidebarChanged();
+    void recentSearchesChanged();
     /// follow() was asked for a link that fits more than one note equally well, which are
     /// `choices`, to ask which is meant.
     void linkAmbiguous(const QString &target, const QStringList &choices);
