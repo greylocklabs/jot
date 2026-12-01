@@ -272,6 +272,12 @@ Rectangle {
             format: "codeblock"
             tip: qsTr("Code block")
         }
+        FormatButton {
+            objectName: "attachButton"
+            glyph: "attach"
+            format: "attach"
+            tip: qsTr("Attach files")
+        }
         // Records from the microphone into the note, where there is one.
         WhyDisabled {
             readonly property var menuItems: recordButton.menuItems

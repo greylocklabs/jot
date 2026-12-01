@@ -5,6 +5,11 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ## Unreleased
 
+### Added
+
+- An Attach button in the format row, and Attach files in the command palette, picks files to
+  attach to the note, copied beside it and linked where the cursor is, as dropping them does.
+
 ### Fixed
 
 - `title:` in a search finds notes by their title, written in their front matter or taken from

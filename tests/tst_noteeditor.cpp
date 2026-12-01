@@ -70,6 +70,7 @@ private Q_SLOTS:
     void numbersANotesLinesWhenAsked();
     void warnsOfFrontMatterProblems();
     void showsPropertiesInPlaceOfFrontMatter();
+    void attachesPickedFilesAtTheCursor();
     void viLeavesHiddenFrontMatterAlone();
     void opensALongNoteAtTheTop();
     void theTitleFollowsAnEditedTitleKey();
@@ -332,6 +333,39 @@ void TestNoteEditor::warnsOfFrontMatterProblems()
     court.write("---\ntype: Location\n---\n");
     court.close();
     QTRY_VERIFY_WITH_TIMEOUT(!warning->isVisible(), 5000);
+}
+
+void TestNoteEditor::attachesPickedFilesAtTheCursor()
+{
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Trip.md"_s, u"Before.\nAfter.\n"_s, &error));
+    QTRY_VERIFY(m_vault->index()->note(u"Trip.md"_s));
+    m_vault->setCurrent(u"Trip.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    QTRY_COMPARE(body->property("text").toString(), u"Before.\nAfter.\n"_s);
+    QFile ticket(m_dir->filePath(u"ticket.pdf"_s));
+    QVERIFY(ticket.open(QIODevice::WriteOnly));
+    ticket.write("%PDF-1.4\n");
+    ticket.close();
+
+    // The format row's button, as the command does, asks for files with the cursor after Before.
+    body->setProperty("cursorPosition", 7);
+    QVariant done;
+    QMetaObject::invokeMethod(m_editor.get(), "format", Q_RETURN_ARG(QVariant, done),
+                              Q_ARG(QVariant, u"attach"_s), Q_ARG(QVariant, QString()));
+    QVERIFY(done.toBool());
+    auto *picker = m_editor->findChild<QObject *>(u"attachPicker"_s);
+    QVERIFY(picker);
+    picker->setProperty("selectedFile", QUrl::fromLocalFile(ticket.fileName()));
+    QMetaObject::invokeMethod(picker, "accepted");
+
+    // Copied in beside the note and linked where the cursor was.
+    QTRY_VERIFY(QFile::exists(m_root + u"/Trip.assets/ticket.pdf"_s));
+    QVERIFY(QFile::exists(ticket.fileName()));
+    QTRY_VERIFY2(body->property("text").toString().startsWith(u"Before.\n"_s) &&
+                     body->property("text").toString().contains(u"Trip.assets/ticket.pdf)"_s) &&
+                     body->property("text").toString().endsWith(u"After.\n"_s),
+                 qPrintable(body->property("text").toString()));
 }
 
 void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()

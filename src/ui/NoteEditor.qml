@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Jot.Ui
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 
 /// The note shown, to read and to write. Its title renames the file; its body is the
 /// Markdown itself, styled as it is typed, with a row of formatting over it. Ctrl+click
@@ -327,6 +328,8 @@ Rectangle {
             return cancelTask()
         if (action === "record")
             return record()
+        if (action === "attach")
+            return attach()
         if (action === "source") {
             Settings.readMode = false
             Settings.sourceMode = !Settings.sourceMode
@@ -727,6 +730,40 @@ Rectangle {
     property string loaded
 
     /// Starts recording from the microphone, or stops and puts the recording in at the cursor.
+    /// Asks for files to attach, which go in where the cursor is as the picker opens, as a drop
+    /// puts them in.
+    function attach() {
+        if (body.readOnly)
+            return false
+        attachPicker.at = body.cursorPosition
+        attachPicker.note = Vault.current
+        attachPicker.open()
+        return true
+    }
+
+    FileDialog {
+        id: attachPicker
+
+        /// Where they go, and in which note, as the picker opened.
+        property int at: 0
+        property string note
+
+        objectName: "attachPicker"
+        title: qsTr("Attach files")
+        fileMode: FileDialog.OpenFiles
+        onAccepted: {
+            // Another note opened meanwhile has them added at its end, as a recording does.
+            if (Vault.current !== note) {
+                for (const file of selectedFiles)
+                    Vault.attachToNoteEnd(note, file)
+                return
+            }
+            const markdown = Vault.attachFiles(selectedFiles)
+            if (markdown !== "")
+                body.insertBlock(Math.min(at, body.length), markdown)
+        }
+    }
+
     function record() {
         if (recorder.recording) {
             recorder.stop()

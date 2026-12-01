@@ -568,6 +568,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Attach files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No microphone found.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1318,6 +1322,10 @@
     </message>
     <message>
         <source>Template</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5885,6 +5893,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Record from the microphone, or stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Attach files...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
