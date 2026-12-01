@@ -9,6 +9,8 @@ AbstractButton {
 
     /// Whether its list is open, which keeps the button shaded.
     property bool open
+    /// Unshaded until pointed at or opened, for one that heads a card of quiet fields.
+    property bool quiet: false
     /// The width that shows all of `text`.
     readonly property real fullWidth: caption.implicitWidth + chevron.width + Theme.space2
                                       + leftPadding + rightPadding
@@ -25,7 +27,8 @@ AbstractButton {
 
     background: Rectangle {
         radius: Theme.radiusMd
-        color: root.hovered || root.open ? Theme.border : Theme.surfaceAlt
+        color: root.hovered || root.open ? Theme.border : root.quiet ? "transparent" :
+                                                                       Theme.surfaceAlt
         border.width: root.visualFocus ? 2 : 0
         border.color: Theme.text
     }

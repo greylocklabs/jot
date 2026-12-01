@@ -24,6 +24,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   past 99, and going down with the button as it is pressed.
 - A plain button beside a primary one, as Cancel beside Delete, reads as the same height: its
   edge is drawn as plainly as the primary's, in light and dark themes alike.
+- The note type at the head of the properties card lines up with the keys below it, its arrow
+  just after it, and like the fields under it is shaded only when pointed at. A type the vault
+  does not have shows as written, rather than leaving the head blank.
 
 ## 0.9.0 - 2026-12-01
 
