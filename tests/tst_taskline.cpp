@@ -274,6 +274,8 @@ void TestTaskLine::readsWordsWithoutMarks()
     // Inside backticks it is literal: its marks and escapes stay.
     QCOMPARE(readableWords(u"Fix `__init__` and `a*b*c` in **`[x](y)` \\_s**"_s),
              u"Fix __init__ and a*b*c in [x](y) _s"_s);
+    // Escaped, a backtick is only itself.
+    QCOMPARE(readableWords(u"Type \\`ls\\` then `cd`"_s), u"Type `ls` then cd"_s);
 }
 
 QTEST_GUILESS_MAIN(TestTaskLine)

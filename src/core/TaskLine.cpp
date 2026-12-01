@@ -370,7 +370,7 @@ QString readableWords(const QString &words)
 {
     static const QRegularExpression link(uR"(!?\[([^\]]*)\]\([^)]*\))"_s);
     static const QRegularExpression autolink(uR"(<((?:https?|mailto):[^>\s]+)>)"_s);
-    static const QRegularExpression code(uR"(`([^`]+)`)"_s);
+    static const QRegularExpression code(uR"((?<!\\)`([^`]+)`)"_s);
     // `**` may sit inside a word, as Markdown reads it; `__` only around one.
     static const QRegularExpression strongStars(uR"(\*\*(?=\S)(.+?)(?<=\S)\*\*)"_s);
     static const QRegularExpression strongUnders(uR"((?<![\w\\])__(?=\S)(.+?)(?<=\S)__(?!\w))"_s);
