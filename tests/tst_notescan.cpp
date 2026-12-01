@@ -487,6 +487,7 @@ void TestNoteScan::takesTagsOutOfWords()
     QCOMPARE(withoutTags(u"Fares for act two #ashfall/act-two #money"_s), u"Fares for act two"_s);
     QCOMPARE(withoutTags(u"#calls Call #cast/lead Soren"_s), u"Call Soren"_s);
     QCOMPARE(withoutTags(u"Tidy #notes/ up"_s), u"Tidy up"_s);
+    QCOMPARE(withoutTags(u"Use #/ as the separator"_s), u"Use #/ as the separator"_s);
     // A link's heading and a code span are words, as the scan reads them.
     QCOMPARE(withoutTags(u"Read [spec](#overview) #docs"_s), u"Read [spec](#overview)"_s);
     QCOMPARE(withoutTags(u"Fix `#include` order"_s), u"Fix `#include` order"_s);

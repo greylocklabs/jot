@@ -854,8 +854,12 @@ QString withoutTags(const QString &words)
         masked.replace(m.capturedStart(), m.capturedLength(), QString(m.capturedLength(), u' '));
     QString out = words;
     QList<QRegularExpressionMatch> tags;
-    for (const QRegularExpressionMatch &m : tagPattern().globalMatch(masked))
+    for (const QRegularExpressionMatch &m : tagPattern().globalMatch(masked)) {
+        // As the scan, a name of only slashes, as `#/`, is no tag and stays in the words.
+        if (m.captured(1).count(u'/') == m.capturedLength(1))
+            continue;
         tags.prepend(m);
+    }
     for (const QRegularExpressionMatch &m : std::as_const(tags))
         out.remove(m.capturedStart(), m.capturedLength());
     static const QRegularExpression spaces(uR"(\s{2,})"_s);
