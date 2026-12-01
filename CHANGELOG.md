@@ -27,6 +27,10 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - The note type at the head of the properties card lines up with the keys below it, its arrow
   just after it, and like the fields under it is shaded only when pointed at. A type the vault
   does not have shows as written, rather than leaving the head blank.
+- A note changed on disk by another app, but left as it was, as by a sync or a touch, no longer
+  reloads, so a search open in it stays open.
+- In vi mode, Escape in a note closes the find bar before it goes out to the note list, as in
+  Read mode.
 
 ## 0.9.0 - 2026-12-01
 

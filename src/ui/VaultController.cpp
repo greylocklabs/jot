@@ -300,7 +300,13 @@ void VaultController::notesChangedOnDisk(const QStringList &paths)
                     notefile::read(m_vault->absolute(m_current), &error))
                 takeOutsideEdit(*theirs);
         } else {
-            readCurrent();
+            // Unchanged, as when touched or written again as it was, it stays as it is shown,
+            // a search in it open.
+            QString error;
+            const std::optional<QString> theirs =
+                notefile::read(m_vault->absolute(m_current), &error);
+            if (!theirs || *theirs != m_savedText)
+                readCurrent();
         }
     }
     m_index->update(paths);

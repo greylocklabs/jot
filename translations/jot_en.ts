@@ -6176,10 +6176,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Normal mode, then out to the note list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Fold or show what is under the cursor&apos;s heading</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6233,6 +6229,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>On to the next character typed, in either case, marking those further on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Normal mode, then close the find bar, then out to the note list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
