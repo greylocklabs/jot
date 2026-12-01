@@ -253,6 +253,9 @@ public:
                                                    QStringLiteral(" ")};
     [[nodiscard]] QString lastSeenVersion() const { return m_lastSeenVersion; }
     void setLastSeenVersion(const QString &version);
+    /// The searches last run in the vault at `vaultRoot`, newest first, kept on this computer.
+    [[nodiscard]] QStringList recentSearches(const QString &vaultRoot) const;
+    void setRecentSearches(const QString &vaultRoot, const QStringList &searches);
     /// The sidebar's sections folded shut in the vault at `vaultRoot`: notebooks, tags or both.
     [[nodiscard]] QStringList foldedSidebar(const QString &vaultRoot) const;
     void setFoldedSidebar(const QString &vaultRoot, const QStringList &sections);

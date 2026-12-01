@@ -166,6 +166,16 @@ QString TaskModel::moreTags(int count)
     return tr("+ %1 more").arg(count);
 }
 
+QString TaskModel::pathAt(int row) const
+{
+    return row >= 0 && row < m_rows.size() ? m_rows.at(row).path : QString();
+}
+
+int TaskModel::lineAt(int row) const
+{
+    return row >= 0 && row < m_rows.size() ? m_rows.at(row).line : -1;
+}
+
 int TaskModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : int(m_rows.size());

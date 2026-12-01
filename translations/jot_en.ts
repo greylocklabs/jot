@@ -41,6 +41,231 @@
     </message>
 </context>
 <context>
+    <name>AdvancedSearch</name>
+    <message>
+        <source>either word</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>open to-dos with a tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>urgent to-dos due by Friday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a notebook, leaving out a tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>made this past week, newest first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Notes and to-dos with a tag, or a tag nested in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a nested tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>without a tag</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Notes in a notebook and the notebooks inside it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a notebook</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>outside one</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The start of words in a note&apos;s title or one of its aliases.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a title with a word starting so</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Notes of a type.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>any other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To-dos by state. Done ones are found only when asked for.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>not done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>past their day</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To-dos and notes by the day they are due.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>by Friday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>from Monday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>before today</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>within a week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>this month</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Notes and to-dos by the day they were made.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>this past week</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>To-dos by priority, from 1, the most urgent, to 4.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>urgent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 and 2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>no priority</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The order of what is found, rather than the best matches first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>soonest due</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>most urgent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>newest</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A to Z</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A front matter key, matching its value in any case.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Words, #tags, and filters such as due:..friday</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Advanced search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Words match the start of words. %1, OR between terms, - to leave out, quotes for a phrase.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Syntax guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Try</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%L1+ notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n notes</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n to-dos</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Up and Down to choose, Enter to use, ? for the syntax guide, Esc to close</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Up and Down to choose, Enter to open, Ctrl+Enter to list them all, Tab to complete, Esc to close</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>AttachmentCard</name>
     <message>
         <source>Open %1</source>
@@ -1199,6 +1424,10 @@
     </message>
     <message>
         <source>Syntax guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search syntax</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5790,10 +6019,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Search notes</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Find in the note</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6291,6 +6516,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Next match</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Advanced search</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

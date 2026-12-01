@@ -37,6 +37,8 @@ public:
     Q_INVOKABLE void copyText(const QString &text);
     /// The syntax guide, data/syntax.md, as Markdown.
     Q_INVOKABLE static QString syntaxGuide();
+    /// The search syntax guide, data/search-syntax.md, as Markdown.
+    Q_INVOKABLE static QString searchGuide();
     /// Opens the report as a new GitHub issue, for the person to submit there.
     Q_INVOKABLE void reportOnGitHub(bool idea, const QString &summary, const QString &note,
                                     const QString &diagnostics);

@@ -108,7 +108,7 @@ QList<KeyAction> KeyRouter::actions()
         act(u"zoomOut"_s, tr("Zoom the note out"), window, {int(K::ZoomOut)}),
         act(u"zoomReset"_s, tr("The note's text at its usual size"), window, {u"Ctrl+0"_s}),
         act(u"commands"_s, tr("Commands"), window, {u"Ctrl+Shift+P"_s}, {}, u"c"_s),
-        act(u"search"_s, tr("Search notes"), window, {u"Ctrl+Shift+F"_s}, u"/"_s),
+        act(u"search"_s, tr("Advanced search"), window, {u"Ctrl+Shift+F"_s}, u"/"_s),
         act(u"find"_s, tr("Find in the note"), window, {int(K::Find)}),
         // Not the platform's Replace, which some desktops put on Ctrl+R, vi's redo.
         act(u"replace"_s, tr("Find and replace in the note"), window, {u"Ctrl+H"_s}),

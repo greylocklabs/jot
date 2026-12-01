@@ -72,6 +72,10 @@ public:
     /// How wide a chip saying `text` in `font` is, with `padding` either side.
     Q_INVOKABLE static qreal chipWidth(const QString &text, const QFont &font, qreal padding);
 
+    /// The note the to-do at `row` is in, and its line there; empty and -1 past the end.
+    Q_INVOKABLE QString pathAt(int row) const;
+    Q_INVOKABLE int lineAt(int row) const;
+
     void reload(const VaultIndex *index);
     /// Takes the note at `path`'s to-dos from `index` again, the others as they were, for a
     /// change to one note that needs no gathering of them all.

@@ -82,10 +82,24 @@ void SupportActions::sendReport(bool idea, const QString &summary, const QString
                                   });
 }
 
+namespace {
+
+QString resourceText(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+}
+
+} // namespace
+
 QString SupportActions::syntaxGuide()
 {
-    QFile file(u":/jot/syntax.md"_s);
-    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    return resourceText(u":/jot/syntax.md"_s);
+}
+
+QString SupportActions::searchGuide()
+{
+    return resourceText(u":/jot/search-syntax.md"_s);
 }
 
 } // namespace jot
