@@ -474,7 +474,8 @@ Rectangle {
                                 required property string modelData
 
                                 objectName: "tagChip"
-                                anchors.verticalCenter: parent.verticalCenter
+                                // A chip made again as the list changes is briefly without a row.
+                                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                                 leftPadding: Theme.space2
                                 rightPadding: Theme.space2
                                 focusPolicy: Qt.NoFocus
