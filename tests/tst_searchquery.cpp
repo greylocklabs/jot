@@ -10,6 +10,7 @@ class TestSearchQuery : public QObject
     Q_OBJECT
 
 private slots:
+    void findsTheWordAtTheCursor();
     void readsWordsAndPhrases();
     void joinsWithOrAndLeavesOutWithNot();
     void readsFilters();
@@ -205,6 +206,31 @@ void TestSearchQuery::suggestsKeysAndValues()
     QVERIFY(texts(u"\"my st"_s).isEmpty());
     QVERIFY(texts(u"in:\"My R"_s).isEmpty());
     QCOMPARE(texts(u"\"my\" st"_s), QStringList{u"status:"_s});
+}
+
+void TestSearchQuery::findsTheWordAtTheCursor()
+{
+    const QString search = u"lamp -due:..friday \"in: words\" #calls Status:draft priority:1"_s;
+    const auto at = [&search](const QString &word) {
+        return searchWordAt(search, search.indexOf(word) + 1);
+    };
+    QCOMPARE(at(u"lamp"_s).key, QString());
+    QCOMPARE(at(u"due"_s).key, u"due"_s);
+    QCOMPARE(at(u"due"_s).typed, u"due:"_s);
+    // The - is part of the word.
+    QCOMPARE(at(u"-due"_s).start, search.indexOf(u"-due"_s));
+    QCOMPARE(at(u"-due"_s).end, search.indexOf(u" \""_s));
+    // A quoted phrase is words, whatever it says.
+    QCOMPARE(at(u"in:"_s).key, QString());
+    QCOMPARE(at(u"#calls"_s).key, u"tag"_s);
+    QCOMPARE(at(u"Status"_s).key, u"property"_s);
+    QCOMPARE(at(u"Status"_s).typed, u"Status:"_s);
+    QCOMPARE(at(u"priority"_s).key, u"p"_s);
+    // Between words, there is none.
+    const SearchWordAt gap = searchWordAt(u"a  b"_s, 2);
+    QCOMPARE(gap.key, QString());
+    QCOMPARE(gap.start, 2);
+    QCOMPARE(gap.end, 2);
 }
 
 QTEST_GUILESS_MAIN(TestSearchQuery)

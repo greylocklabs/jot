@@ -3835,6 +3835,22 @@ void VaultController::readTypes()
     Q_EMIT typesChanged();
 }
 
+QVariantMap VaultController::searchWordAt(const QString &text, int cursor)
+{
+    const SearchWordAt at = jot::searchWordAt(text, cursor);
+    return {{u"key"_s, at.key},
+            {u"typed"_s, at.typed},
+            {u"start"_s, int(at.start)},
+            {u"end"_s, int(at.end)}};
+}
+
+QVariantMap VaultController::searchWithWord(const QString &text, int cursor, const QString &word)
+{
+    const SearchWordAt at = jot::searchWordAt(text, cursor);
+    return {{u"search"_s, text.left(at.start) + word + text.mid(at.end)},
+            {u"cursor"_s, int(at.start + word.size())}};
+}
+
 QVariantList VaultController::searchSuggestions(const QString &text, int cursor) const
 {
     if (!m_index)
