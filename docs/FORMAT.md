@@ -218,15 +218,20 @@ Mara.assets/
   writes a width.
 - Jot follows a link to an attachment wherever it is, so attachments kept in other folders, as
   other apps keep them, work too.
+- A file in a note's `.assets` folder that no note links to, in its text or its front matter,
+  shows as a broom in the title bar. Jot offers to move such files to its trash, one by one, and
+  never deletes them itself.
 
 Each `*.assets` folder belongs to the note with the same name. Jot hides it in the notebook tree
 and shows its files under the note instead. One with no note of that name is a notebook.
 
-A deleted note, attachments folder or notebook goes to the vault's own trash,
-`.jot/trash/<yyyyMMdd-HHmmss>/`, with its path kept, as `A/Mara.md`. One path deleted twice in the
+A deleted note, attachments folder, attachment or notebook goes to the vault's own trash,
+`.jot/trash/<yyyyMMdd-HHmmss>/`, with its path kept, as `A/Mara.md` or
+`A/Mara.assets/sketch.png`. One path deleted twice in the
 same second goes to `<yyyyMMdd-HHmmss> 2/`. Jot 0.3 and earlier kept only the name, with a number
-in front of one already there (`2 Mara.md`). Jot lists what is there under Trash, puts it back
-where it was, and deletes it for good when asked. With the setting on, what has been there 30 days
+in front of one already there (`2 Mara.md`). Jot lists what is there under Trash, an attachment
+that went without its note under that note's name, puts it back where it was, and deletes it for
+good when asked. With the setting on, what has been there 30 days
 goes on to the desktop's trash. The trash is never synced.
 
 ## Tasks
