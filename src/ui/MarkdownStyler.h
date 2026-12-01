@@ -88,6 +88,9 @@ class MarkdownStyler : public QObject
     Q_PROPERTY(bool focusMode READ focusMode WRITE setFocusMode NOTIFY focusModeChanged)
     /// CriticMarkup comments folded away for the margin to show, but on the cursor's line.
     Q_PROPERTY(bool foldComments READ foldComments WRITE setFoldComments NOTIFY foldCommentsChanged)
+    /// How attachments of each kind show, as Settings::attachmentShows() gives it.
+    Q_PROPERTY(QVariantMap attachmentShows READ attachmentShows WRITE setAttachmentShows NOTIFY
+                   attachmentShowsChanged)
     /// The CriticMarkup comments, as `{position, text}` with where each `{>>` is.
     Q_PROPERTY(QVariantList comments READ comments NOTIFY imagesChanged)
     /// The callouts' first lines, as `{position, line, end, kind, color, room, size}`: where the
@@ -183,6 +186,8 @@ public:
     void setFocusMode(bool focus);
     [[nodiscard]] bool foldComments() const { return m_foldComments; }
     void setFoldComments(bool fold);
+    [[nodiscard]] QVariantMap attachmentShows() const { return m_attachmentShows; }
+    void setAttachmentShows(const QVariantMap &shows);
     [[nodiscard]] QVariantList comments() const;
     [[nodiscard]] bool spellcheck() const { return m_spellcheck; }
     void setSpellcheck(bool on);
@@ -287,6 +292,7 @@ Q_SIGNALS:
     void focusModeChanged();
     void cursorLineDrawnChanged();
     void foldCommentsChanged();
+    void attachmentShowsChanged();
     void foldsChanged();
     void focusChanged();
     void indentUnitChanged();
@@ -331,6 +337,7 @@ private:
     bool m_focusMode = false;
     bool m_cursorLineDrawn = false;
     bool m_foldComments = false;
+    QVariantMap m_attachmentShows;
     QStringList m_folded;
     QVariantList m_folds;
     QStringList m_closedCallouts;

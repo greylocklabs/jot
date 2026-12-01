@@ -12,6 +12,7 @@
 #include "jot/ImageSize.h"
 #include "jot/NoteScan.h"
 #include "jot/TextFind.h"
+#include "jot/Vault.h"
 #include "jot/WebVideo.h"
 
 #include <QClipboard>
@@ -204,6 +205,14 @@ void NoteReader::setWidth(int width)
     if (m_width == width)
         return;
     m_width = width;
+    Q_EMIT changed();
+}
+
+void NoteReader::setAttachmentShows(const QVariantMap &shows)
+{
+    if (m_attachmentShows == shows)
+        return;
+    m_attachmentShows = shows;
     Q_EMIT changed();
 }
 
@@ -840,6 +849,16 @@ void NoteReader::placeImages()
 {
     QTextDocument *doc = m_document->textDocument();
     const VaultController *vault = VaultController::instance();
+    // Attachments shown as cards or links rather than drawn, put back as their links once the
+    // pictures are placed, as changing the text would move what is still to be read.
+    struct Unshown
+    {
+        int position = 0;
+        int length = 0;
+        QString href;
+        QString name;
+    };
+    QList<Unshown> unshown;
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
         for (auto it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
@@ -855,6 +874,17 @@ void NoteReader::placeImages()
                                      ? resolved.toLocalFile()
                                  : vault ? vault->attachmentPath(format.name())
                                          : QString();
+            const QString kind = path.isEmpty() || path.startsWith(MathRenderer::folder() + u'/')
+                                     ? QString()
+                                     : Vault::attachmentKind(path);
+            const QString show = m_attachmentShows.value(kind, u"preview"_s).toString();
+            if (!kind.isEmpty() && kind != u"audio" && kind != u"video" &&
+                (show != u"preview" || kind == u"other" ||
+                 (kind == u"pdf" && !QImageReader(path).canRead()))) {
+                unshown.append({fragment.position(), fragment.length(), format.name(),
+                                QFileInfo(path).fileName()});
+                continue;
+            }
             const ImageSize size =
                 readImageSize(format.property(QTextFormat::ImageAltText).toString());
             QImageReader reader(path);
@@ -891,6 +921,19 @@ void NoteReader::placeImages()
             span.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
             span.setCharFormat(format);
         }
+    }
+    // Its link in the picture's place, which placeSounds() makes a card on a line of its own.
+    const QColor accent = ThemeController::instance()->accent();
+    for (auto it = unshown.crbegin(); it != unshown.crend(); ++it) {
+        QTextCharFormat link;
+        link.setAnchor(true);
+        link.setAnchorHref(it->href);
+        link.setForeground(accent);
+        link.setFontUnderline(true);
+        QTextCursor span(doc);
+        span.setPosition(it->position);
+        span.setPosition(it->position + it->length, QTextCursor::KeepAnchor);
+        span.insertText(it->name, link);
     }
 }
 
@@ -970,6 +1013,46 @@ void NoteReader::placeSounds()
         }
         const bool video = href.startsWith(u"jot-video:"_s);
         const bool onWeb = href.startsWith(u"jot-web-video:"_s);
+        // A link to an attachment, alone on its line, is a card unless links are asked for for
+        // its kind; one to a note, a data file or a page on the web stays a link.
+        if (alone && !href.isEmpty() && !href.startsWith(u"jot-"_s) && !href.startsWith(u'#') &&
+            vault && !QTextCursor(block).currentTable()) {
+            const QUrl link(href);
+            const QUrl beside = doc->baseUrl().resolved(link);
+            const QString path =
+                link.scheme().isEmpty() || link.isLocalFile()
+                    ? beside.isLocalFile() && QFileInfo(beside.toLocalFile()).isFile()
+                          ? beside.toLocalFile()
+                          : vault->attachmentPath(QUrl::fromPercentEncoding(href.toUtf8()))
+                    : QString();
+            const QString kind = path.isEmpty() ? QString() : Vault::attachmentKind(path);
+            if (!path.isEmpty() && !Vault::isListed(path) &&
+                m_attachmentShows.value(kind, u"card"_s).toString() != u"link") {
+                const QSize room(std::min(m_width, 420), m_pixelSize * 3 + 16);
+                const QString name = u"jot-sound-room:%1x%2"_s.arg(room.width()).arg(room.height());
+                if (doc->resource(QTextDocument::ImageResource, QUrl(name)).isNull()) {
+                    QImage clear(room, QImage::Format_ARGB32_Premultiplied);
+                    clear.fill(Qt::transparent);
+                    doc->addResource(QTextDocument::ImageResource, QUrl(name), clear);
+                }
+                QTextCursor line(block);
+                line.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+                QTextImageFormat format;
+                format.setName(name);
+                format.setWidth(room.width());
+                format.setHeight(room.height());
+                line.insertImage(format);
+                QVariantMap card = VaultController::attachmentCard(path);
+                card.insert({{u"position"_s, block.position()},
+                             {u"width"_s, room.width()},
+                             {u"height"_s, room.height()},
+                             {u"card"_s, true},
+                             {u"path"_s, path},
+                             {u"kind"_s, kind}});
+                sounds.append(card);
+                continue;
+            }
+        }
         // A table cell has no room for a player, so the sound or video stays a link there.
         if (!alone || !(video || onWeb || href.startsWith(u"jot-sound:"_s)) || !vault ||
             QTextCursor(block).currentTable())

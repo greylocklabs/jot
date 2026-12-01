@@ -85,6 +85,10 @@ public:
         std::optional<WebVideo> web;
         /// A picture its link embeds, which a size in its alt text can resize, as a diagram is not.
         bool resizable = false;
+        /// An attachment shown as a card of its name, type and size, opening it in the
+        /// desktop's own app, as Settings says for its kind.
+        bool card = false;
+        QString kind;
     };
 
     /// Front matter's closing line, with whether the line after it was blank when it kept its gap.
@@ -139,6 +143,8 @@ public:
 
     void setLook(const Look &look);
     void setResolver(Resolver resolver);
+    /// How attachments of each kind show, as Settings::attachmentShows() gives it.
+    void setAttachmentShows(const QVariantMap &shows);
     /// Says whether a link's target, as written, fits more than one note equally well, which is
     /// marked so it can be made plain.
     void setAmbiguity(std::function<bool(const QString &target)> ambiguous);
@@ -281,6 +287,7 @@ private:
     /// The first and last blocks of the paragraph the cursor is in, for focus mode.
     std::pair<int, int> m_paragraph{-1, -1};
     std::unique_ptr<CodeHighlighter> m_code;
+    QVariantMap m_attachmentShows;
     Resolver m_resolver;
     QHash<QString, QSize> m_sizes;
     /// Where image links lead, worked out once each: a lookup can ask the whole vault.

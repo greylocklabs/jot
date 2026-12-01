@@ -29,6 +29,9 @@ class NoteReader : public QObject
     Q_PROPERTY(qreal pixelRatio READ pixelRatio WRITE setPixelRatio NOTIFY changed)
     /// The width of the text, which images fit within.
     Q_PROPERTY(int width READ width WRITE setWidth NOTIFY changed)
+    /// How attachments of each kind show, as Settings::attachmentShows() gives it.
+    Q_PROPERTY(
+        QVariantMap attachmentShows READ attachmentShows WRITE setAttachmentShows NOTIFY changed)
     /// The sounds and videos embedded on lines of their own, each `{position, source, width,
     /// height, video}`: where in the document the room kept for its player is, and the file.
     Q_PROPERTY(QVariantList sounds READ sounds NOTIFY soundsChanged)
@@ -68,6 +71,8 @@ public:
     void setPixelSize(int size);
     [[nodiscard]] int width() const { return m_width; }
     void setWidth(int width);
+    [[nodiscard]] QVariantMap attachmentShows() const { return m_attachmentShows; }
+    void setAttachmentShows(const QVariantMap &shows);
     [[nodiscard]] QVariantList sounds() const { return m_sounds; }
     [[nodiscard]] QVariantList codeRuns() const { return m_codeRuns; }
     [[nodiscard]] qreal codePadding() const { return m_pixelSize * 0.6; }
@@ -128,6 +133,7 @@ private:
     QString m_fontFamily;
     int m_pixelSize = 15;
     qreal m_pixelRatio = 0;
+    QVariantMap m_attachmentShows;
     int m_width = 600;
     bool m_pending = false;
     /// The note's checkbox tasks as the scanner reads them, and the blocks they were drawn in,

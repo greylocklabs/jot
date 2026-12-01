@@ -31,6 +31,7 @@
 #include <QImageReader>
 #include <QLocale>
 #include <QMimeData>
+#include <QMimeDatabase>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -3242,6 +3243,19 @@ QString VaultController::linkTo(const QString &path) const
 QString VaultController::linkTargetTo(const QString &path) const
 {
     return path.isEmpty() ? QString() : Vault::linkTarget(m_current, path);
+}
+
+bool VaultController::openWithDesktop(const QString &path) const
+{
+    return QFileInfo(path).isFile() && QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+QVariantMap VaultController::attachmentCard(const QString &path)
+{
+    const QFileInfo file(path);
+    return {{u"name"_s, file.fileName()},
+            {u"type"_s, QMimeDatabase().mimeTypeForFile(file).comment()},
+            {u"size"_s, QLocale().formattedDataSize(file.size())}};
 }
 
 void VaultController::showInFiles(const QString &path) const

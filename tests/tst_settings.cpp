@@ -20,6 +20,7 @@ private Q_SLOTS:
     void savesAtOnceAndReadsBack();
     void signalsOnlyOnAChange();
     void refusesAnUnknownSort();
+    void showsAttachmentsByKind();
     void resetKeepsTheVault();
     void refusesAnUnknownNoteFont();
     void keepsColumnWidthsInBounds();
@@ -96,6 +97,30 @@ void TestSettings::refusesAnUnknownSort()
     // The other way round is a sort too.
     settings.setNoteSort(u"-title"_s);
     QCOMPARE(settings.noteSort(), u"-title"_s);
+}
+
+void TestSettings::showsAttachmentsByKind()
+{
+    QTemporaryDir dir;
+    Settings settings(dir.filePath(u"settings.ini"_s));
+    // What plays or shows here is drawn in the note; documents and other files are cards.
+    QCOMPARE(settings.attachmentShow(u"image"_s), u"preview"_s);
+    QCOMPARE(settings.attachmentShow(u"video"_s), u"preview"_s);
+    QCOMPARE(settings.attachmentShow(u"pdf"_s), u"card"_s);
+    QCOMPARE(settings.attachmentShow(u"other"_s), u"card"_s);
+    QSignalSpy changed(&settings, &Settings::attachmentShowChanged);
+    settings.setAttachmentShow(u"pdf"_s, u"preview"_s);
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(settings.attachmentShows().value(u"pdf"_s).toString(), u"preview"_s);
+    // Jot cannot draw just any file, and a kind it does not know is no kind.
+    settings.setAttachmentShow(u"other"_s, u"preview"_s);
+    settings.setAttachmentShow(u"sculpture"_s, u"card"_s);
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(settings.attachmentShow(u"other"_s), u"card"_s);
+    // Kept, and reset with the rest.
+    QCOMPARE(Settings(dir.filePath(u"settings.ini"_s)).attachmentShow(u"pdf"_s), u"preview"_s);
+    settings.reset();
+    QCOMPARE(settings.attachmentShow(u"pdf"_s), u"card"_s);
 }
 
 void TestSettings::resetKeepsTheVault()

@@ -48,6 +48,7 @@ private Q_SLOTS:
     void everyModalHasAClose_data();
     void everyModalHasAClose();
     void settingsTabsFitWithoutScrolling();
+    void choosesHowAttachmentsShow();
     void anEmptyDateReadsAsSomethingToPress();
     void typesADayIntoTheCalendar();
     void gitSyncStartsFromTheVaultsOwnRepository();
@@ -391,6 +392,45 @@ void TestDialogs::typesADayIntoTheCalendar()
         twelfth = twelfth.addMonths(1);
     QCOMPARE(picked.first().first().toDateTime().date(), twelfth);
     QTRY_VERIFY(!calendar->property("visible").toBool());
+}
+
+void TestDialogs::choosesHowAttachmentsShow()
+{
+    QQuickWindow window;
+    window.resize(900, 700);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import Jot.Ui\nSettingsDialog {}\n", QUrl(u"qrc:/test.qml"_s));
+    std::unique_ptr<QObject> settings(component.create());
+    QVERIFY2(settings, qPrintable(component.errorString()));
+    settings->setProperty("parent", QVariant::fromValue(window.contentItem()));
+    settings->setProperty("tab", u"files"_s);
+    QMetaObject::invokeMethod(settings.get(), "open");
+    QTRY_VERIFY(settings->property("opened").toBool());
+    const std::function<QQuickItem *(QQuickItem *, const QString &)> find =
+        [&find](QQuickItem *at, const QString &name) -> QQuickItem * {
+        for (QQuickItem *child : at->childItems()) {
+            if (child->objectName() == name)
+                return child;
+            if (QQuickItem *found = find(child, name))
+                return found;
+        }
+        return nullptr;
+    };
+    auto *content = settings->property("contentItem").value<QQuickItem *>();
+    QTRY_VERIFY(find(content, u"attachment-pdf-card"_s));
+    QVERIFY(find(content, u"attachment-pdf-card"_s)->property("selected").toBool());
+    // Jot draws no other file, so it offers only a card or a link.
+    QVERIFY(find(content, u"attachment-other-card"_s));
+    QVERIFY(!find(content, u"attachment-other-preview"_s));
+
+    QQuickItem *link = find(content, u"attachment-pdf-link"_s);
+    QMetaObject::invokeMethod(link, "clicked");
+    QCOMPARE(m_settings->attachmentShow(u"pdf"_s), u"link"_s);
+    QTRY_VERIFY(link->property("selected").toBool());
+    m_settings->setAttachmentShow(u"pdf"_s, u"card"_s);
 }
 
 void TestDialogs::gitSyncStartsFromTheVaultsOwnRepository()

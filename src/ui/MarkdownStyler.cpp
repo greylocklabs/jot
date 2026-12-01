@@ -146,6 +146,7 @@ void MarkdownStyler::setDocument(QQuickTextDocument *document)
         m_highlighter->setCursorLineDrawn(m_cursorLineDrawn);
         m_highlighter->setFocusMode(m_focusMode);
         m_highlighter->setFoldComments(m_foldComments);
+        m_highlighter->setAttachmentShows(m_attachmentShows);
         applySpelling();
         connect(document->textDocument(), &QTextDocument::contentsChanged, this,
                 &MarkdownStyler::scheduleImages);
@@ -754,6 +755,17 @@ void MarkdownStyler::setSourceMode(bool source)
     scheduleImages();
 }
 
+void MarkdownStyler::setAttachmentShows(const QVariantMap &shows)
+{
+    if (m_attachmentShows == shows)
+        return;
+    m_attachmentShows = shows;
+    if (m_highlighter)
+        m_highlighter->setAttachmentShows(shows);
+    Q_EMIT attachmentShowsChanged();
+    scheduleImages();
+}
+
 void MarkdownStyler::setFoldComments(bool fold)
 {
     if (m_foldComments == fold)
@@ -1184,7 +1196,7 @@ QVariantList MarkdownStyler::images() const
     for (QTextBlock block = m_document->textDocument()->begin(); block.isValid();
          block = block.next()) {
         if (const auto *image = dynamic_cast<const MarkdownHighlighter::Image *>(block.userData());
-            image && image->web)
+            image && image->web) {
             images.append(QVariantMap{{u"position"_s, block.position()},
                                       {u"width"_s, image->size.width()},
                                       {u"height"_s, image->size.height()},
@@ -1194,7 +1206,16 @@ QVariantList MarkdownStyler::images() const
                                       {u"site"_s, image->web->site},
                                       {u"link"_s, image->web->link},
                                       {u"embed"_s, image->web->embed}});
-        else if (image)
+        } else if (image && image->card) {
+            QVariantMap card = VaultController::attachmentCard(image->path);
+            card.insert({{u"position"_s, block.position()},
+                         {u"width"_s, image->size.width()},
+                         {u"height"_s, image->size.height()},
+                         {u"card"_s, true},
+                         {u"path"_s, image->path},
+                         {u"kind"_s, image->kind}});
+            images.append(card);
+        } else if (image) {
             images.append(
                 QVariantMap{{u"position"_s, block.position()},
                             {u"source"_s, QUrl::fromLocalFile(image->path)},
@@ -1205,6 +1226,7 @@ QVariantList MarkdownStyler::images() const
                             {u"audio"_s, image->audio},
                             {u"video"_s, image->video},
                             {u"resizable"_s, image->resizable}});
+        }
         if (const auto *line =
                 dynamic_cast<const MarkdownHighlighter::Inlines *>(block.userData())) {
             for (const MarkdownHighlighter::Math &math : line->math)

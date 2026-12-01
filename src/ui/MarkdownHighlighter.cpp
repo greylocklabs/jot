@@ -179,6 +179,15 @@ void MarkdownHighlighter::setResolver(Resolver resolver)
     rehighlight();
 }
 
+void MarkdownHighlighter::setAttachmentShows(const QVariantMap &shows)
+{
+    if (m_attachmentShows == shows)
+        return;
+    m_attachmentShows = shows;
+    m_sizes.clear();
+    rehighlight();
+}
+
 QSize MarkdownHighlighter::imageSize(const QString &path)
 {
     const QString key =
@@ -192,17 +201,19 @@ QSize MarkdownHighlighter::imageSize(const QString &path)
 
 bool MarkdownHighlighter::imageLine(const QString &text)
 {
+    // An embed, or a plain link to an attachment, on a line of its own.
     static const QRegularExpression line(
-        uR"(^(\s*)!\[([^\]]*)\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+"[^"]*")?\s*\)\s*$)"_s);
+        uR"(^(\s*)(!?)\[([^\]]*)\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+"[^"]*")?\s*\)\s*$)"_s);
     const QRegularExpressionMatch m = line.match(text);
     if (!m.hasMatch() || !m_resolver)
         return false;
-    QString target = m.captured(3);
+    const bool embed = !m.captured(2).isEmpty();
+    QString target = m.captured(4);
     if (target.startsWith(u'<'))
         target = target.mid(1, target.size() - 2);
     // A YouTube or Vimeo video gets its player's room, a 16:9 picture as wide as an image can
     // be, where a card shows until it is played.
-    if (const std::optional<WebVideo> web = webVideo(target)) {
+    if (const std::optional<WebVideo> web = embed ? webVideo(target) : std::nullopt) {
         if (m_cursorHere)
             return false;
         const int picture = std::min(m_look.imageWidth * 9 / 16, m_look.imageHeight);
@@ -219,6 +230,28 @@ bool MarkdownHighlighter::imageLine(const QString &text)
         // Only what was found is kept, so a file added later is still found.
         if (!path.isEmpty())
             m_resolved.insert(target, path);
+    }
+    // An attachment shows as Settings says for its kind: in the note, as a card, or as its link.
+    // A plain link to one is a card unless links are asked for; a note or a data file stays a link.
+    const QString kind = path.isEmpty() ? QString() : Vault::attachmentKind(path);
+    const QString show = m_attachmentShows.value(kind, u"preview"_s).toString();
+    if (!embed && (path.isEmpty() || Vault::isListed(path) || show == u"link"))
+        return false;
+    if (embed && !path.isEmpty() && show == u"link")
+        return false;
+    // A PDF to preview where Qt cannot draw one is a card too.
+    if (!path.isEmpty() && (!embed || show == u"card" || kind == u"other" ||
+                            (kind == u"pdf" && imageSize(path).isEmpty()))) {
+        if (m_cursorHere)
+            return false;
+        auto *card = new Image;
+        card->path = path;
+        card->kind = kind;
+        card->card = true;
+        card->size = QSize(std::min(m_look.imageWidth, 420), m_look.pixelSize * 3 + 16);
+        setCurrentBlockUserData(card);
+        reserve(text, int(m.capturedLength(1)), card->size.height());
+        return true;
     }
     // A sound gets a player as wide as an image can be, at most 420.
     if (!path.isEmpty() && Vault::isAudioFile(path)) {
@@ -243,7 +276,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     if (!natural.isValid() || natural.isEmpty())
         return false;
 
-    const QSize shown = shownImageSize(natural, readImageSize(m.captured(2)), m_look.imageWidth,
+    const QSize shown = shownImageSize(natural, readImageSize(m.captured(3)), m_look.imageWidth,
                                        m_look.imageHeight);
     // On the cursor's line the link shows instead, to be edited.
     if (m_cursorHere)

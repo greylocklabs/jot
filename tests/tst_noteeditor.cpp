@@ -71,6 +71,7 @@ private Q_SLOTS:
     void warnsOfFrontMatterProblems();
     void showsPropertiesInPlaceOfFrontMatter();
     void attachesPickedFilesAtTheCursor();
+    void showsAttachmentsAsSettingsSay();
     void viLeavesHiddenFrontMatterAlone();
     void opensALongNoteAtTheTop();
     void theTitleFollowsAnEditedTitleKey();
@@ -382,6 +383,61 @@ void TestNoteEditor::attachesPickedFilesAtTheCursor()
     QTRY_VERIFY2(problem->property("text").toString().contains(u"Trip"_s),
                  qPrintable(problem->property("text").toString()));
     problem->setProperty("text", QString());
+}
+
+void TestNoteEditor::showsAttachmentsAsSettingsSay()
+{
+    QVERIFY(QDir().mkpath(m_root + u"/Docs.assets"_s));
+    for (const auto &[name, bytes] : {std::pair{u"ticket.pdf"_s, QByteArray("%PDF-1.4\n")},
+                                      std::pair{u"report.txt"_s, QByteArray("A report.\n")}}) {
+        QFile file(m_root + u"/Docs.assets/"_s + name);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(bytes);
+    }
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Docs.md"_s,
+                            u"The ticket:\n\n![](Docs.assets/ticket.pdf)\n\nThe report:\n\n"
+                            u"[report.txt](Docs.assets/report.txt)\n\nInline, the "
+                            u"[report](Docs.assets/report.txt) stays a link.\n"_s,
+                            &error));
+    QTRY_VERIFY(m_vault->index()->note(u"Docs.md"_s));
+    m_vault->setCurrent(u"Docs.md"_s);
+    QTRY_VERIFY(find(u"body"_s)->property("text").toString().contains(u"Inline"_s));
+    auto *styler = m_editor->findChild<QObject *>(u"styler"_s);
+    auto *reading = m_editor->findChild<QObject *>(u"reading"_s);
+    QVERIFY(styler && reading);
+    const auto cards = [](QObject *from, const char *list) {
+        QStringList names;
+        for (const QVariant &each : from->property(list).toList()) {
+            if (each.toMap().value(u"card"_s).toBool())
+                names.append(each.toMap().value(u"name"_s).toString());
+        }
+        return names;
+    };
+
+    // A PDF and other files show as cards, an embed or a link alone on its line; one in a sentence
+    // stays a link.
+    QTRY_COMPARE(cards(styler, "images"), (QStringList{u"ticket.pdf"_s, u"report.txt"_s}));
+    const QVariantMap card = styler->property("images").toList().first().toMap();
+    QVERIFY(card.value(u"type"_s).toString().contains(u"PDF"_s));
+    QVERIFY(!card.value(u"size"_s).toString().isEmpty());
+    // As links when asked for, the Markdown as it was.
+    m_settings->setAttachmentShow(u"pdf"_s, u"link"_s);
+    QTRY_COMPARE(cards(styler, "images"), QStringList{u"report.txt"_s});
+    m_settings->setAttachmentShow(u"other"_s, u"link"_s);
+    QTRY_VERIFY(cards(styler, "images").isEmpty());
+    QVERIFY(
+        find(u"body"_s)->property("text").toString().contains(u"![](Docs.assets/ticket.pdf)"_s));
+
+    // Read mode draws the same.
+    m_settings->setAttachmentShow(u"pdf"_s, u"card"_s);
+    m_settings->setAttachmentShow(u"other"_s, u"card"_s);
+    m_settings->setReadMode(true);
+    const auto off = qScopeGuard([this] { m_settings->setReadMode(false); });
+    QTRY_COMPARE(cards(reading, "sounds"), (QStringList{u"ticket.pdf"_s, u"report.txt"_s}));
+    m_settings->setAttachmentShow(u"other"_s, u"link"_s);
+    QTRY_COMPARE(cards(reading, "sounds"), QStringList{u"ticket.pdf"_s});
+    m_settings->setAttachmentShow(u"other"_s, u"card"_s);
 }
 
 void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()

@@ -651,6 +651,85 @@ Popup {
                 }
 
                 Section {
+                    id: attachmentSection
+
+                    readonly property var kindNames: ({
+                                                          "image": qsTr("Pictures"),
+                                                          "audio": qsTr("Sound"),
+                                                          "video": qsTr("Video"),
+                                                          "pdf": qsTr("PDFs"),
+                                                          "other": qsTr("Other files")
+                                                      })
+                    readonly property var showNames: ({
+                                                          "preview": qsTr("Preview"),
+                                                          "card": qsTr("Card"),
+                                                          "link": qsTr("Link")
+                                                      })
+                    /// The widest kind's name, so the choices line up.
+                    readonly property real labelWidth: Math.max(...Object.values(kindNames).map(
+                                                                    name => kindFont.advanceWidth(
+                                                                                name)))
+
+                    objectName: "attachmentSection"
+                    title: qsTr("Attachments")
+                    visible: root.tab === "files"
+
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: qsTr(
+                                  "How attached files show in Styled and Read. A preview draws or plays the file in the note; a card shows its name, type and size and opens it in its own app. The note's text stays as written.")
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textSm
+                    }
+                    FontMetrics {
+                        id: kindFont
+
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textMd
+                    }
+                    Repeater {
+                        model: Settings.attachmentKinds()
+
+                        Row {
+                            id: kindRow
+
+                            required property string modelData
+
+                            width: parent.width
+                            spacing: Theme.space3
+
+                            Text {
+                                width: attachmentSection.labelWidth
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: attachmentSection.kindNames[kindRow.modelData]
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.textMd
+                            }
+                            Repeater {
+                                model: Settings.attachmentChoices(kindRow.modelData)
+
+                                PillButton {
+                                    id: showChoice
+
+                                    required property string modelData
+
+                                    objectName: "attachment-" + kindRow.modelData + "-"
+                                                + showChoice.modelData
+                                    label: attachmentSection.showNames[showChoice.modelData]
+                                    selected: Settings.attachmentShows[kindRow.modelData]
+                                              === showChoice.modelData
+                                    onClicked: Settings.setAttachmentShow(kindRow.modelData,
+                                                                          showChoice.modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Section {
                     title: qsTr("Daily notes")
                     visible: root.tab === "writing"
 

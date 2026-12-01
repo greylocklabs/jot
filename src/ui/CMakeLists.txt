@@ -84,6 +84,7 @@ qt_add_qml_module(jotui
         AboutDialog.qml
         Backlinks.qml
         Badge.qml
+        AttachmentCard.qml
         AttachmentCleanup.qml
         CheckBox.qml
         ChoiceToast.qml
