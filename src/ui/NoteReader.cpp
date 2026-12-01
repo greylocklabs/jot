@@ -997,6 +997,31 @@ void NoteReader::placeSounds()
     const QSize soundRoom(std::min(m_width, 420), controls);
     const int videoWidth = std::min(m_width, 640);
     const QSize videoRoom(videoWidth, videoWidth * 9 / 16 + controls);
+    // A card for the attachment at `path` takes the line's room, with a clear picture in place of
+    // its link.
+    const auto placeCard = [&](const QTextBlock &block, const QString &path, const QString &kind) {
+        const QSize room(std::min(m_width, 420), m_pixelSize * 3 + 16);
+        const QString name = u"jot-sound-room:%1x%2"_s.arg(room.width()).arg(room.height());
+        // Added rather than looked up: the view would try to load a name it lacks as a URL.
+        QImage clear(room, QImage::Format_ARGB32_Premultiplied);
+        clear.fill(Qt::transparent);
+        doc->addResource(QTextDocument::ImageResource, QUrl(name), clear);
+        QTextCursor line(block);
+        line.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        QTextImageFormat format;
+        format.setName(name);
+        format.setWidth(room.width());
+        format.setHeight(room.height());
+        line.insertImage(format);
+        QVariantMap card = VaultController::attachmentCard(path);
+        card.insert({{u"position"_s, block.position()},
+                     {u"width"_s, room.width()},
+                     {u"height"_s, room.height()},
+                     {u"card"_s, true},
+                     {u"path"_s, path},
+                     {u"kind"_s, kind}});
+        sounds.append(card);
+    };
     for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
         // A line of its own: one sound's link and nothing else.
         QString href;
@@ -1028,28 +1053,7 @@ void NoteReader::placeSounds()
             const QString kind = path.isEmpty() ? QString() : Vault::attachmentKind(path);
             if (!path.isEmpty() && !Vault::isListed(path) &&
                 m_attachmentShows.value(kind, u"card"_s).toString() != u"link") {
-                const QSize room(std::min(m_width, 420), m_pixelSize * 3 + 16);
-                const QString name = u"jot-sound-room:%1x%2"_s.arg(room.width()).arg(room.height());
-                if (doc->resource(QTextDocument::ImageResource, QUrl(name)).isNull()) {
-                    QImage clear(room, QImage::Format_ARGB32_Premultiplied);
-                    clear.fill(Qt::transparent);
-                    doc->addResource(QTextDocument::ImageResource, QUrl(name), clear);
-                }
-                QTextCursor line(block);
-                line.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
-                QTextImageFormat format;
-                format.setName(name);
-                format.setWidth(room.width());
-                format.setHeight(room.height());
-                line.insertImage(format);
-                QVariantMap card = VaultController::attachmentCard(path);
-                card.insert({{u"position"_s, block.position()},
-                             {u"width"_s, room.width()},
-                             {u"height"_s, room.height()},
-                             {u"card"_s, true},
-                             {u"path"_s, path},
-                             {u"kind"_s, kind}});
-                sounds.append(card);
+                placeCard(block, path, kind);
                 continue;
             }
         }
@@ -1072,13 +1076,23 @@ void NoteReader::placeSounds()
                                  : vault->attachmentPath(target);
         if (path.isEmpty() && !web)
             continue;
+        // A sound or video in the vault shows as its kind is set to; a link stays as written.
+        if (!web) {
+            const QString kind = video ? u"video"_s : u"audio"_s;
+            const QString show = m_attachmentShows.value(kind, u"preview"_s).toString();
+            if (show == u"link")
+                continue;
+            if (show == u"card") {
+                placeCard(block, path, kind);
+                continue;
+            }
+        }
         // The line keeps the player's room with a clear picture in place of the link.
         const QString name = u"jot-sound-room:%1x%2"_s.arg(room.width()).arg(room.height());
-        if (doc->resource(QTextDocument::ImageResource, QUrl(name)).isNull()) {
-            QImage clear(room, QImage::Format_ARGB32_Premultiplied);
-            clear.fill(Qt::transparent);
-            doc->addResource(QTextDocument::ImageResource, QUrl(name), clear);
-        }
+        // Added rather than looked up: the view would try to load a name it lacks as a URL.
+        QImage clear(room, QImage::Format_ARGB32_Premultiplied);
+        clear.fill(Qt::transparent);
+        doc->addResource(QTextDocument::ImageResource, QUrl(name), clear);
         QTextCursor line(block);
         line.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
         QTextImageFormat format;
