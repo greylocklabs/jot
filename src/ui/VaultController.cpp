@@ -915,6 +915,8 @@ void VaultController::reloadSavedNotes()
         m_searchTasks.reloadNote(m_index.get(), path);
     }
     refreshTarget();
+    // A saved link can claim an attachment the broom offers.
+    m_attachmentsTimer.start();
     Q_EMIT notesChanged();
 }
 
@@ -2260,11 +2262,17 @@ int VaultController::trashAttachments(const QStringList &paths)
 {
     if (!m_vault || !m_vault->writable())
         return 0;
+    // Found again now, so one a note came to link since the list was made stays.
+    saveNow();
+    findUnlinkedAttachments();
+    QSet<QString> unlinked;
+    for (const QVariant &each : std::as_const(m_unlinked))
+        unlinked.insert(each.toMap().value(u"path"_s).toString());
     const QString stamp = QDateTime::currentDateTime().toString(u"yyyyMMdd-HHmmss"_s);
     int moved = 0;
     beginBatch();
     for (const QString &path : paths) {
-        if (!path.contains(u".assets/"_s) || !QFileInfo(m_vault->absolute(path)).isFile())
+        if (!unlinked.contains(path) || !QFileInfo(m_vault->absolute(path)).isFile())
             continue;
         const std::optional<QString> went = m_vault->moveToTrash(path, stamp);
         if (!went) {
