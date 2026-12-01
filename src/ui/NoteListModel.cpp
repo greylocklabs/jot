@@ -7,6 +7,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <limits>
 
 using namespace Qt::StringLiterals;
 
@@ -164,14 +165,18 @@ void NoteListModel::refill()
                                                 {u"length"_s, problem.length},
                                                 {u"message"_s, problem.message}});
             }
-            // One more than is listed, to tell whether there were more.
-            const QList<SearchHit> hits = m_index->search(query, VaultIndex::kSearchLimit + 1);
-            limited = hits.size() > VaultIndex::kSearchLimit;
-            for (const SearchHit &hit :
-                 hits.first(std::min<qsizetype>(hits.size(), VaultIndex::kSearchLimit))) {
+            // One more than is listed, to tell whether there were more; among the favorites,
+            // all of them, as most it finds may not be favorites.
+            const QList<SearchHit> hits =
+                m_index->search(query, m_showFavorites ? std::numeric_limits<int>::max()
+                                                       : VaultIndex::kSearchLimit + 1);
+            for (const SearchHit &hit : hits) {
                 if (!m_showFavorites || m_favorites.contains(hit.path))
                     m_rows.append({hit.path, hit.title, hit.modified, hit.snippet, hit.type});
             }
+            limited = m_rows.size() > VaultIndex::kSearchLimit;
+            if (limited)
+                m_rows.resize(VaultIndex::kSearchLimit);
         } else if (m_showFavorites) {
             // In the order given, of those still there.
             for (const QString &path : std::as_const(m_favorites)) {
