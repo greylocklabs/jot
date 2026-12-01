@@ -875,6 +875,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>No shortcut matches.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Vi mode is on. A note opens in normal mode, where keys move and edit; i or a starts typing and Esc stops.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -996,6 +1000,10 @@
     </message>
     <message>
         <source>Space</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

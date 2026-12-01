@@ -937,7 +937,14 @@ void TestDialogs::changesAShortcutByPressingIt()
     help->setProperty("filter", u"go to a"_s);
     QTRY_VERIFY(find(content, u"keys_goTo"_s));
     QTRY_VERIFY(!find(content, u"keys_newNote"_s));
+    // What it finds on another tab shows too, rather than a blank page.
+    help->setProperty("filter", u"bold"_s);
+    QTRY_VERIFY(find(content, u"keys_bold"_s));
+    QVERIFY(!find(content, u"keyNoMatch"_s));
+    help->setProperty("filter", u"nothing is called this"_s);
+    QTRY_VERIFY(find(content, u"keyNoMatch"_s));
     help->setProperty("filter", QString());
+    QTRY_VERIFY(!find(content, u"keys_bold"_s));
 
     // Reset puts the built-in one back.
     click(u"reset_goTo"_s);
