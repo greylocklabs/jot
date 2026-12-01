@@ -3168,6 +3168,15 @@ void TestVaultController::cleansUpUnlinkedAttachments()
     QCOMPARE(trash->rowCount(), 0);
     // One a note links to is never offered.
     QVERIFY(m_vault->trashAttachments({u"Ashfall/Places/The Ferry.md"_s}) == 0);
+    // Nor one a note came to link since it was listed, though the list was not made again.
+    m_vault->findUnlinkedAttachments();
+    QVERIFY(m_vault->unlinkedAttachments().size() > 0);
+    m_vault->setCurrent(u"Ashfall/Places/The Ferry.md"_s);
+    m_vault->edit(m_vault->currentText() + u"\n[Route](The%20Ferry.assets/old-route.pdf)\n"_s);
+    m_vault->saveNow();
+    m_vault->setCurrent(u"Ashfall/Places/Pier.md"_s);
+    QCOMPARE(m_vault->trashAttachments({u"Ashfall/Places/The Ferry.assets/old-route.pdf"_s}), 0);
+    QVERIFY(QFileInfo::exists(assets + u"old-route.pdf"_s));
 }
 
 void TestVaultController::listsAndReopensDoneToDos()
