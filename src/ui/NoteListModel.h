@@ -28,6 +28,8 @@ class NoteListModel : public QAbstractListModel
     /// What the search cannot read, each a map of `start` and `length` in `query`, and the
     /// `message` saying why.
     Q_PROPERTY(QVariantList problems READ problems NOTIFY problemsChanged)
+    /// The search found more notes than it lists, VaultIndex::kSearchLimit.
+    Q_PROPERTY(bool limited READ limited NOTIFY countChanged)
 
 public:
     enum Role {
@@ -60,6 +62,7 @@ public:
     [[nodiscard]] QString order() const { return m_order; }
     void setOrder(const QString &order);
     [[nodiscard]] QVariantList problems() const { return m_problems; }
+    [[nodiscard]] bool limited() const { return m_limited; }
     /// The query as it searches: within the notebook or tag shown, or empty with none or in
     /// the favorites.
     [[nodiscard]] QString scopedSearch() const;
@@ -100,6 +103,7 @@ private:
     QString m_order = QStringLiteral("updated");
     QList<Row> m_rows;
     QVariantList m_problems;
+    bool m_limited = false;
 };
 
 } // namespace jot

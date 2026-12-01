@@ -1609,6 +1609,10 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%L1+ notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Newest changes first</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1645,6 +1649,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Title of %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only the first %L1 notes are listed. Narrow the search to find the rest.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4953,10 +4961,6 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>usage: jot search &lt;words&gt; [OR, NOT or -] [tag:, in:, type:, created:, due:, any front matter key] [sort:title|created|due]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Nothing matches.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5071,6 +5075,18 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>jot: could not move %1 to the trash: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>usage: jot search &lt;words&gt; [OR, NOT or -] [tag:, in:, title:, type:, created:, due:, any front matter key] [sort:title|created|due] [--limit N]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: --limit takes a number of notes, 1 or more</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>jot: only the first %1 notes are listed; narrow the search, or raise --limit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

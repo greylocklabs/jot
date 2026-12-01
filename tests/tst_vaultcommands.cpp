@@ -174,6 +174,12 @@ void TestVaultCommands::searchesWithFilters()
     QVERIFY(m_err.contains(u"Nothing matches."_s));
     QCOMPARE(run([](auto &c) { return c.search(QString(), false); }), 2);
 
+    // A search that finds more than --limit says so, and lists that many.
+    QCOMPARE(run([](auto &c) { return c.search(u"the"_s, true, 1); }), 0);
+    QCOMPARE(json().array().size(), 1);
+    QVERIFY2(m_err.contains(u"only the first 1 notes are listed"_s), qPrintable(m_err));
+    QCOMPARE(run([](auto &c) { return c.search(u"the"_s, true, 0); }), 2);
+
     // What it cannot read is pointed out, and nothing searched.
     QCOMPARE(run([](auto &c) { return c.search(u"ferry mood:happy"_s, false); }), 2);
     QVERIFY2(m_err.contains(u"jot: mood:happy: No note has a mood key"_s), qPrintable(m_err));

@@ -75,6 +75,8 @@ struct SearchHit
     /// The matching text, with each match between <mark> and </mark>.
     QString snippet;
     qint64 modified = 0;
+    /// The note's type, from its front matter, or empty.
+    QString type;
 };
 
 /// Whether a task due on `due`, as front matter writes it (a date, or a date and time), is
@@ -94,6 +96,8 @@ class VaultIndex
 public:
     /// Raised whenever what the index stores changes shape; an older index is rebuilt.
     static constexpr int kSchema = 13;
+    /// How many notes a search gives at most; one that finds more says so.
+    static constexpr int kSearchLimit = 10000;
 
     explicit VaultIndex(Vault vault, QString databasePath = {});
     ~VaultIndex();
@@ -132,12 +136,12 @@ public:
     /// Notes matching `query`: words, each matched at the start of a word, plus any of
     /// `tag:name` (with its nested tags), `in:folder` and `type:name`. Best matches first, titles
     /// counting most.
-    [[nodiscard]] QList<SearchHit> search(const QString &query, int limit = 50) const;
+    [[nodiscard]] QList<SearchHit> search(const QString &query, int limit = kSearchLimit) const;
     /// Notes matching `query`, as parseSearch() reads one: its words matched at the start of words
     /// and its filters by tag, notebook, type, when it was made, `due` and any front matter key;
     /// what only a to-do has, its state and priority, no note matches. Best matches first, titles
     /// counting most, or as its `sort:` says.
-    [[nodiscard]] QList<SearchHit> search(const SearchQuery &query, int limit = 50) const;
+    [[nodiscard]] QList<SearchHit> search(const SearchQuery &query, int limit = kSearchLimit) const;
     /// The front matter keys the notes use, besides title, tags and aliases, for a search's
     /// `key:value` and its completion.
     [[nodiscard]] QStringList propertyKeys() const;

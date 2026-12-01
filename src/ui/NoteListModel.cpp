@@ -150,6 +150,7 @@ void NoteListModel::refill()
     beginResetModel();
     m_rows.clear();
     QVariantList problems;
+    bool limited = false;
     if (m_index) {
         if (!m_query.trimmed().isEmpty()) {
             const QString scoped = scopedQuery(m_query, m_notebook, m_tag);
@@ -163,10 +164,13 @@ void NoteListModel::refill()
                                                 {u"length"_s, problem.length},
                                                 {u"message"_s, problem.message}});
             }
-            for (const SearchHit &hit : m_index->search(query)) {
+            // One more than is listed, to tell whether there were more.
+            const QList<SearchHit> hits = m_index->search(query, VaultIndex::kSearchLimit + 1);
+            limited = hits.size() > VaultIndex::kSearchLimit;
+            for (const SearchHit &hit :
+                 hits.first(std::min<qsizetype>(hits.size(), VaultIndex::kSearchLimit))) {
                 if (!m_showFavorites || m_favorites.contains(hit.path))
-                    m_rows.append({hit.path, hit.title, hit.modified, hit.snippet,
-                                   m_index->note(hit.path).value_or(NoteInfo()).type});
+                    m_rows.append({hit.path, hit.title, hit.modified, hit.snippet, hit.type});
             }
         } else if (m_showFavorites) {
             // In the order given, of those still there.
@@ -192,7 +196,8 @@ void NoteListModel::refill()
         }
     }
     endResetModel();
-    if (before != m_rows.size())
+    const bool limitChanged = std::exchange(m_limited, limited) != limited;
+    if (before != m_rows.size() || limitChanged)
         Q_EMIT countChanged();
     if (problems != m_problems) {
         m_problems = problems;
