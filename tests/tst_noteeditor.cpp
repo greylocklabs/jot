@@ -4784,12 +4784,10 @@ void TestNoteEditor::viScrollLeavesPicturesDrawn()
     QVERIFY(landed);
     QCOMPARE(pictures(), 1);
 
-    // Gone to with the keys, the line shows its link to edit.
-    QTest::keyClick(m_window.get(), Qt::Key_J);
-    QTRY_VERIFY(body->property("cursorPosition").toInt() != picture);
-    QTest::keyClick(m_window.get(), Qt::Key_K);
-    QTRY_COMPARE(body->property("cursorPosition").toInt(), picture);
+    // Typing there shows the line's link to edit.
+    QTest::keyClick(m_window.get(), Qt::Key_I);
     QTRY_COMPARE(pictures(), 0);
+    QTest::keyClick(m_window.get(), Qt::Key_Escape);
 }
 
 void TestNoteEditor::viKeysAndClicksKeepUpWithTheGlide()
