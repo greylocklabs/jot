@@ -31,9 +31,10 @@ QStringList kinds(const SearchQuery &query)
     for (const QList<SearchTerm> &group : query.groups) {
         QStringList terms;
         for (const SearchTerm &term : group) {
-            const QString kind = QStringList{u"words"_s, u"tag"_s,     u"in"_s, u"type"_s, u"is"_s,
-                                             u"due"_s,   u"created"_s, u"p"_s,  u"key"_s}
-                                     .at(int(term.kind));
+            const QString kind =
+                QStringList{u"words"_s, u"tag"_s, u"in"_s,      u"type"_s, u"title"_s,
+                            u"is"_s,    u"due"_s, u"created"_s, u"p"_s,    u"key"_s}
+                    .at(int(term.kind));
             terms << (term.negated ? u"-"_s : QString()) + kind + u'=' + term.value;
         }
         found << terms.join(u" | "_s);
@@ -83,6 +84,9 @@ void TestSearchQuery::readsFilters()
     QCOMPARE(kinds(query), (QStringList{u"tag=calls"_s, u"tag=home/money"_s, u"in=Ashfall"_s,
                                         u"type=Character"_s, u"is=done"_s, u"key=draft"_s}));
     QCOMPARE(query.groups.last().first().key, u"status"_s);
+    // title: is a filter of its own, not a front matter key, so it needs none.
+    QCOMPARE(kinds(parseSearch(u"title:\"the ferry\""_s, m_today)),
+             QStringList{u"title=the ferry"_s});
     QCOMPARE(query.sort, u"due"_s);
     QVERIFY(query.wantsDone());
     QVERIFY(!parseSearch(u"-is:done"_s, m_today).wantsDone());

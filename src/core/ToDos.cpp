@@ -7,7 +7,6 @@
 
 #include <QDir>
 #include <QHash>
-#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -225,8 +224,12 @@ QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const
     const QList<ToDo> open = gatherToDos(index, false);
     const QList<ToDo> done = query.wantsDone() ? gatherToDos(index, true) : QList<ToDo>();
     QHash<QString, QString> types;
-    for (const NoteInfo &note : index.shownIn({}))
+    // Each note's title and aliases, for title:.
+    QHash<QString, QStringList> names;
+    for (const NoteInfo &note : index.shownIn({})) {
         types.insert(note.path, note.type);
+        names.insert(note.path, QStringList{note.title} + note.aliases);
+    }
     QHash<QString, QHash<QString, QStringList>> keyed;
     for (const QList<SearchTerm> &group : query.groups) {
         for (const SearchTerm &term : group) {
@@ -238,14 +241,12 @@ QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const
         const bool isDone = todo.checked;
         bool found = false;
         switch (term.kind) {
-        case SearchTerm::Kind::Words: {
-            // At the start of a word, as the notes' search matches them.
-            const QRegularExpression words(u"(?<![\\p{L}\\p{N}])"_s +
-                                               QRegularExpression::escape(term.value),
-                                           QRegularExpression::CaseInsensitiveOption);
-            found = words.match(todo.title).hasMatch();
+        case SearchTerm::Kind::Words: found = startsAWord(todo.title, term.value); break;
+        case SearchTerm::Kind::Title:
+            found = std::ranges::any_of(names.value(todo.path), [&term](const QString &name) {
+                return startsAWord(name, term.value);
+            });
             break;
-        }
         case SearchTerm::Kind::Tag: found = hasTag(todo.tags, term.value); break;
         case SearchTerm::Kind::In:
             found = todo.path.startsWith(QDir::cleanPath(term.value) + u'/', Qt::CaseInsensitive);

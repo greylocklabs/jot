@@ -779,6 +779,12 @@ QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
         case SearchTerm::Kind::Type:
             found = note.type.compare(term.value, Qt::CaseInsensitive) == 0;
             break;
+        case SearchTerm::Kind::Title:
+            found = startsAWord(note.title, term.value) ||
+                    std::ranges::any_of(note.aliases, [&term](const QString &alias) {
+                        return startsAWord(alias, term.value);
+                    });
+            break;
         case SearchTerm::Kind::Created: {
             QDate day = QDate::fromString(note.created.trimmed().left(10), Qt::ISODate);
             if (!day.isValid())

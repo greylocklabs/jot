@@ -20,6 +20,9 @@ struct SearchTerm
         /// A notebook, and the notebooks in it.
         In,
         Type,
+        /// Words at the start of words in a note's title or one of its aliases; for a to-do, its
+        /// note's.
+        Title,
         /// `is:open`, `is:done` or `is:overdue`.
         Is,
         Due,
@@ -76,9 +79,11 @@ struct SearchQuery
 
 /// Whether `tags` has `tag`, or a tag nested in it as `tag/more`, in any case.
 [[nodiscard]] bool hasTag(const QStringList &tags, const QString &tag);
+/// Whether `words` start a word in `text`, in any case, as a search's words match.
+[[nodiscard]] bool startsAWord(const QString &text, const QString &words);
 
-/// The keys a search reads besides front matter keys, for completion: tag, in, type, is, due,
-/// created, p and sort.
+/// The keys a search reads besides front matter keys, for completion: tag, in, title, type, is,
+/// due, created, p and sort.
 [[nodiscard]] QStringList searchKeys();
 /// The values a key takes, for completion: is's states and sort's orders; none for the rest.
 [[nodiscard]] QStringList searchValues(const QString &key);

@@ -221,8 +221,8 @@ void TestVaultIndex::searchTakesAwkwardInput()
 
 void TestVaultIndex::searchReadsTheQueryLanguage()
 {
-    write(u"Ashfall/Mara.md"_s,
-          u"---\ncreated: 2026-03-02\nstatus: draft\ntags: [cast]\n---\nThe ferry crossing\n"_s);
+    write(u"Ashfall/Mara.md"_s, u"---\ncreated: 2026-03-02\nstatus: draft\ntags: [cast]\n"
+                                u"aliases: [The Boatman]\n---\nThe ferry crossing\n"_s);
     write(u"Ashfall/Soren.md"_s,
           u"---\ncreated: 2026-06-10\nstatus: done\n---\nA lantern and a ferry\n"_s);
     write(u"Errands.md"_s, u"---\ndue: 2026-11-30\n---\nBuy a lantern #shop\n"_s);
@@ -254,6 +254,12 @@ void TestVaultIndex::searchReadsTheQueryLanguage()
     QCOMPARE(sorted(u"created:>=2026-06 in:Ashfall"_s), QStringList{u"Ashfall/Soren.md"_s});
     QCOMPARE(sorted(u"due:..tomorrow"_s), QStringList{u"Errands.md"_s});
     QCOMPARE(sorted(u"due:today"_s), QStringList());
+    // title: reads the title, from the front matter or the file's name, and the aliases.
+    QCOMPARE(sorted(u"title:sor"_s), QStringList{u"Ashfall/Soren.md"_s});
+    QCOMPARE(sorted(u"title:err"_s), QStringList{u"Errands.md"_s});
+    QCOMPARE(sorted(u"title:rands"_s), QStringList());
+    QCOMPARE(sorted(u"title:boatman"_s), QStringList{u"Ashfall/Mara.md"_s});
+    QVERIFY(parseSearch(u"title:x"_s, today, m_index->propertyKeys()).problems.isEmpty());
     // What only a to-do has, no note does.
     QCOMPARE(sorted(u"is:open"_s), QStringList());
     QCOMPARE(sorted(u"p:1"_s), QStringList());
