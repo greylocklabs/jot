@@ -10,6 +10,10 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - `title:` in a search finds notes by their title, written in their front matter or taken from
   the file's name, and by their aliases, matching at the start of a word as search's words do.
   For to-dos it is their note's title. It used to be refused as a front matter key no note has.
+- A search lists up to 10,000 notes, rather than stopping at 50 without a word. When it finds
+  more, the note list's count reads "10,000+ notes" and a line under the results says to narrow
+  the search; `jot search` says so too, and takes `--limit` for fewer or more. Searches that find
+  many notes are quicker as well.
 
 ## 0.9.0 - 2026-12-01
 

@@ -29,6 +29,7 @@ private Q_SLOTS:
     void indexesDataFilesByNameAndWords();
     void searchFiltersByTagFolderAndType();
     void searchRanksTitlesFirst();
+    void searchStopsAtItsLimit();
     void searchTakesAwkwardInput();
     void searchReadsTheQueryLanguage();
     void resolvesLinksTheWayObsidianDoes();
@@ -205,6 +206,24 @@ void TestVaultIndex::searchRanksTitlesFirst()
     write(u"Ferry.md"_s, u"A crossing.\n"_s);
     open();
     QCOMPARE(m_index->search(u"ferry"_s).first().path, u"Ferry.md"_s);
+}
+
+void TestVaultIndex::searchStopsAtItsLimit()
+{
+    for (int i = 0; i < 5; ++i)
+        write(u"Ferry %1.md"_s.arg(i), u"ferry %1\n"_s.arg(i));
+    write(u"The Ferry.md"_s, u"A crossing.\n"_s);
+    open();
+    // The best matches first, the title counting most, cut at the limit.
+    const QList<SearchHit> three = m_index->search(u"ferry"_s, 3);
+    QCOMPARE(three.size(), 3);
+    QCOMPARE(m_index->search(u"ferry"_s).size(), 6);
+    // Without words to rank them, by title.
+    const QList<SearchHit> sorted = m_index->search(u"ferry sort:title"_s, 2);
+    QCOMPARE(sorted.first().title, u"Ferry 0"_s);
+    QCOMPARE(sorted.last().title, u"Ferry 1"_s);
+    QCOMPARE(sorted.first().type, QString());
+    QVERIFY(VaultIndex::kSearchLimit >= 10000);
 }
 
 void TestVaultIndex::searchTakesAwkwardInput()

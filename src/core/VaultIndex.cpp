@@ -22,6 +22,8 @@
 #include <sys/stat.h>
 
 #include <algorithm>
+#include <functional>
+#include <limits>
 #include <tuple>
 
 using namespace Qt::StringLiterals;
@@ -816,7 +818,8 @@ QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
     });
 
     // Best matches first, by how well their words match, then the rest by title; or as asked.
-    QHash<QString, std::pair<qsizetype, QString>> rank;
+    QHash<QString, qint64> rank;
+    QHash<QString, QString> snippets;
     if (!ranked.isEmpty()) {
         QSqlQuery best(db);
         best.prepare(u"SELECT path, snippet(notes_fts, 4, '<mark>', '</mark>', '...', 12) FROM "
@@ -824,34 +827,54 @@ QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
                      u"ORDER BY bm25(notes_fts, 0.0, 10.0, 5.0, 3.0, 1.0)"_s);
         best.addBindValue(ranked.join(u" OR "_s));
         if (exec(best, "search rank")) {
-            while (best.next())
-                rank.insert(best.value(0).toString(), {rank.size(), best.value(1).toString()});
+            while (best.next()) {
+                const QString path = best.value(0).toString();
+                rank.insert(path, rank.size());
+                snippets.insert(path, best.value(1).toString());
+            }
         }
     }
-    sortNotes(found, u"title"_s);
+    static constexpr qint64 kLast = std::numeric_limits<qint64>::max();
+    // In order of `keyOf`, a note's key worked out once rather than at each of a sort's many
+    // compares, and by title where keys are the same.
+    const auto orderBy = [&found](const std::function<qint64(const NoteInfo &)> &keyOf) {
+        QList<std::pair<qint64, qsizetype>> order;
+        order.reserve(found.size());
+        for (qsizetype i = 0; i < found.size(); ++i)
+            order.append({keyOf(found.at(i)), i});
+        std::ranges::stable_sort(order, [&found](const auto &a, const auto &b) {
+            if (a.first != b.first)
+                return a.first < b.first;
+            return naturalCompare(found.at(a.second).title, found.at(b.second).title) < 0;
+        });
+        QList<NoteInfo> sorted;
+        sorted.reserve(found.size());
+        for (const auto &[key, i] : std::as_const(order))
+            sorted.append(std::move(found[i]));
+        found = std::move(sorted);
+    };
     if (query.sort == u"created") {
+        sortNotes(found, u"title"_s);
         sortNotes(found, u"created"_s);
     } else if (query.sort == u"due") {
         const QHash<QString, QStringList> dues =
             keyed.contains(u"due"_s) ? keyed.value(u"due"_s) : propertyValues(u"due"_s);
         // Soonest first, those with none after.
-        const auto day = [&dues](const NoteInfo &note) {
+        orderBy([&dues](const NoteInfo &note) {
             const QDate due =
                 QDate::fromString(dues.value(note.path).value(0).trimmed().left(10), Qt::ISODate);
-            return due.isValid() ? due.toJulianDay() : std::numeric_limits<qint64>::max();
-        };
-        std::ranges::stable_sort(found, {}, day);
-    } else if (query.sort != u"title") {
-        std::ranges::stable_sort(found, {}, [&rank](const NoteInfo &note) {
-            return rank.contains(note.path) ? rank.value(note.path).first
-                                            : std::numeric_limits<qsizetype>::max();
+            return due.isValid() ? due.toJulianDay() : kLast;
         });
+    } else if (query.sort == u"title" || rank.isEmpty()) {
+        sortNotes(found, u"title"_s);
+    } else {
+        orderBy([&rank](const NoteInfo &note) { return rank.value(note.path, kLast); });
     }
     QList<SearchHit> hits;
     for (const NoteInfo &note : std::as_const(found)) {
         if (hits.size() >= limit)
             break;
-        hits.append({note.path, note.title, rank.value(note.path).second, note.modified});
+        hits.append({note.path, note.title, snippets.value(note.path), note.modified, note.type});
     }
     return hits;
 }

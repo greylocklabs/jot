@@ -30,8 +30,8 @@ public:
     int status(const QString &indexPath, bool json);
     /// Notes in `notebook` and those inside it, every note when it is empty.
     int list(const QString &notebook, const QString &order, bool json);
-    /// The notes `query` finds, as the app's search reads it.
-    int search(const QString &query, bool json);
+    /// The notes `query` finds, at most `limit`, as the app's search reads it.
+    int search(const QString &query, bool json, int limit = VaultIndex::kSearchLimit);
     /// Makes a note called `title` in `notebook`, with `body` after its front matter.
     int create(const QString &title, const QString &notebook, const QString &body, bool json);
     /// Prints the note `name` names: a path, a title or an alias.

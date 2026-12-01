@@ -146,18 +146,29 @@ std::optional<SearchQuery> VaultCommands::readSearch(const QString &text, const 
     return query;
 }
 
-int VaultCommands::search(const QString &query, bool json)
+int VaultCommands::search(const QString &query, bool json, int limit)
 {
     if (query.trimmed().isEmpty()) {
-        m_err << tr("usage: jot search <words> [OR, NOT or -] [tag:, in:, type:, created:, due:, "
-                    "any front matter key] [sort:title|created|due]")
+        m_err << tr("usage: jot search <words> [OR, NOT or -] [tag:, in:, title:, type:, created:, "
+                    "due:, any front matter key] [sort:title|created|due] [--limit N]")
               << "\n";
         return 2;
     }
     const std::optional<SearchQuery> parsed = readSearch(query, QDate::currentDate());
     if (!parsed)
         return 2;
-    const QList<SearchHit> hits = m_index.search(*parsed);
+    if (limit < 1) {
+        m_err << tr("jot: --limit takes a number of notes, 1 or more") << "\n";
+        return 2;
+    }
+    // One more than is listed, to tell whether there were more.
+    QList<SearchHit> hits = m_index.search(*parsed, limit + 1);
+    if (hits.size() > limit) {
+        hits.resize(limit);
+        m_err << tr("jot: only the first %1 notes are listed; narrow the search, or raise --limit")
+                     .arg(limit)
+              << "\n";
+    }
     if (json) {
         QJsonArray array;
         for (const SearchHit &hit : hits) {

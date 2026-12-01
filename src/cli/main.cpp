@@ -344,6 +344,9 @@ int main(int argc, char *argv[])
         u"notebook"_s, u"With new: the notebook to put it in; with import, to import into."_s,
         u"name"_s);
     addOption(notebookOption);
+    const QCommandLineOption limitOption(
+        u"limit"_s, u"With search: the most notes to list (10000 by default)."_s, u"count"_s);
+    addOption(limitOption);
     const QCommandLineOption orderOption(
         u"order"_s,
         u"With ls: updated (the default), created or title; -title and the like go the other way."_s,
@@ -533,8 +536,12 @@ int main(int argc, char *argv[])
             return commands.status(VaultIndex::defaultPath(*open->vault), json);
         if (command == u"ls")
             return commands.list(rest, parser.value(orderOption), json);
-        if (command == u"search")
-            return commands.search(rest, json);
+        if (command == u"search") {
+            bool read = true;
+            const int limit = parser.isSet(limitOption) ? parser.value(limitOption).toInt(&read)
+                                                        : VaultIndex::kSearchLimit;
+            return commands.search(rest, json, read ? limit : 0);
+        }
         if (command == u"show")
             return commands.show(rest);
         if (command == u"daily")

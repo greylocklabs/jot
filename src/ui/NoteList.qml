@@ -287,8 +287,10 @@ Rectangle {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Vault.notes.count === 1 ? qsTr("1 note") : qsTr("%1 notes").arg(
-                                                    Vault.notes.count)
+                // A search that found more than it lists says so.
+                text: Vault.notes.limited ? qsTr("%L1+ notes").arg(Vault.notes.count) : Vault.notes.count
+                                            === 1 ? qsTr("1 note") : qsTr("%1 notes").arg(
+                                                        Vault.notes.count)
                 color: Theme.textFaint
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.textSm
@@ -692,6 +694,20 @@ Rectangle {
 
             width: ListView.view.width
 
+            Text {
+                objectName: "searchLimited"
+                visible: Vault.notes.limited
+                x: Theme.space5
+                width: parent.width - 2 * Theme.space5
+                topPadding: Theme.space3
+                wrapMode: Text.Wrap
+                text: qsTr(
+                          "Only the first %L1 notes are listed. Narrow the search to find the rest.").arg(
+                          Vault.notes.count)
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.textSm
+            }
             Item {
                 width: 1
                 height: Theme.space3
