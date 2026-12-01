@@ -81,8 +81,8 @@ const QList<std::pair<QString, QString>> kCommands = {
     {u"history"_s, u"A note's past versions; with a number, print that one, or --restore it"_s},
     {u"tags"_s, u"Every tag, with how many notes have it"_s},
     {u"sync"_s, u"Sync the vault once with where the app syncs it to"_s},
-    {u"check"_s, u"Find links that reach nothing; or check data files, each against its "
-                 u"<name>.schema.json: jot check data/*.json"_s},
+    {u"check"_s, u"Find links that reach nothing and attachments nothing links to; or check "
+                 u"data files, each against its <name>.schema.json: jot check data/*.json"_s},
     {u"import"_s, u"Bring notes in from Joplin, or tasks from Todoist; --dry-run first to see"_s},
     {u"logs"_s, u"Show, follow (-f) or open (--open) the log files"_s},
     {u"doctor"_s, u"Details for a bug report; --report opens a new issue"_s},
