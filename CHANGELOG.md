@@ -9,6 +9,11 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 - An Attach button in the format row, and Attach files in the command palette, picks files to
   attach to the note, copied beside it and linked where the cursor is, as dropping them does.
+- Settings, Files, Attachments chooses how each kind of attached file shows in Styled and Read:
+  as a preview drawn or played in the note, as a card with its name, type and size that opens it
+  in its own app, or as a link. PDFs and files Jot can't draw show as cards to begin with, and a
+  link to an attachment alone on its line shows as a card unless its kind is set to Link. The
+  note's text stays as written.
 
 ### Fixed
 

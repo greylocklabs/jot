@@ -6,6 +6,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -20,6 +21,7 @@ class TestVault : public QObject
 
 private Q_SLOTS:
     void init();
+    void sortsAttachmentsByKind();
     void listsAndRestoresItsOwnTrash();
     void readsEveryLayoutOfItsOwnTrash();
     void deletesForGoodAndHandsOldNotesOn();
@@ -62,6 +64,24 @@ void TestVault::init()
 {
     m_dir = std::make_unique<QTemporaryDir>();
     m_vault = std::make_unique<Vault>(m_dir->path());
+}
+
+void TestVault::sortsAttachmentsByKind()
+{
+    QTemporaryDir dir;
+    QImage picture(4, 4, QImage::Format_RGB32);
+    picture.fill(Qt::red);
+    QVERIFY(picture.save(dir.filePath(u"map.png"_s)));
+    QCOMPARE(Vault::attachmentKind(dir.filePath(u"map.png"_s)), u"image"_s);
+    QCOMPARE(Vault::attachmentKind(u"memo.ogg"_s), u"audio"_s);
+    QCOMPARE(Vault::attachmentKind(u"crossing.mp4"_s), u"video"_s);
+    // A PDF is a document, whether or not Qt can draw it.
+    QCOMPARE(Vault::attachmentKind(u"ticket.PDF"_s), u"pdf"_s);
+    QFile text(dir.filePath(u"report.txt"_s));
+    QVERIFY(text.open(QIODevice::WriteOnly));
+    text.write("A report.\n");
+    text.close();
+    QCOMPARE(Vault::attachmentKind(text.fileName()), u"other"_s);
 }
 
 void TestVault::write(const QString &path, const QByteArray &bytes)

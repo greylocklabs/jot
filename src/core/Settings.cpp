@@ -227,6 +227,43 @@ void Settings::setTheme(const QString &idOrPath)
     Q_EMIT themeChanged();
 }
 
+QStringList Settings::attachmentKinds()
+{
+    return {u"image"_s, u"audio"_s, u"video"_s, u"pdf"_s, u"other"_s};
+}
+
+QStringList Settings::attachmentChoices(const QString &kind)
+{
+    if (kind == u"other")
+        return {u"card"_s, u"link"_s};
+    return {u"preview"_s, u"card"_s, u"link"_s};
+}
+
+QString Settings::attachmentShow(const QString &kind) const
+{
+    // A document is opened in its own app; what plays or shows here is drawn in the note.
+    const QString fallback = kind == u"pdf" || kind == u"other" ? u"card"_s : u"preview"_s;
+    const QString show = get(u"attachments/"_s + kind, fallback).toString();
+    return attachmentChoices(kind).contains(show) ? show : fallback;
+}
+
+QVariantMap Settings::attachmentShows() const
+{
+    QVariantMap shows;
+    for (const QString &kind : attachmentKinds())
+        shows.insert(kind, attachmentShow(kind));
+    return shows;
+}
+
+void Settings::setAttachmentShow(const QString &kind, const QString &show)
+{
+    if (!attachmentKinds().contains(kind) || !attachmentChoices(kind).contains(show) ||
+        attachmentShow(kind) == show)
+        return;
+    put(u"attachments/"_s + kind, show);
+    Q_EMIT attachmentShowChanged();
+}
+
 void Settings::setNoteSort(const QString &sort)
 {
     if (m_noteSort == sort || !isNoteSort(sort))
@@ -771,6 +808,15 @@ void Settings::resetKeys(const QString &id)
 
 void Settings::reset()
 {
+    bool attachments = false;
+    for (const QString &kind : attachmentKinds()) {
+        if (!get(u"attachments/"_s + kind).isNull()) {
+            storeFor(u"attachments/"_s + kind).remove(u"attachments/"_s + kind);
+            attachments = true;
+        }
+    }
+    if (attachments)
+        Q_EMIT attachmentShowChanged();
     if (!m_keys.isEmpty()) {
         m_keys.clear();
         m_store.remove(kKeysGroup);

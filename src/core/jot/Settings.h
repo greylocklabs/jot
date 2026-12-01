@@ -20,6 +20,8 @@ class Settings : public QObject
     /// A built-in theme id or a theme file path; empty is the default theme.
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     /// How the note list is ordered: "updated", "created" or "title".
+    /// attachmentShow() for each of attachmentKinds(), by kind.
+    Q_PROPERTY(QVariantMap attachmentShows READ attachmentShows NOTIFY attachmentShowChanged)
     Q_PROPERTY(QString noteSort READ noteSort WRITE setNoteSort NOTIFY noteSortChanged)
     /// Which to-dos Tasks shows: "today", "upcoming", "anytime", "all", "done", "cancelled" or
     /// "inbox".
@@ -141,6 +143,15 @@ public:
     /// Whether `sort` is one of noteSorts(), or one with "-" before it for the other way round,
     /// as `-title` for Z to A.
     [[nodiscard]] static bool isNoteSort(const QString &sort);
+    /// The kinds of attachment, as Vault::attachmentKind() names them.
+    Q_INVOKABLE static QStringList attachmentKinds();
+    /// How an attachment of `kind` can show: "preview", drawn in the note, for those Jot can
+    /// draw; "card", its icon, name, type and size, opening it in the desktop's own app; "link".
+    Q_INVOKABLE static QStringList attachmentChoices(const QString &kind);
+    /// How attachments of `kind` show in Styled and Read; the Markdown stays as written.
+    Q_INVOKABLE QString attachmentShow(const QString &kind) const;
+    Q_INVOKABLE void setAttachmentShow(const QString &kind, const QString &show);
+    [[nodiscard]] QVariantMap attachmentShows() const;
     /// The views Tasks has, as toDoView() names them.
     [[nodiscard]] static QStringList toDoViews();
 
@@ -283,6 +294,7 @@ Q_SIGNALS:
     void themeChanged();
     void developerChanged();
     void noteSortChanged();
+    void attachmentShowChanged();
     void collapsedNotebooksChanged();
     void collapsedTagsChanged();
     void tasksViewChanged();

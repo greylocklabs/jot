@@ -63,6 +63,9 @@ public:
     [[nodiscard]] static bool isAudioFile(QStringView path);
     /// Whether `path` names a video file, which plays where it is embedded.
     [[nodiscard]] static bool isVideoFile(QStringView path);
+    /// What kind of attachment the file at `path` is, for how it shows: "image" for a picture Qt
+    /// can draw, "audio", "video", "pdf", or "other".
+    [[nodiscard]] static QString attachmentKind(const QString &path);
     /// Whether `path` names a note or a data file, which the vault lists.
     [[nodiscard]] static bool isListed(const QString &path);
     [[nodiscard]] QString absolute(const QString &path) const;

@@ -8,6 +8,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStringDecoder>
@@ -266,6 +267,18 @@ bool Vault::isVideoFile(QStringView path)
     const qsizetype dot = path.lastIndexOf(u'.');
     return dot > path.lastIndexOf(u'/') + 1 &&
            suffixes.contains(path.sliced(dot + 1).toString(), Qt::CaseInsensitive);
+}
+
+QString Vault::attachmentKind(const QString &path)
+{
+    if (isAudioFile(path))
+        return u"audio"_s;
+    if (isVideoFile(path))
+        return u"video"_s;
+    // A PDF is a document first, whether or not Qt's PDF module can also draw it as a picture.
+    if (path.endsWith(u".pdf"_s, Qt::CaseInsensitive))
+        return u"pdf"_s;
+    return QImageReader::imageFormat(path).isEmpty() ? u"other"_s : u"image"_s;
 }
 
 bool Vault::isListed(const QString &path)

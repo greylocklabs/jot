@@ -211,7 +211,10 @@ Mara.assets/
 - Pasted images are named `Pasted <yyyy-MM-dd HHmmss>.<ext>`, with "Pasted" in the app's language.
 - A name already in the folder gets a number: `sketch 2.png`. Jot never overwrites an attachment.
 - Any file can be an attachment. Embedded, images are drawn, and sounds and videos get a player
-  in the note; other files are links.
+  in the note; PDFs and other files show as a card with the file's name, type and size, which
+  opens it in the desktop's own app. A link to an attachment alone on its line shows as a card
+  too. Settings, Files, Attachments changes this for each kind of file; the Markdown stays as
+  written.
 - An image's alt text can end in a size after a `|`, as Obsidian writes it: `![ferry|300](...)`
   for a width in pixels, `|300x200` for a width and height, or `|30%` for a share of the note's
   width. Jot shows it at that size, no wider than the note, and dragging the image's corner

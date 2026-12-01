@@ -1660,6 +1660,7 @@ Rectangle {
                     id: reading
                     objectName: "reading"
                     folded: root.folded
+                    attachmentShows: Settings.attachmentShows
                     // Drawn, the line kept from writing goes back at the top.
                     onRendered: {
                         if (root.lineToKeep > 0 && root.readShown) {
@@ -1720,7 +1721,8 @@ Rectangle {
                     id: readPlayers
 
                     readonly property var sounds: reading.sounds.filter(each => !each.video &&
-                                                                                !each.web)
+                                                                                !each.web &&
+                                                                                !each.card)
 
                     model: sounds.length
 
@@ -1794,6 +1796,36 @@ Rectangle {
                         site: video.site ?? ""
                         link: video.link ?? ""
                         embed: video.embed ?? ""
+                    }
+                }
+                // An attachment shown as a card, as in the editor.
+                Repeater {
+                    id: readCards
+
+                    readonly property var cards: reading.sounds.filter(each => each.card)
+
+                    model: cards.length
+
+                    AttachmentCard {
+                        required property int index
+                        readonly property var card: readCards.cards[index] ?? ({})
+                        readonly property rect line: {
+                            reader.width
+                            reader.contentHeight
+                            return reader.positionToRectangle(Math.min(card.position ?? 0,
+                                                                       reader.length))
+                        }
+
+                        objectName: "readAttachmentCard"
+                        x: line.x
+                        y: line.y + (line.height - height) / 2
+                        width: card.width ?? 0
+                        height: card.height ?? 0
+                        path: card.path ?? ""
+                        kind: card.kind ?? ""
+                        name: card.name ?? ""
+                        type: card.type ?? ""
+                        size: card.size ?? ""
                     }
                 }
                 // A click on a checkbox, left of its text, moves it on in the note: open, done,
@@ -2659,6 +2691,7 @@ Rectangle {
                     onFrontMatterChanged: root.keepOutOfFrontMatter()
                     focusMode: Settings.focusMode
                     foldComments: margin.room
+                    attachmentShows: Settings.attachmentShows
                     spellcheck: Settings.spellcheck && !root.dataFile
                     // The note's own language, else the vault's, else the desktop's.
                     language: styler.frontMatter.lang || (Vault.isOpen ? Vault.vaultSetting(
@@ -2705,7 +2738,7 @@ Rectangle {
                 }
                 Repeater {
                     model: root.unfolded(styler.images).filter(each => !each.audio && !each.video
-                                                                       && !each.web)
+                                                                       && !each.web && !each.card)
 
                     Image {
                         id: picture
@@ -2883,6 +2916,38 @@ Rectangle {
                         site: video.site ?? ""
                         link: video.link ?? ""
                         embed: video.embed ?? ""
+                    }
+                }
+
+                // An attachment shown as a card, on a line of its own, opens in its own app.
+                Repeater {
+                    id: attachmentCards
+
+                    readonly property var cards: root.unfolded(styler.images).filter(each
+                                                                                     => each.card)
+
+                    model: cards.length
+
+                    AttachmentCard {
+                        required property int index
+                        readonly property var card: attachmentCards.cards[index] ?? ({})
+
+                        readonly property rect line: {
+                            body.layoutTick
+                            return body.positionToRectangle(Math.min(card.position ?? 0,
+                                                                     body.length))
+                        }
+
+                        objectName: "attachmentCard"
+                        x: body.leftPadding
+                        y: line.y
+                        width: card.width ?? 0
+                        height: card.height ?? 0
+                        path: card.path ?? ""
+                        kind: card.kind ?? ""
+                        name: card.name ?? ""
+                        type: card.type ?? ""
+                        size: card.size ?? ""
                     }
                 }
 
