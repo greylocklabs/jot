@@ -100,7 +100,7 @@ Item {
             // The head: the note's type, then what can be done with the card.
             Item {
                 width: column.width
-                height: Math.max(root.rowHeight + Theme.space1, typeEditor.height, actions.height)
+                height: Math.max(root.rowHeight + Theme.space2, typeEditor.height, actions.height)
 
                 Loader {
                     id: typeEditor
@@ -147,24 +147,41 @@ Item {
                         readonly property string written: root.typeRow ? root.typeRow.value : ""
 
                         objectName: "propertyType"
-                        minimumWidth: Theme.formPickerWidth
+                        // Its text in line with the keys below and its caret just after it, as
+                        // the fields under it are quiet until pointed at; a long type is cut
+                        // short before the actions.
+                        quiet: true
+                        x: -leftPadding
+                        leftPadding: Theme.space2
+                        minimumWidth: 0
+                        maximumWidth: column.width - actions.width - Theme.space3
                         implicitHeight: root.rowHeight
+                        /// The type the note names, as the vault has it; none when it names none
+                        /// the vault knows.
+                        readonly property var known: {
+                            const name = written.trim().toLowerCase()
+                            return types.find(each => each.name.toLowerCase() === name
+                                                      || each.id.toLowerCase() === name) ?? null
+                        }
+                        /// A type the note names that the vault does not have, so it still shows.
+                        readonly property bool stray: written.trim() !== "" && known === null
+
                         model: [
                             {
                                 "id": "",
                                 "name": qsTr("No type")
                             }
-                        ].concat(types.map(type => ({
-                            "id": type.name,
-                            "name": type.name
-                        })))
+                        ].concat(stray ? [
+                                             {
+                                                 "id": written,
+                                                 "name": qsTr("%1 (not a type)").arg(written)
+                                             }
+                                         ] : []).concat(types.map(type => ({
+                                             "id": type.name,
+                                             "name": type.name
+                                         })))
                         // A type written in another case still shows as the type it names.
-                        currentValue: {
-                            const name = written.trim().toLowerCase()
-                            const type = types.find(each => each.name.toLowerCase() === name
-                                                            || each.id.toLowerCase() === name)
-                            return type ? type.name : written
-                        }
+                        currentValue: known ? known.name : written
                         Accessible.name: qsTr("Type")
                         onActivated: value => root.typePicked(value)
                     }

@@ -33,12 +33,14 @@
 #include <QGuiApplication>
 #include <QTemporaryDir>
 #include <QTest>
+
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
 #include <QtQml/qqmlextensionplugin.h>
 #include <Sonnet/Speller>
+#include <functional>
 
 #include <algorithm>
 
@@ -360,6 +362,30 @@ void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()
     QCOMPARE(panel->property("emptyCount").toInt(), rows().size() - 3);
     QCOMPARE(rows().last(), u"mood"_s);
     QVERIFY(rows().contains(u"portrait"_s));
+    // The type heads the card, its name in line with the keys below it.
+    QQuickItem *type = find(u"propertyType"_s, panel);
+    QVERIFY(type);
+    QCOMPARE(type->property("text").toString(), u"Character"_s);
+    QVERIFY(type->property("quiet").toBool());
+    const std::function<QQuickItem *(QQuickItem *)> keyIn = [&](QQuickItem *in) -> QQuickItem * {
+        for (QQuickItem *each : in->childItems()) {
+            if (each->isVisible() && each->property("text").toString() == u"status"_s)
+                return each;
+            if (QQuickItem *found = keyIn(each))
+                return found;
+        }
+        return nullptr;
+    };
+    QQuickItem *key = keyIn(panel);
+    QVERIFY(key);
+    const qreal typeText = type->mapToItem(panel, {type->property("leftPadding").toReal(), 0}).x();
+    QCOMPARE(typeText, key->mapToItem(panel, {0, 0}).x());
+    // A type the vault does not have still shows, as written.
+    m_vault->setNoteProperty(u"type"_s, u"Spaceship"_s);
+    QTRY_COMPARE(find(u"propertyType"_s, panel)->property("text").toString(),
+                 u"Spaceship (not a type)"_s);
+    m_vault->setNoteProperty(u"type"_s, u"Character"_s);
+    QTRY_COMPARE(find(u"propertyType"_s, panel)->property("text").toString(), u"Character"_s);
     // A value the type does not take says why on its row.
     const auto problemOf = [&](const QString &key) {
         for (const QVariant &row : panel->property("rows").toList()) {
