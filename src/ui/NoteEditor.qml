@@ -2347,7 +2347,8 @@ Rectangle {
                     router: root.router
                     enabled: Settings.viMode
                     busy: linkPopup.visible
-                    onLeaveRequested: root.leftNote()
+                    // As in Read mode, an open find bar goes first.
+                    onLeaveRequested: findBar.visible ? findBar.close() : root.leftNote()
                     onFoldRequested: id => {
                         if (id === "toggleFold") {
                             const fold = root.foldAtCursor()

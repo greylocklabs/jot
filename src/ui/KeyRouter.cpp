@@ -263,7 +263,8 @@ QList<KeyAction> KeyRouter::actions()
         act(u"undo"_s, tr("Undo"), note, {}, u"u"_s),
         act(u"redo"_s, tr("Redo"), note, {}, u"Ctrl+R"_s),
         act(u"visual"_s, tr("Select, moving as in normal mode"), note, {}, u"v"_s),
-        act(u"leave"_s, tr("Normal mode, then out to the note list"), note, {}, u"Esc"_s),
+        act(u"leave"_s, tr("Normal mode, then close the find bar, then out to the note list"), note,
+            {}, u"Esc"_s),
 
         act(u"toggleFold"_s, tr("Fold or show what is under the cursor's heading"), note, {},
             u"za"_s),

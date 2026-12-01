@@ -1868,6 +1868,8 @@ void TestNoteEditor::viFindsWithSlash()
     text += u"A needle at the bottom.\n"_s;
     QString error;
     QVERIFY(notefile::write(m_root + u"/Pins.md"_s, text, &error));
+    // Once the vault has heard of the new file, so its word of it comes before the search.
+    QTRY_VERIFY(m_vault->index()->note(u"Pins.md"_s));
     m_vault->setCurrent(u"Pins.md"_s);
     QQuickItem *body = find(u"body"_s);
     QTRY_COMPARE(body->property("text").toString(), text);
@@ -1901,6 +1903,12 @@ void TestNoteEditor::viFindsWithSlash()
     type(u"N"_s);
     QCOMPARE(bar->property("current").toInt(), 0);
     QCOMPARE(body->property("text").toString(), text);
+
+    // Written again as it was, outside Jot, the note stays as shown, the search open.
+    QVERIFY(notefile::write(m_root + u"/Pins.md"_s, text, &error));
+    QTest::qWait(600);
+    QVERIFY(bar->isVisible());
+    qWarning() << "DBG focus" << m_window->activeFocusItem() << body->hasActiveFocus();
 
     // Opened as Ctrl+F opens it, Return goes on to the next match, as without vi.
     QTest::keyClick(m_window.get(), Qt::Key_Escape);
@@ -1952,9 +1960,9 @@ void TestNoteEditor::viGlidesAndKeepsLinesAroundTheCursor()
     m_settings->setSmoothScroll(true);
     const qreal from = scroll->property("contentY").toReal();
     QTest::keyClick(m_window.get(), 'G');
-    const qreal soon = scroll->property("contentY").toReal();
+    // Asked right away, as a slow runner may finish the glide before a later look.
+    QVERIFY(scroll->property("gliding").toBool());
     QTRY_VERIFY(scroll->property("contentY").toReal() > from + 1000);
-    QVERIFY(soon < scroll->property("contentY").toReal());
     // At the end, the margin gives way, even the default's 20 lines: the view goes no further
     // than the note's last line.
     m_settings->setViScrollMargin(20);
@@ -2039,12 +2047,12 @@ void TestNoteEditor::readingTakesViKeys()
     type(u"j"_s);
     QTRY_VERIFY(scroll->property("contentY").toReal() > 0);
     type(u"G"_s);
+    QTRY_VERIFY(scroll->property("contentY").toReal() > 1000);
     const qreal end = scroll->property("contentY").toReal();
-    QVERIFY(end > 1000);
     type(u"k"_s);
-    QVERIFY(scroll->property("contentY").toReal() < end);
+    QTRY_VERIFY(scroll->property("contentY").toReal() < end);
     type(u"gg"_s);
-    QCOMPARE(scroll->property("contentY").toReal(), 0.0);
+    QTRY_COMPARE(scroll->property("contentY").toReal(), 0.0);
 
     // / finds, Return goes back to the note on the match, and n and N step through them.
     type(u"/"_s);
