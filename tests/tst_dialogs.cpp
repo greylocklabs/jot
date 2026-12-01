@@ -945,6 +945,17 @@ void TestDialogs::changesAShortcutByPressingIt()
     QTRY_VERIFY(find(content, u"keyNoMatch"_s));
     help->setProperty("filter", QString());
     QTRY_VERIFY(!find(content, u"keys_bold"_s));
+    // Found from a vi tab, a key clash is said there too, with the offer to move it.
+    help->setProperty("tab", u"vi"_s);
+    help->setProperty("filter", u"go to a"_s);
+    click(u"keys_goTo"_s);
+    QTRY_COMPARE(help->property("recording").toString(), u"goTo"_s);
+    QTest::keyClick(&window, Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier);
+    QTRY_VERIFY(find(content, u"moveKey"_s));
+    QVERIFY(find(content, u"keyMessage"_s));
+    QTest::keyClick(&window, Qt::Key_Escape);
+    help->setProperty("filter", QString());
+    help->setProperty("tab", u"general"_s);
 
     // Reset puts the built-in one back.
     click(u"reset_goTo"_s);

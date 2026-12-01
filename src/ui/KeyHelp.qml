@@ -363,7 +363,9 @@ Popup {
                 }
                 Text {
                     objectName: "keyMessage"
-                    visible: !root.tab.startsWith("vi")
+                    // A search shows changeable keys under any tab, vi's too.
+                    visible: !root.tab.startsWith("vi") || root.searching || root.recording !== ""
+                             || root.message !== ""
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: root.message !== "" ? root.message : root.recording !== "" ? qsTr(
@@ -375,7 +377,7 @@ Popup {
                 }
                 StickerButton {
                     objectName: "moveKey"
-                    visible: root.moving !== null && !root.tab.startsWith("vi")
+                    visible: root.moving !== null
                     text: qsTr("Move it here")
                     onClicked: root.moveKey()
                 }
