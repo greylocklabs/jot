@@ -171,13 +171,14 @@ in quotes since a `;` otherwise starts a comment.
 | ----------- | ----------------------------------- | ------- |
 | `lastCheck` | When reminders were last looked for | empty   |
 
-### [sync] and [sidebar]
+### [sync], [sidebar] and [searches]
 
 Each vault has its own keys, under a 16-character id made from its folder's path:
 
 - `sync/<id>/vault` is the vault's folder, and `sync/<id>/remote` where it syncs to, as
   `kind:where`, such as `folder:/mnt/nas/Notes`.
 - `sidebar/<id>/folded` lists the sidebar sections folded shut.
+- `searches/<id>` lists the last eight advanced searches, newest first.
 
 ## Example
 
