@@ -1328,6 +1328,13 @@
         <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <source>%n files could not be added to %1.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>This vault has no notes yet.</source>
         <translation type="unfinished"></translation>

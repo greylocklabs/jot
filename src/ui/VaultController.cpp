@@ -2009,8 +2009,9 @@ QString VaultController::attachFilesTo(const QString &note, const QList<QUrl> &f
         // Sounds and videos are embedded like pictures, to play where they are.
         const bool image = !QImageReader::imageFormat(m_vault->absolute(*path)).isEmpty() ||
                            Vault::isAudioFile(*path) || Vault::isVideoFile(*path);
-        lines.append((image ? u"![](%1)"_s : u"[%2](%1)"_s)
-                         .arg(Vault::linkTarget(note, *path), QFileInfo(*path).fileName()));
+        const QString target = Vault::linkTarget(note, *path);
+        lines.append(image ? u"![](%1)"_s.arg(target)
+                           : u"[%1](%2)"_s.arg(QFileInfo(*path).fileName(), target));
     }
     if (!refused.isEmpty())
         setProblem(tr("Not attached: %1").arg(refused.join(u"; "_s)));
