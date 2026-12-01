@@ -292,29 +292,10 @@ ApplicationWindow {
                     onClicked: attachmentCleanup.openList()
 
                     // How many, in a badge at its corner.
-                    Rectangle {
+                    Badge {
                         objectName: "broomCount"
-                        anchors {
-                            top: parent.top
-                            right: parent.right
-                            topMargin: -Theme.space1
-                            rightMargin: -Theme.space1
-                        }
-                        width: Math.max(height, count.implicitWidth + Theme.space2)
-                        height: count.implicitHeight + 2
-                        radius: height / 2
-                        color: Theme.accent
-
-                        Text {
-                            id: count
-
-                            anchors.centerIn: parent
-                            text: broomButton.unlinked.length
-                            color: Theme.accentText
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.textXs
-                            font.weight: Theme.weightBold
-                        }
+                        count: broomButton.unlinked.length
+                        sink: broomButton.sink
                     }
                 }
 
@@ -531,18 +512,10 @@ ApplicationWindow {
                         text: qsTr("Debug info copied")
                     }
 
-                    // A newer release is out; the menu says which. It sits on the corner,
-                    // a fifth of it past the edge, ringed in the background color.
-                    Rectangle {
+                    // A newer release is out; the menu says which.
+                    Badge {
                         visible: Release.update !== ""
-                        width: Theme.badgeSize
-                        height: Theme.badgeSize
-                        x: parent.width - width * 0.8
-                        y: -height * 0.2
-                        radius: width / 2
-                        color: Theme.accent
-                        border.width: width / 5
-                        border.color: Theme.bg
+                        sink: helpButton.sink
                     }
 
                     Timer {

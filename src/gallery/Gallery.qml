@@ -203,6 +203,35 @@ ApplicationWindow {
                     enabled: false
                 }
 
+                // Badges: a dot that something waits, or how many, up to 99+.
+                StickerButton {
+                    id: helpSample
+
+                    glyph: "settings"
+                    Accessible.name: qsTr("Help")
+
+                    Badge {
+                        sink: helpSample.sink
+                    }
+                }
+                Repeater {
+                    model: [3, 42, 120]
+
+                    StickerButton {
+                        id: broomSample
+
+                        required property int modelData
+
+                        glyph: "broom"
+                        Accessible.name: qsTr("Clean up")
+
+                        Badge {
+                            count: broomSample.modelData
+                            sink: broomSample.sink
+                        }
+                    }
+                }
+
                 Dropdown {
                     model: [
                         {

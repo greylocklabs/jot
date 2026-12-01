@@ -125,6 +125,13 @@
     </message>
 </context>
 <context>
+    <name>Badge</name>
+    <message>
+        <source>99+</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ChoiceToast</name>
     <message>
         <source>Change...</source>
