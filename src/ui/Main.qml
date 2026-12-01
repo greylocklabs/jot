@@ -1166,6 +1166,8 @@ ApplicationWindow {
             return note && Vault.currentKind === "markdown" && Vault.writable && (editor.canRecord
                                                                                   || editor.recording)
 
+        case "attach":
+            return note && Vault.currentKind === "markdown" && Vault.writable && !Settings.readMode
         case "editNote":
         case "readMode":
         case "outline":
@@ -1398,6 +1400,9 @@ ApplicationWindow {
             break
         case "record":
             editor.format("record", "")
+            break
+        case "attach":
+            editor.format("attach", "")
             break
         case "focusMode":
             Settings.focusMode = !Settings.focusMode

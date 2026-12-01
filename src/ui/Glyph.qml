@@ -6,7 +6,7 @@ import QtQuick
 /// take the text color: chevron-left, chevron-right, chevron-down, arrow-up, arrow-down,
 /// minimize, maximize, restore, close, check, plus, refresh, bell, search, settings, menu, video,
 /// more, list-bullet, list-number, task, quote, table, pin, trash, note, braces, clock, mic, stop,
-/// play, pause, sound, muted, sidebar, flag, person, people, box or undo.
+/// play, pause, sound, muted, sidebar, flag, person, people, box, undo or attach.
 Item {
     id: root
 
@@ -133,6 +133,7 @@ Item {
                               "braces": bracesShape,
                               "clock": clockShape,
                               "mic": micShape,
+                              "attach": clipShape,
                               "stop": stopShape,
                               "play": mediaShape,
                               "pause": mediaShape,
@@ -577,6 +578,40 @@ Item {
                 target: root
                 function onColorChanged() {
                     mic.requestPaint()
+                }
+            }
+        }
+    }
+
+    // A paper clip: one wire bent into a long loop, and back up inside it.
+    Component {
+        id: clipShape
+
+        Canvas {
+            id: clip
+            antialiasing: true
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                const w = width, h = height
+                ctx.strokeStyle = root.color
+                ctx.lineWidth = root.stroke
+                ctx.lineCap = "round"
+                ctx.lineJoin = "round"
+                ctx.beginPath()
+                ctx.moveTo(w * 0.74, h * 0.3)
+                ctx.lineTo(w * 0.74, h * 0.7)
+                ctx.arc(w * 0.5, h * 0.7, w * 0.24, 0, Math.PI)
+                ctx.lineTo(w * 0.26, h * 0.24)
+                ctx.arc(w * 0.41, h * 0.24, w * 0.15, Math.PI, 0)
+                ctx.lineTo(w * 0.56, h * 0.62)
+                ctx.stroke()
+            }
+
+            Connections {
+                target: root
+                function onColorChanged() {
+                    clip.requestPaint()
                 }
             }
         }
