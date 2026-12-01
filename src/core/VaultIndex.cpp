@@ -923,6 +923,11 @@ QStringList VaultIndex::unlinkedAttachments() const
         if (!target.isEmpty())
             linked.insert(target);
     }
+    // What the index holds as a note is never an attachment, whatever folder it is in.
+    QSet<QString> notes;
+    QSqlQuery listed(u"SELECT path FROM notes"_s, db);
+    while (listed.next())
+        notes.insert(listed.value(0).toString());
     const VaultIgnore ignore(m_vault);
     QStringList found;
     QDirIterator folders(m_vault.root(), QDir::Dirs | QDir::NoDotAndDotDot,
@@ -932,10 +937,13 @@ QStringList VaultIndex::unlinkedAttachments() const
         if (!folder.endsWith(u".assets"_s) || folder.startsWith(u'.') || folder.contains(u"/."_s) ||
             ignore.ignored(folder, true))
             continue;
+        // Without its note beside it, an .assets folder is a notebook, as the sidebar shows it.
+        if (!QFileInfo(m_vault.absolute(folder.chopped(7) + u".md"_s)).isFile())
+            continue;
         QDirIterator files(m_vault.absolute(folder), QDir::Files, QDirIterator::Subdirectories);
         while (files.hasNext()) {
             const QString file = m_vault.relative(files.next());
-            if (!linked.contains(file) && !file.contains(u"/."_s))
+            if (!linked.contains(file) && !notes.contains(file) && !file.contains(u"/."_s))
                 found.append(file);
         }
     }

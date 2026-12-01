@@ -3126,6 +3126,9 @@ void TestVaultController::cleansUpUnlinkedAttachments()
                             u"---\nportrait: The Ferry.assets/face.png\n"
                             u"charts:\n  - \"[[chart.png]]\"\n---\nThe pier.\n"_s,
                             &error));
+    // A notebook that only has the name of an attachments folder holds notes, not attachments.
+    QVERIFY(QDir().mkpath(m_root + u"/Scans.assets"_s));
+    QVERIFY(notefile::write(m_root + u"/Scans.assets/Receipt.md"_s, u"A receipt.\n"_s, &error));
     QVERIFY(m_vault->openPath(m_root));
     m_vault->findUnlinkedAttachments();
     const QVariantList found = m_vault->unlinkedAttachments();
