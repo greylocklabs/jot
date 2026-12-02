@@ -3247,7 +3247,9 @@ QString VaultController::linkTargetTo(const QString &path) const
 
 bool VaultController::openWithDesktop(const QString &path) const
 {
-    return QFileInfo(path).isFile() && QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    // Only the vault's own files, as a card shows nothing else.
+    return m_vault && !m_vault->relative(path).isEmpty() && QFileInfo(path).isFile() &&
+           QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
 QVariantMap VaultController::attachmentCard(const QString &path)

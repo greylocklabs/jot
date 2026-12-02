@@ -1042,14 +1042,9 @@ void NoteReader::placeSounds()
         // its kind; one to a note, a data file or a page on the web stays a link.
         if (alone && !href.isEmpty() && !href.startsWith(u"jot-"_s) && !href.startsWith(u'#') &&
             vault && !QTextCursor(block).currentTable()) {
-            const QUrl link(href);
-            const QUrl beside = doc->baseUrl().resolved(link);
-            const QString path =
-                link.scheme().isEmpty() || link.isLocalFile()
-                    ? beside.isLocalFile() && QFileInfo(beside.toLocalFile()).isFile()
-                          ? beside.toLocalFile()
-                          : vault->attachmentPath(QUrl::fromPercentEncoding(href.toUtf8()))
-                    : QString();
+            // Found as Styled finds it, in the vault only: a card opens its file, so one outside,
+            // as a file: link or a path up out of the vault, stays a link.
+            const QString path = vault->attachmentPath(QUrl::fromPercentEncoding(href.toUtf8()));
             const QString kind = path.isEmpty() ? QString() : Vault::attachmentKind(path);
             if (!path.isEmpty() && !Vault::isListed(path) &&
                 m_attachmentShows.value(kind, u"card"_s).toString() != u"link") {

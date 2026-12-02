@@ -419,12 +419,20 @@ void TestNoteEditor::showsAttachmentsAsSettingsSay()
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(bytes);
     }
+    // A file outside the vault, linked as a path up out of it and as a file: URL.
+    const QString outside = QFileInfo(m_root).dir().filePath(u"outside.txt"_s);
+    QFile away(outside);
+    QVERIFY(away.open(QIODevice::WriteOnly));
+    away.write("Not in the vault.\n");
+    away.close();
     QString error;
     QVERIFY(notefile::write(m_root + u"/Docs.md"_s,
                             u"The ticket:\n\n![](Docs.assets/ticket.pdf)\n\nThe report:\n\n"
                             u"[report.txt](Docs.assets/report.txt)\n\nInline, the "
                             u"[report](Docs.assets/report.txt) stays a link.\n\n"
-                            u"![](Docs.assets/memo.wav)\n"_s,
+                            u"[outside.txt](../outside.txt)\n\n[away]("_s +
+                                QUrl::fromLocalFile(outside).toString() +
+                                u")\n\n![](Docs.assets/memo.wav)\n"_s,
                             &error));
     QTRY_VERIFY(m_vault->index()->note(u"Docs.md"_s));
     m_vault->setCurrent(u"Docs.md"_s);
@@ -464,6 +472,8 @@ void TestNoteEditor::showsAttachmentsAsSettingsSay()
     m_settings->setAttachmentShow(u"other"_s, u"link"_s);
     QTRY_COMPARE(cards(reading, "sounds"), QStringList{u"ticket.pdf"_s});
     m_settings->setAttachmentShow(u"other"_s, u"card"_s);
+    // Only the vault's own files open from a card.
+    QVERIFY(!m_vault->openWithDesktop(outside));
 
     // A sound plays where it is, unless a card or a link is asked for.
     const auto players = [&reading] {

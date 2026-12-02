@@ -327,7 +327,7 @@ public:
     Q_INVOKABLE QString linkTargetTo(const QString &path) const;
     /// Opens the folder holding the note at `path`, or the notebook at `path`, in Files.
     Q_INVOKABLE void showInFiles(const QString &path) const;
-    /// Opens the file at `path`, absolute, in the desktop's own app for its type.
+    /// Opens the file at `path`, absolute and in the vault, in the desktop's own app for its type.
     Q_INVOKABLE bool openWithDesktop(const QString &path) const;
     /// What an attachment's card says of the file at `path`, absolute: `{name, type, size}`, its
     /// file name, its type in words and its size in words.
