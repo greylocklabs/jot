@@ -281,6 +281,19 @@ QString Vault::attachmentKind(const QString &path)
     return QImageReader::imageFormat(path).isEmpty() ? u"other"_s : u"image"_s;
 }
 
+QString Vault::attachmentKindByName(const QString &path)
+{
+    if (isAudioFile(path))
+        return u"audio"_s;
+    if (isVideoFile(path))
+        return u"video"_s;
+    if (path.endsWith(u".pdf"_s, Qt::CaseInsensitive))
+        return u"pdf"_s;
+    static const QList<QByteArray> pictures = QImageReader::supportedImageFormats();
+    return pictures.contains(QFileInfo(path).suffix().toLower().toLatin1()) ? u"image"_s
+                                                                            : u"other"_s;
+}
+
 bool Vault::isListed(const QString &path)
 {
     return path.endsWith(kNoteSuffix) || isDataFile(path);

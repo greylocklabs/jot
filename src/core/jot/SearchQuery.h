@@ -25,6 +25,9 @@ struct SearchTerm
         Title,
         /// `is:open`, `is:done` or `is:overdue`.
         Is,
+        /// `has:attachment`, a kind as `has:pdf`, or a file ending as `has:.docx`: what a note
+        /// links to or embeds.
+        Has,
         Due,
         Created,
         Priority,
@@ -83,9 +86,10 @@ struct SearchQuery
 [[nodiscard]] bool startsAWord(const QString &text, const QString &words);
 
 /// The keys a search reads besides front matter keys, for completion: tag, in, title, type, is,
-/// due, created, p and sort.
+/// has, due, created, p and sort.
 [[nodiscard]] QStringList searchKeys();
-/// The values a key takes, for completion: is's states and sort's orders; none for the rest.
+/// The values a key takes, for completion: is's states, has's kinds and sort's orders, and some
+/// days and priorities.
 [[nodiscard]] QStringList searchValues(const QString &key);
 
 /// `text` as a search, on `today`. Each operator has a form that works unquoted in a shell and a

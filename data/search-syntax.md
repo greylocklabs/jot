@@ -28,6 +28,20 @@ A tag also finds the tags nested in it, so `#work` finds `#work/clients`. `in:` 
 and the notebooks inside it. `title:` matches the start of words in a note's title or one of its
 aliases, and for a to-do, its note's. `type:` takes a note type.
 
+## Attachments
+
+```text
+has:attachment
+has:image
+has:pdf
+has:.docx
+-has:attachment
+```
+
+`has:` finds notes that link to or embed an attachment: `attachment` for any, `image`, `audio`,
+`video` or `pdf` for one of a kind, or a file ending such as `.docx` or `.csv`. Notes and data
+files a note links to are not attachments.
+
 ## To-dos
 
 ```text

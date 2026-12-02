@@ -32,6 +32,7 @@ private Q_SLOTS:
     void searchStopsAtItsLimit();
     void searchTakesAwkwardInput();
     void searchReadsTheQueryLanguage();
+    void searchFindsNotesByTheirAttachments();
     void resolvesLinksTheWayObsidianDoes();
     void backlinksFollowRenames();
     void listsUnresolvedLinks();
@@ -236,6 +237,34 @@ void TestVaultIndex::searchTakesAwkwardInput()
         (void)m_index->search(query);
     QCOMPARE(m_index->search(u"AND NOT"_s).size(), 1);
     QCOMPARE(m_index->search(u"\"say hi\""_s).size(), 1);
+}
+
+void TestVaultIndex::searchFindsNotesByTheirAttachments()
+{
+    write(u"Map.md"_s, u"![](Map.assets/coast.png)\n"_s);
+    write(u"Map.assets/coast.png"_s, u"png"_s);
+    write(u"Trip.md"_s, u"[ticket](Trip.assets/ticket.PDF) and [list](Trip.assets/list.docx)\n"_s);
+    write(u"Trip.assets/ticket.PDF"_s, u"pdf"_s);
+    write(u"Trip.assets/list.docx"_s, u"docx"_s);
+    // A note and a data file linked are not attachments, nor is a link to nothing.
+    write(u"Notes.md"_s, u"[Map](Map.md), [rates](rates.csv) and [gone](gone.png)\n"_s);
+    write(u"rates.csv"_s, u"a,b\n"_s);
+    open();
+    const auto sorted = [&](const QString &text) {
+        QStringList found;
+        for (const SearchHit &hit : m_index->search(parseSearch(text, QDate(2026, 12, 2))))
+            found.append(hit.path);
+        found.sort();
+        return found;
+    };
+    QCOMPARE(sorted(u"has:attachment"_s), (QStringList{u"Map.md"_s, u"Trip.md"_s}));
+    QCOMPARE(sorted(u"has:image"_s), QStringList{u"Map.md"_s});
+    QCOMPARE(sorted(u"has:pdf"_s), QStringList{u"Trip.md"_s});
+    QCOMPARE(sorted(u"has:.docx"_s), QStringList{u"Trip.md"_s});
+    QCOMPARE(sorted(u"has:.pdf"_s), QStringList{u"Trip.md"_s});
+    // The data file is listed as well, with nothing attached.
+    QCOMPARE(sorted(u"-has:attachment"_s), (QStringList{u"Notes.md"_s, u"rates.csv"_s}));
+    QVERIFY(sorted(u"has:video"_s).isEmpty());
 }
 
 void TestVaultIndex::searchReadsTheQueryLanguage()

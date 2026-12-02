@@ -254,6 +254,9 @@ QList<ToDo> searchToDos(const VaultIndex &index, const SearchQuery &query, const
         case SearchTerm::Kind::Type:
             found = types.value(todo.path).compare(term.value, Qt::CaseInsensitive) == 0;
             break;
+        case SearchTerm::Kind::Has:
+            // What a note links to; a to-do has none of its own.
+            break;
         case SearchTerm::Kind::Is:
             found = term.value == u"done" ? isDone
                     : term.value == u"open"
