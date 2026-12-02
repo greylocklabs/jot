@@ -99,6 +99,19 @@ Jot rewrites these files as settings change, so edit them while it is closed.
 | `mode`           | Show each note's file path in the vault under its title, to copy | `false` |
 | `verboseLogging` | Write debug lines to the log                                     | `false` |
 
+### [attachments]
+
+How each kind of attached file shows in Styled and Read: `preview`, drawn or played in the note,
+`card`, or `link`. Other files take only `card` or `link`.
+
+| Key     | Values                    | Default   |
+| ------- | ------------------------- | --------- |
+| `image` | `preview`, `card`, `link` | `preview` |
+| `audio` | `preview`, `card`, `link` | `preview` |
+| `video` | `preview`, `card`, `link` | `preview` |
+| `pdf`   | `preview`, `card`, `link` | `card`    |
+| `other` | `card`, `link`            | `card`    |
+
 ### [keys]
 
 Shortcuts changed in Keyboard shortcuts, one line for each action whose keys differ from Jot's
