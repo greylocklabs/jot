@@ -87,6 +87,7 @@ AbstractButton {
 
             anchors {
                 right: parent.right
+                rightMargin: Theme.space2
                 verticalCenter: parent.verticalCenter
             }
             text: qsTr("Open")
