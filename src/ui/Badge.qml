@@ -34,7 +34,7 @@ Rectangle {
         id: number
 
         anchors.centerIn: parent
-        anchors.horizontalCenterOffset: Math.round(width / 2 - ink.tightBoundingRect.x
+        anchors.horizontalCenterOffset: Math.floor(width / 2 - ink.tightBoundingRect.x
                                                    - ink.tightBoundingRect.width / 2)
         visible: !root.dot
         text: root.count > 99 ? qsTr("99+") : String(root.count)
