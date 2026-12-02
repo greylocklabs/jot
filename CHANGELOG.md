@@ -20,6 +20,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   offers recent searches, kept per vault on this computer, and examples to start from. "Syntax
   guide", or `?` in an empty box, opens a guide to every filter, also in the help menu as
   "Search syntax". Ctrl+F still finds in the note, and opens advanced search with no note open.
+- Jot is packaged for Manjaro: a build of its own, `jot-manjaro-*.pkg.tar.zst`, as Manjaro holds
+  Arch's libraries back and Arch's package may not run there. The install script takes it and
+  Manjaro's section of the Greylock Labs pacman repository, and `jot upgrade` updates it.
 
 ### Fixed
 

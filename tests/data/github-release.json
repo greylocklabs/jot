@@ -115,6 +115,20 @@
       "browser_download_url": "https://github.com/greylocklabs/jot/releases/download/v0.2.1/jot_0.2.1-1_amd64.deb"
     },
     {
+      "name": "jot-manjaro-0.2.1-1-x86_64.pkg.tar.zst",
+      "label": "",
+      "uploader": {
+        "login": "github-actions[bot]",
+        "type": "Bot",
+        "site_admin": false
+      },
+      "content_type": "application/x-rpm",
+      "state": "uploaded",
+      "size": 2353357,
+      "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "browser_download_url": "https://github.com/greylocklabs/jot/releases/download/v0.2.1/jot-manjaro-0.2.1-1-x86_64.pkg.tar.zst"
+    },
+    {
       "name": "jot-0.2.1-1-x86_64.pkg.tar.zst",
       "label": "",
       "uploader": {
