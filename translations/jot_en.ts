@@ -238,30 +238,24 @@
         <source>%L1+ notes</source>
         <translation type="unfinished"></translation>
     </message>
-    <message numerus="yes">
-        <source>%n notes</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
+    <message>
+        <source>1 note</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%L1 notes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 to-do</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%L1 to-dos</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1, %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <source>%n to-dos</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Up and Down to choose, Enter to use, ? for the syntax guide, Esc to close</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Up and Down to choose, Enter to open, Ctrl+Enter to list them all, Tab to complete, Esc to close</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1572,13 +1566,6 @@
         <source>Attach files</source>
         <translation type="unfinished"></translation>
     </message>
-    <message numerus="yes">
-        <source>%n files could not be added to %1.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
-    </message>
     <message>
         <source>This vault has no notes yet.</source>
         <translation type="unfinished"></translation>
@@ -1714,6 +1701,14 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Callout: caution</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A file could not be added to %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 files could not be added to %2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

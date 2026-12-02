@@ -1599,6 +1599,8 @@ void TestDialogs::advancedSearchGuidesAndFinds()
     QCOMPARE(m_vault->notes()->query(), u"lamp"_s);
     QTRY_COMPARE(search->property("resultCount").toInt(), 2);
     QCOMPARE(search->property("toDoCount").toInt(), 1);
+    // One of each, in words rather than "1 notes".
+    QCOMPARE(find(u"advancedSearchCount"_s)->property("text").toString(), u"1 to-do, 1 note"_s);
 
     // In a filter, the guide says what it finds and offers examples to put in its place.
     type(u"lamp due:"_s);

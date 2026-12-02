@@ -756,8 +756,12 @@ Rectangle {
                 const failed = Array.from(selectedFiles).filter(file => !Vault.attachToNoteEnd(note,
                                                                                                file))
                 if (failed.length > 0)
-                    attachProblem.text = qsTr("%n files could not be added to %1.", "",
-                                              failed.length).arg(Vault.titleOf(note))
+                    attachProblem.text = failed.length === 1 ? qsTr(
+                                                                   "A file could not be added to %1.").arg(
+                                                                   Vault.titleOf(note)) : qsTr(
+                                                                   "%1 files could not be added to %2.").arg(
+                                                                   failed.length).arg(Vault.titleOf(
+                                                                                          note))
                 return
             }
             const markdown = Vault.attachFiles(selectedFiles)
