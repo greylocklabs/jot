@@ -47,7 +47,7 @@ AbstractButton {
                 width: parent.width / 2
                 height: parent.height / 2
                 name: root.kind === "audio" ? "sound" : root.kind === "video" ? "play" : root.kind === "pdf"
-                                                                                ? "note" : "box"
+                                                                                ? "note" : "attach"
                 color: Theme.accent
                 stroke: Theme.fineGlyphStroke
             }
