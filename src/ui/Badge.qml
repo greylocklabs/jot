@@ -23,10 +23,19 @@ Rectangle {
     border.color: Theme.bg
     Accessible.ignored: true
 
+    // Centered by its ink: a figure such as 1 sits to one side of its advance.
+    TextMetrics {
+        id: ink
+
+        font: number.font
+        text: number.text
+    }
     Text {
         id: number
 
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: Math.round(width / 2 - ink.tightBoundingRect.x
+                                                   - ink.tightBoundingRect.width / 2)
         visible: !root.dot
         text: root.count > 99 ? qsTr("99+") : String(root.count)
         color: Theme.accentText
