@@ -36,6 +36,26 @@
   </categories>
 
   <releases>
+    <release version="0.9.1" date="2026-12-02">
+      <description>
+        <ul>
+          <li>An Attach button in the format row, and Attach files in the command palette, picks files to attach to the note, copied beside it and linked where the cursor is, as dropping them does.</li>
+          <li>Settings, Files, Attachments chooses how each kind of attached file shows in Styled and Read: as a preview drawn or played in the note, as a card with its name, type and size that opens it in its own app, or as a link. PDFs and files Jot can't draw show as cards to begin with, and a link to an attachment alone on its line shows as a card unless its kind is set to Link. The note's text stays as written.</li>
+          <li>Advanced search, on Ctrl+Shift+F, / in vi mode outside a note, and in the command palette, searches the whole vault as you type and lists the to-dos and notes it finds. Under the box, a guide follows the filter the cursor is in, with examples to put in its place. An empty box offers recent searches, kept per vault on this computer, and examples to start from. "Syntax guide", or ? in an empty box, opens a guide to every filter, also in the help menu as "Search syntax". Ctrl+F still finds in the note, and opens advanced search with no note open.</li>
+          <li>has: in a search finds notes with an attachment: has:attachment for any, has:image, has:audio, has:video or has:pdf for a kind, or has:.docx for a file ending. It works in jot search too.</li>
+          <li>Jot is packaged for Manjaro: a build of its own, jot-manjaro-*.pkg.tar.zst, as Manjaro holds Arch's libraries back and Arch's package may not run there. The install script takes it and Manjaro's section of the Greylock Labs pacman repository, and jot upgrade updates it.</li>
+          <li>A count of one reads in the singular, as "1 note chosen" or "Push 1 commit", rather than "1 notes chosen".</li>
+          <li>title: in a search finds notes by their title, written in their front matter or taken from the file's name, and by their aliases, matching at the start of a word as search's words do. For to-dos it is their note's title. It used to be refused as a front matter key no note has.</li>
+          <li>A search lists up to 10,000 notes, rather than stopping at 50 without a word. When it finds more, the note list's count reads "10,000+ notes" and a line under the results says to narrow the search; jot search says so too, and takes --limit for fewer or more. Searches that find many notes are quicker as well.</li>
+          <li>The X on the popup of chosen notes and notebooks highlights as a circle when pointed at, as the pill around it is round.</li>
+          <li>The count on the broom, of attachments no note links to, is a badge like the dot that says a release is out: on the button's corner, ringed in the background so it stands off, reading 99+ past 99, and going down with the button as it is pressed.</li>
+          <li>A plain button beside a primary one, as Cancel beside Delete, reads as the same height: its edge is drawn as plainly as the primary's, in light and dark themes alike.</li>
+          <li>The note type at the head of the properties card lines up with the keys below it, its arrow just after it, and like the fields under it is shaded only when pointed at. A type the vault does not have shows as written, rather than leaving the head blank.</li>
+          <li>A note changed on disk by another app, but left as it was, as by a sync or a touch, no longer reloads, so a search open in it stays open.</li>
+          <li>In vi mode, Escape in a note closes the find bar before it goes out to the note list, as in Read mode.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-01">
       <description>
         <ul>
