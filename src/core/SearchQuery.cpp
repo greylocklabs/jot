@@ -64,6 +64,8 @@ QList<Token> tokensOf(const QString &text)
 }
 
 const QStringList kStates = {u"open"_s, u"done"_s, u"overdue"_s};
+/// What has: takes besides a file ending: any attachment, or one of a kind.
+const QStringList kHas = {u"attachment"_s, u"image"_s, u"audio"_s, u"video"_s, u"pdf"_s};
 const QStringList kSorts = {u"due"_s, u"priority"_s, u"created"_s, u"title"_s};
 
 /// The priority `text` names: 1 to 4, as `p1` or `1`, or 0 for `none`.
@@ -111,14 +113,16 @@ bool SearchQuery::wantsDone() const
 
 QStringList searchKeys()
 {
-    return {u"tag"_s, u"in"_s,      u"title"_s, u"type"_s, u"is"_s,
-            u"due"_s, u"created"_s, u"p"_s,     u"sort"_s};
+    return {u"tag"_s, u"in"_s,  u"title"_s,   u"type"_s, u"is"_s,
+            u"has"_s, u"due"_s, u"created"_s, u"p"_s,    u"sort"_s};
 }
 
 QStringList searchValues(const QString &key)
 {
     if (key == u"is")
         return kStates;
+    if (key == u"has")
+        return kHas;
     if (key == u"sort")
         return kSorts;
     if (key == u"p")
@@ -293,6 +297,15 @@ SearchQuery parseSearch(const QString &text, const QDate &today, const QStringLi
             } else if (key == u"title") {
                 term.kind = SearchTerm::Kind::Title;
                 term.value = value;
+            } else if (key == u"has") {
+                term.kind = SearchTerm::Kind::Has;
+                term.value = value.toLower();
+                static const QRegularExpression ending(u"^\\.[a-z0-9]+$"_s);
+                if (!kHas.contains(term.value) && !ending.match(term.value).hasMatch()) {
+                    problem(token, QObject::tr("has: takes attachment, image, audio, video, pdf "
+                                               "or a file ending such as .docx"));
+                    continue;
+                }
             } else if (key == u"is") {
                 term.kind = SearchTerm::Kind::Is;
                 term.value = value.toLower();

@@ -1608,6 +1608,10 @@ void TestDialogs::advancedSearchGuidesAndFinds()
     QVERIFY(find(u"advancedSearchExamples"_s)->isVisible());
     QMetaObject::invokeMethod(search.get(), "useExample", Q_ARG(QVariant, u"due:today"_s));
     QCOMPARE(box->property("text").toString(), u"lamp due:today"_s);
+    // has: is a filter of its own, with examples of its kinds.
+    type(u"has:"_s);
+    QCOMPARE(search->property("key").toString(), u"has"_s);
+    QVERIFY(find(u"advancedSearchExamples"_s)->isVisible());
     // A key no note has is pointed out, and named as front matter in the guide.
     type(u"lamp mood:"_s);
     QCOMPARE(search->property("key").toString(), u"property"_s);

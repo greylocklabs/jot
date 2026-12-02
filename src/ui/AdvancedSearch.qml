@@ -89,6 +89,14 @@ Popup {
                                                                                         qsTr("done")],
                                                ["is:overdue", qsTr("past their day")]]
                                        },
+                                       "has": {
+                                           "about": qsTr(
+                                                        "Notes with an attachment, of a kind or with a file ending."),
+                                           "examples": [["has:attachment", qsTr("any")],
+                                               ["has:image", qsTr("a picture")], ["has:pdf", qsTr(
+                                                                                      "a PDF")],
+                                               ["has:.docx", qsTr("a file ending")]]
+                                       },
                                        "due": {
                                            "about": qsTr(
                                                         "To-dos and notes by the day they are due."),
@@ -360,7 +368,7 @@ Popup {
                 }
                 text: root.guide ? root.keyText + " " + root.guide.about : qsTr(
                                        "Words match the start of words. %1, OR between terms, - to leave out, quotes for a phrase.").arg(
-                                       "#tag in: title: due: is: p: sort:")
+                                       "#tag in: title: has: due: is: p: sort:")
                 wrapMode: Text.Wrap
                 color: Theme.textMuted
                 font.family: Theme.fontFamily

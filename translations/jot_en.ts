@@ -127,6 +127,26 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Notes with an attachment, of a kind or with a file ending.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>any</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a picture</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a PDF</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>a file ending</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>To-dos and notes by the day they are due.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3270,6 +3290,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Sort by due, priority, created or title</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>has: takes attachment, image, audio, video, pdf or a file ending such as .docx</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

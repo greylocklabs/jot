@@ -66,6 +66,8 @@ public:
     /// What kind of attachment the file at `path` is, for how it shows: "image" for a picture Qt
     /// can draw, "audio", "video", "pdf", or "other".
     [[nodiscard]] static QString attachmentKind(const QString &path);
+    /// As attachmentKind(), from the file's name alone, without reading it.
+    [[nodiscard]] static QString attachmentKindByName(const QString &path);
     /// Whether `path` names a note or a data file, which the vault lists.
     [[nodiscard]] static bool isListed(const QString &path);
     [[nodiscard]] QString absolute(const QString &path) const;

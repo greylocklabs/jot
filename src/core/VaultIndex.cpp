@@ -746,6 +746,9 @@ QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
     // What the terms need, read once: the notes with each one's words, and each key's values.
     QHash<QString, QSet<QString>> withWords;
     QHash<QString, QHash<QString, QStringList>> keyed;
+    // For has:, what each note links to that is no note: "attachment", its kind and its ending.
+    QHash<QString, QSet<QString>> attached;
+    bool attachedRead = false;
     QStringList ranked;
     for (const QList<SearchTerm> &group : query.groups) {
         for (const SearchTerm &term : group) {
@@ -766,6 +769,23 @@ QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
                                                                      : QString();
             if (!key.isEmpty() && !keyed.contains(key))
                 keyed.insert(key, propertyValues(key));
+            if (term.kind == SearchTerm::Kind::Has && !std::exchange(attachedRead, true)) {
+                QSqlQuery links(db);
+                links.prepare(u"SELECT source, target FROM links WHERE target != ''"_s);
+                if (exec(links, "search attachments")) {
+                    while (links.next()) {
+                        const QString target = links.value(1).toString();
+                        if (Vault::isListed(target))
+                            continue;
+                        QSet<QString> &kinds = attached[links.value(0).toString()];
+                        kinds.insert(u"attachment"_s);
+                        kinds.insert(Vault::attachmentKindByName(target));
+                        const QString suffix = QFileInfo(target).suffix().toLower();
+                        if (!suffix.isEmpty())
+                            kinds.insert(u'.' + suffix);
+                    }
+                }
+            }
         }
     }
     const auto matches = [&](const NoteInfo &note, const SearchTerm &term) {
@@ -802,6 +822,7 @@ QList<SearchHit> VaultIndex::search(const SearchQuery &query, int limit) const
             for (const QString &value : keyed.value(term.key.toLower()).value(note.path))
                 found = found || value.compare(term.value, Qt::CaseInsensitive) == 0;
             break;
+        case SearchTerm::Kind::Has: found = attached.value(note.path).contains(term.value); break;
         case SearchTerm::Kind::Is:
         case SearchTerm::Kind::Priority:
             // A to-do's state and priority; no note has them.
