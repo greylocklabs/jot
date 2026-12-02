@@ -8,8 +8,6 @@ AbstractButton {
 
     property string detail
     property bool current: false
-    /// The name is a search or other code, set in the theme's monospace font.
-    property bool code: false
 
     // A name too long for one line takes two, rather than being cut off.
     height: Math.max(Theme.listRowHeight + Theme.space2, name.implicitHeight + 2 * Theme.space2)
@@ -39,7 +37,7 @@ AbstractButton {
             maximumLineCount: 2
             elide: Text.ElideRight
             color: Theme.text
-            font.family: row.code ? Theme.monoFontFamily : Theme.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: Theme.textBase
             font.weight: Theme.weightStrong
         }

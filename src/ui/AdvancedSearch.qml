@@ -237,9 +237,10 @@ Popup {
     // The overlay, not the parent: in a LazyPopup the parent is a loader with no size.
     x: ((Overlay.overlay ? Overlay.overlay.width : 0) - width) / 2
     y: Theme.titleBarHeight + Theme.space6
-    width: Math.min(Overlay.overlay ? Overlay.overlay.width - 2 * Theme.space6 : Theme.searchWidth, Theme.searchWidth
-                    + 4 * Theme.space7)
-    padding: Theme.space4
+    width: Math.min(Overlay.overlay ? Overlay.overlay.width - 2 * Theme.space6 : Theme.searchWidth,
+                    Theme.searchWidth)
+
+    padding: Theme.space3
     modal: true
     focus: true
     onOpened: {
@@ -297,7 +298,6 @@ Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - closeButton.width - parent.spacing
                 placeholderText: qsTr("Words, #tags, and filters such as due:..friday")
-                font.family: Theme.monoFontFamily
                 Accessible.name: qsTr("Advanced search")
                 onTextEdited: root.searchTyped()
                 onCursorPositionChanged: root.findKey()
@@ -353,7 +353,7 @@ Popup {
                 objectName: "advancedSearchHint"
                 anchors {
                     left: parent.left
-                    leftMargin: Theme.space2
+                    leftMargin: Theme.space4
                     right: guideButton.left
                     rightMargin: Theme.space3
                     verticalCenter: parent.verticalCenter
@@ -381,32 +381,48 @@ Popup {
         Flow {
             objectName: "advancedSearchExamples"
             visible: root.guide !== null && root.guide.examples.length > 0
-            x: Theme.space2
-            width: parent.width - Theme.space2
-            spacing: Theme.space3
+            x: Theme.space4
+            width: parent.width - Theme.space4
+            spacing: Theme.space4
 
             Repeater {
                 model: root.guide ? root.guide.examples : []
 
-                Row {
+                // An example, put in place of the filter when clicked, and what it finds.
+                AbstractButton {
                     id: example
 
                     required property var modelData
 
-                    spacing: Theme.space2
+                    objectName: "searchExample"
+                    padding: 0
+                    hoverEnabled: true
+                    focusPolicy: Qt.NoFocus
+                    Accessible.name: modelData[0]
+                    onClicked: root.useExample(modelData[0])
 
-                    PillButton {
-                        objectName: "searchExample"
-                        anchors.verticalCenter: parent.verticalCenter
-                        label: example.modelData[0]
-                        onClicked: root.useExample(example.modelData[0])
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
                     }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: example.modelData[1]
-                        color: Theme.textFaint
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.textSm
+
+                    background: null
+                    contentItem: Row {
+                        spacing: Theme.space2
+
+                        Text {
+                            text: example.modelData[0]
+                            textFormat: Text.PlainText
+                            color: Theme.accent
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textSm
+                            font.underline: example.hovered
+                        }
+                        Text {
+                            text: example.modelData[1]
+                            color: Theme.textFaint
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.textSm
+                        }
                     }
                 }
             }
@@ -414,8 +430,8 @@ Popup {
         // What the search cannot read, and why.
         Text {
             objectName: "advancedSearchProblems"
-            x: Theme.space2
-            width: parent.width - Theme.space2
+            x: Theme.space4
+            width: parent.width - Theme.space4
             visible: !root.empty && Vault.notes.problems.length > 0
             text: Vault.notes.problems.map(problem => qsTr("%1: %2").arg(Vault.notes.query.substr(
                                                                              problem.start,
@@ -426,12 +442,6 @@ Popup {
             color: Theme.danger
             font.family: Theme.fontFamily
             font.pixelSize: Theme.textSm
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: Theme.border
         }
 
         // An empty box: recent searches and examples.
@@ -455,14 +465,33 @@ Popup {
                     font.weight: Theme.weightBold
                     font.capitalization: Font.AllUppercase
                 }
-                PillButton {
+                AbstractButton {
+                    id: forget
+
                     objectName: "forgetSearches"
                     anchors {
                         right: parent.right
+                        rightMargin: Theme.space4
                         verticalCenter: parent.verticalCenter
                     }
-                    label: qsTr("Clear")
+                    padding: 0
+                    hoverEnabled: true
+                    focusPolicy: Qt.NoFocus
+                    text: qsTr("Clear")
                     onClicked: Vault.forgetSearches()
+
+                    HoverHandler {
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    background: null
+                    contentItem: Text {
+                        text: forget.text
+                        color: forget.hovered ? Theme.text : Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.textSm
+                        font.underline: forget.hovered
+                    }
                 }
             }
             Repeater {
@@ -497,7 +526,6 @@ Popup {
                         current: root.chosen === starter.index
                         text: starter.modelData.text
                         detail: starter.modelData.about
-                        code: true
                         onClicked: root.useStarter(starter.index)
                     }
                 }
@@ -518,7 +546,6 @@ Popup {
             color: Theme.textFaint
             font.family: Theme.fontFamily
             font.pixelSize: Theme.textSm
-            font.weight: Theme.weightStrong
         }
         ListView {
             id: toDoList
@@ -572,18 +599,6 @@ Popup {
                 detail: notebook
                 onClicked: root.openResult(index + root.toDoCount)
             }
-        }
-
-        Text {
-            x: Theme.space4
-            width: parent.width - Theme.space4
-            wrapMode: Text.Wrap
-            text: root.empty ? qsTr(
-                                   "Up and Down to choose, Enter to use, ? for the syntax guide, Esc to close") :
-                               qsTr("Up and Down to choose, Enter to open, Ctrl+Enter to list them all, Tab to complete, Esc to close")
-            color: Theme.textFaint
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.textXs
         }
     }
 }
