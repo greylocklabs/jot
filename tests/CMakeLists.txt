@@ -66,6 +66,8 @@ jot_add_test(tst_identity)
 jot_add_test(tst_searchquery)
 jot_add_test(tst_settings)
 target_compile_definitions(tst_identity PRIVATE JOT_EXPECT_DEVEL=$<BOOL:${JOT_DEVEL}>)
+target_compile_definitions(tst_translations PRIVATE
+    JOT_ENGLISH_TS="${PROJECT_SOURCE_DIR}/translations/jot_en.ts")
 jot_add_test(tst_releasenotes)
 target_compile_definitions(tst_releasenotes PRIVATE JOT_VERSION="${PROJECT_VERSION}")
 jot_add_test(tst_release)
