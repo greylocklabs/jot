@@ -26,6 +26,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Fixed
 
+- A count of one reads in the singular, as "1 note chosen" or "Push 1 commit", rather than "1
+  notes chosen".
 - `title:` in a search finds notes by their title, written in their front matter or taken from
   the file's name, and by their aliases, matching at the start of a word as search's words do.
   For to-dos it is their note's title. It used to be refused as a front matter key no note has.

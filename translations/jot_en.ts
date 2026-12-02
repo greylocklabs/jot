@@ -294,9 +294,9 @@
     </message>
     <message numerus="yes">
         <source>Move %n to trash</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Move %n to trash</numerusform>
+            <numerusform>Move %n to trash</numerusform>
         </translation>
     </message>
 </context>
@@ -406,9 +406,9 @@
     </message>
     <message numerus="yes">
         <source>%n file(s) changed:</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n file changed:</numerusform>
+            <numerusform>%n files changed:</numerusform>
         </translation>
     </message>
     <message>
@@ -1361,16 +1361,16 @@
     </message>
     <message numerus="yes">
         <source>%n attachments no note links to</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n attachment no note links to</numerusform>
+            <numerusform>%n attachments no note links to</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
         </translation>
     </message>
     <message>
@@ -1379,9 +1379,9 @@
     </message>
     <message numerus="yes">
         <source>Clean up %n attachments no note links to</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Clean up %n attachment no note links to</numerusform>
+            <numerusform>Clean up %n attachments no note links to</numerusform>
         </translation>
     </message>
     <message>
@@ -1474,9 +1474,9 @@
     </message>
     <message numerus="yes">
         <source>Moved %n attachments to the trash</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Moved %n attachment to the trash</numerusform>
+            <numerusform>Moved %n attachments to the trash</numerusform>
         </translation>
     </message>
 </context>
@@ -1852,9 +1852,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Move %n notes to the trash?</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Move %n note to the trash?</numerusform>
+            <numerusform>Move %n notes to the trash?</numerusform>
         </translation>
     </message>
     <message>
@@ -1903,9 +1903,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n notes chosen</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n note chosen</numerusform>
+            <numerusform>%n notes chosen</numerusform>
         </translation>
     </message>
     <message>
@@ -2208,9 +2208,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n empty: %1</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n empty: %1</numerusform>
+            <numerusform>%n empty: %1</numerusform>
         </translation>
     </message>
     <message>
@@ -2422,16 +2422,16 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>should be at least %n characters</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should be at least %n character</numerusform>
+            <numerusform>should be at least %n characters</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>should be at most %n characters</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should be at most %n character</numerusform>
+            <numerusform>should be at most %n characters</numerusform>
         </translation>
     </message>
     <message>
@@ -2440,16 +2440,16 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>should have at least %n items</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should have at least %n item</numerusform>
+            <numerusform>should have at least %n items</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>should have at most %n items</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should have at most %n item</numerusform>
+            <numerusform>should have at most %n items</numerusform>
         </translation>
     </message>
     <message>
@@ -2458,16 +2458,16 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>should hold at least %n matching items</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should hold at least %n matching item</numerusform>
+            <numerusform>should hold at least %n matching items</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>should hold at most %n matching items</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should hold at most %n matching item</numerusform>
+            <numerusform>should hold at most %n matching items</numerusform>
         </translation>
     </message>
     <message>
@@ -2484,16 +2484,16 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>should have at least %n fields</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should have at least %n field</numerusform>
+            <numerusform>should have at least %n fields</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>should have at most %n fields</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>should have at most %n field</numerusform>
+            <numerusform>should have at most %n fields</numerusform>
         </translation>
     </message>
     <message>
@@ -2706,9 +2706,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source> and %n more</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform> and %n more</numerusform>
+            <numerusform> and %n more</numerusform>
         </translation>
     </message>
     <message>
@@ -3542,16 +3542,16 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n with problems</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n with problems</numerusform>
+            <numerusform>%n with problems</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n in its file</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n in its file</numerusform>
+            <numerusform>%n in its file</numerusform>
         </translation>
     </message>
     <message>
@@ -3812,9 +3812,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Every %n minute(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Every minute</numerusform>
+            <numerusform>Every %n minutes</numerusform>
         </translation>
     </message>
     <message>
@@ -3843,9 +3843,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Push %n commit(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Push %n commit</numerusform>
+            <numerusform>Push %n commits</numerusform>
         </translation>
     </message>
     <message>
@@ -4473,9 +4473,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n notebooks chosen</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n notebook chosen</numerusform>
+            <numerusform>%n notebooks chosen</numerusform>
         </translation>
     </message>
     <message>
@@ -4492,9 +4492,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Move %n notebooks to the trash?</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Move %n notebook to the trash?</numerusform>
+            <numerusform>Move %n notebooks to the trash?</numerusform>
         </translation>
     </message>
     <message>
@@ -4931,9 +4931,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Move the notebook %1 and its %n note(s) to the trash?</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Move the notebook %1 and its %n note to the trash?</numerusform>
+            <numerusform>Move the notebook %1 and its %n notes to the trash?</numerusform>
         </translation>
     </message>
     <message>
@@ -4989,9 +4989,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Its %n note(s) are deleted now, with their attachments, and cannot be brought back.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Its %n note is deleted now, with its attachments, and cannot be brought back.</numerusform>
+            <numerusform>Its %n notes are deleted now, with their attachments, and cannot be brought back.</numerusform>
         </translation>
     </message>
     <message>
@@ -5000,9 +5000,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Notes deleted from this vault. After %n day(s) they go to your desktop&apos;s trash.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Notes deleted from this vault. After %n day they go to your desktop&apos;s trash.</numerusform>
+            <numerusform>Notes deleted from this vault. After %n days they go to your desktop&apos;s trash.</numerusform>
         </translation>
     </message>
     <message>
@@ -5428,9 +5428,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>jot: %1 has %n past versions</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>jot: %1 has %n past version</numerusform>
+            <numerusform>jot: %1 has %n past versions</numerusform>
         </translation>
     </message>
     <message>
@@ -5945,9 +5945,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n value(s) break %1: %2</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n value breaks %1: %2</numerusform>
+            <numerusform>%n values break %1: %2</numerusform>
         </translation>
     </message>
 </context>
@@ -6596,16 +6596,16 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n file(s) did not sync; Jot tries again shortly.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n file did not sync; Jot tries again shortly.</numerusform>
+            <numerusform>%n files did not sync; Jot tries again shortly.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) did not sync; Jot tries again when you sync next.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n file did not sync; Jot tries again when you sync next.</numerusform>
+            <numerusform>%n files did not sync; Jot tries again when you sync next.</numerusform>
         </translation>
     </message>
     <message>
@@ -6682,9 +6682,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n change(s) to send</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n change to send</numerusform>
+            <numerusform>%n changes to send</numerusform>
         </translation>
     </message>
     <message>
@@ -6705,23 +6705,23 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) not committed</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n file not committed</numerusform>
+            <numerusform>%n files not committed</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n commit(s) not pushed</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n commit not pushed</numerusform>
+            <numerusform>%n commits not pushed</numerusform>
         </translation>
     </message>
     <message>
@@ -6730,9 +6730,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Synced %n minute(s) ago</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Synced a minute ago</numerusform>
+            <numerusform>Synced %n minutes ago</numerusform>
         </translation>
     </message>
     <message>
@@ -6802,23 +6802,23 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Snooze %n min</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Snooze %n min</numerusform>
+            <numerusform>Snooze %n min</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n to-dos are due</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n to-do is due</numerusform>
+            <numerusform>%n to-dos are due</numerusform>
         </translation>
     </message>
 </context>
@@ -7058,9 +7058,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>%n notes and notebooks</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n note or notebook</numerusform>
+            <numerusform>%n notes and notebooks</numerusform>
         </translation>
     </message>
     <message>
@@ -7240,9 +7240,9 @@ Press %1 to make one.</source>
     </message>
     <message numerus="yes">
         <source>Replaced on %n line(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Replaced on %n line</numerusform>
+            <numerusform>Replaced on %n lines</numerusform>
         </translation>
     </message>
 </context>
