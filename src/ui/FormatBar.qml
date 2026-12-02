@@ -267,8 +267,9 @@ Rectangle {
             tip: qsTr("Table, or line up the one here")
         }
         FormatButton {
-            label: "{ }"
+            label: "{}"
             mono: true
+            centerInk: true
             format: "codeblock"
             tip: qsTr("Code block")
         }
@@ -554,6 +555,9 @@ Rectangle {
         property bool strike
         property bool underline
         property bool mono
+        /// Centered by the label's ink rather than its line, for marks such as braces that sit
+        /// high in it.
+        property bool centerInk
         /// What the more menu offers for it when it does not fit: `{text, format, enabled}`.
         property var menuItems: format !== "" ? [
                                                     {
@@ -583,9 +587,25 @@ Rectangle {
                                                                         Theme.surfaceAlt, 0)
         }
         contentItem: Item {
+            TextMetrics {
+                id: ink
+
+                font: caption.font
+                text: caption.text
+            }
+            FontMetrics {
+                id: line
+
+                font: caption.font
+            }
             Text {
                 id: caption
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: button.centerInk ? Math.round(height / 2
+                                                                            - line.ascent
+                                                                            - ink.tightBoundingRect.y
+                                                                            - ink.tightBoundingRect.height
+                                                                            / 2) : 0
                 visible: button.glyph === ""
                 text: button.label
                 color: !button.enabled ? Theme.textFaint : button.hovered ? Theme.text :
