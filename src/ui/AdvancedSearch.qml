@@ -534,14 +534,16 @@ Popup {
 
         // What the search finds: to-dos, then notes.
         Text {
+            objectName: "advancedSearchCount"
             visible: !root.empty
             x: Theme.space4
             text: {
-                const notes = Vault.notes.limited ? qsTr("%L1+ notes").arg(Vault.notes.count) : qsTr(
-                                                        "%n notes", "", Vault.notes.count)
-                return root.toDoCount > 0 ? qsTr("%1, %2").arg(qsTr("%n to-dos", "",
-                                                                    root.toDoCount)).arg(notes) :
-                                            notes
+                const count = Vault.notes.count
+                const notes = Vault.notes.limited ? qsTr("%L1+ notes").arg(count) : count === 1
+                                                    ? qsTr("1 note") : qsTr("%L1 notes").arg(count)
+                const toDos = root.toDoCount === 1 ? qsTr("1 to-do") : qsTr("%L1 to-dos").arg(
+                                                         root.toDoCount)
+                return root.toDoCount > 0 ? qsTr("%1, %2").arg(toDos).arg(notes) : notes
             }
             color: Theme.textFaint
             font.family: Theme.fontFamily

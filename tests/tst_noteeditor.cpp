@@ -381,8 +381,7 @@ void TestNoteEditor::attachesPickedFilesAtTheCursor()
     QMetaObject::invokeMethod(picker, "accepted");
     auto *problem = m_editor->findChild<QObject *>(u"attachProblem"_s);
     QVERIFY(problem);
-    QTRY_VERIFY2(problem->property("text").toString().contains(u"Trip"_s),
-                 qPrintable(problem->property("text").toString()));
+    QTRY_COMPARE(problem->property("text").toString(), u"A file could not be added to Trip."_s);
     problem->setProperty("text", QString());
 }
 
