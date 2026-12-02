@@ -34,8 +34,8 @@ fail() {
 }
 unsupported() {
     fail "$1
-Packages are built for Fedora 44 or later, Debian 13 (trixie) or later, Ubuntu 26.04 or later
-and Arch Linux, on x86_64.
+Packages are built for Fedora 44 or later, Debian 13 (trixie) or later, Ubuntu 26.04 or later,
+Arch Linux and Manjaro, on x86_64.
 On other systems, build Jot from source: https://github.com/$repo#development"
 }
 
@@ -107,11 +107,14 @@ ubuntu)
 arch)
     kind=pkg
     ;;
+manjaro)
+    # Manjaro holds Arch's packages back, so it takes a build of its own.
+    kind=pkg
+    ;;
 *)
-    # Built on Arch and kept as current, as EndeavourOS and CachyOS are; Manjaro
-    # holds its packages back, so a build for Arch's libraries may not run there.
+    # Built on Arch and kept as current, as EndeavourOS and CachyOS are.
     case " $ID_LIKE " in
-    *" arch "*) [ "$ID" = manjaro ] || kind=pkg ;;
+    *" arch "*) kind=pkg ;;
     esac
     [ -n "${kind:-}" ] || unsupported "$system is not one Jot ships packages for."
     ;;
@@ -149,6 +152,7 @@ rpm) pattern='jot-[0-9][^"]*\.x86_64\.rpm' ;;
 deb) pattern='jot_[0-9][^"]*_amd64\.deb' ;;
 pkg) pattern='jot-[0-9][^"]*-x86_64\.pkg\.tar\.zst' ;;
 esac
+[ "$ID" != manjaro ] || pattern='jot-manjaro-[0-9][^"]*-x86_64\.pkg\.tar\.zst'
 package="$(printf '%s\n' "$release" | grep -o "\"name\": *\"$pattern\"" | head -n 1 |
     sed 's/.*"\([^"]*\)"$/\1/')"
 [ -n "$package" ] || fail "The release has no $kind package for $arch."
@@ -201,6 +205,9 @@ fingerprint=09361156310986845012EA9E3E6A2C1FAFEEECEC
 # Ubuntu's section of the apt repository holds the debs built for it.
 sources=greylocklabs.sources
 [ "$ID" != ubuntu ] || sources=greylocklabs-ubuntu.sources
+# So does Manjaro's pacman repository.
+pacman_dir=arch
+[ "$ID" != manjaro ] || pacman_dir=manjaro
 add_repo() {
     present=1
     for file in $repo_files; do
@@ -213,7 +220,7 @@ add_repo() {
         case "$kind" in
         rpm) from="$packages/rpm/greylocklabs.repo" ;;
         deb) from="$packages/greylocklabs.asc and $packages/deb/$sources" ;;
-        pkg) from="$packages/greylocklabs.asc, trusting key $fingerprint, and $packages/arch/greylocklabs.conf" ;;
+        pkg) from="$packages/greylocklabs.asc, trusting key $fingerprint, and $packages/$pacman_dir/greylocklabs.conf" ;;
         esac
         say "would add the Greylock Labs repository: $repo_files, from $from"
         return 0
@@ -230,7 +237,7 @@ add_repo() {
         ;;
     pkg)
         fetch /etc/pacman.d/greylocklabs.asc "$packages/greylocklabs.asc" &&
-            fetch /etc/pacman.d/greylocklabs.conf "$packages/arch/greylocklabs.conf" &&
+            fetch /etc/pacman.d/greylocklabs.conf "$packages/$pacman_dir/greylocklabs.conf" &&
             $sudo pacman-key --add "$root/etc/pacman.d/greylocklabs.asc" >/dev/null 2>&1 &&
             $sudo pacman-key --lsign-key "$fingerprint" >/dev/null 2>&1 &&
             $sudo tee -a "$root/etc/pacman.conf" <"$root/etc/pacman.d/greylocklabs.conf" >/dev/null

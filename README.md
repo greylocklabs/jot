@@ -19,7 +19,8 @@ far, [docs/](docs/README.md) has a short page on each part of it, and
 
 ## Installation
 
-On Fedora 44 or later, Debian 13 (trixie) or later, Ubuntu 26.04 or later, or Arch Linux, on x86_64:
+On Fedora 44 or later, Debian 13 (trixie) or later, Ubuntu 26.04 or later, Arch Linux and systems
+like it, such as CachyOS, or Manjaro, on x86_64:
 
 ```sh
 curl -fsSL https://jotwriter.org/install.sh | sh
