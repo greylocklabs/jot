@@ -13,8 +13,8 @@ Item {
     property var rows: []
     /// Shows the values without a way to change them, as Read does.
     property bool readOnly: false
-    /// Also shows the type's properties the note leaves empty.
-    property bool showEmpty: false
+    /// Also shows the type's properties the note leaves empty, as it does until they are hidden.
+    property bool showEmpty: true
     /// Shows the fields for a key of the note's own.
     property bool adding: false
     readonly property int emptyCount: rows.filter(row => !row.present).length
@@ -475,7 +475,8 @@ Item {
                 }
             }
 
-            // The type's empty properties, named in a faint line that shows them.
+            // The type's empty properties, shown until hidden by this faint line, which then
+            // names them and shows them again.
             AbstractButton {
                 id: emptyLine
 

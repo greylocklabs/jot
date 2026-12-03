@@ -1548,8 +1548,10 @@ Rectangle {
                 onHeightChanged: page.forceLayout()
 
                 width: parent.width - parent.leftPadding - parent.rightPadding
-                // Focused on a section, the note's own properties are put away with the rest.
-                visible: !root.dataFile && !Settings.sourceMode && rows.length > 0
+                // On every note to be changed, with its type to set when it has no front matter
+                // yet; Read shows it only when there is some. Focused on a section, the note's
+                // own properties are put away with the rest.
+                visible: !root.dataFile && !Settings.sourceMode && (rows.length > 0 || !readOnly)
                          && styler.focus.start === undefined
                 rows: styler.properties
                 readOnly: root.readShown || !Vault.writable
@@ -2689,8 +2691,9 @@ Rectangle {
 
                     sourceMode: Settings.sourceMode
                     // The properties show the front matter in Styled and Read, so its lines are
-                    // hidden there; Source shows them as text.
-                    hideFrontMatter: properties.visible
+                    // hidden there; Source shows them as text. The card also shows on a note with
+                    // none, which has nothing to hide.
+                    hideFrontMatter: properties.visible && properties.rows.length > 0
                     onHideFrontMatterChanged: root.keepOutOfFrontMatter()
                     onFrontMatterChanged: root.keepOutOfFrontMatter()
                     focusMode: Settings.focusMode

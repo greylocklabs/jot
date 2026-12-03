@@ -71,6 +71,7 @@ private Q_SLOTS:
     void numbersANotesLinesWhenAsked();
     void warnsOfFrontMatterProblems();
     void showsPropertiesInPlaceOfFrontMatter();
+    void offersATypeOnANoteWithoutFrontMatter();
     void attachesPickedFilesAtTheCursor();
     void showsAttachmentsAsSettingsSay();
     void viLeavesHiddenFrontMatterAlone();
@@ -493,6 +494,30 @@ void TestNoteEditor::showsAttachmentsAsSettingsSay()
     QTRY_COMPARE(players(), 1);
 }
 
+void TestNoteEditor::offersATypeOnANoteWithoutFrontMatter()
+{
+    QString error;
+    QVERIFY(notefile::write(m_root + u"/Loose.md"_s, u"Just words.\n"_s, &error));
+    QTRY_VERIFY(m_vault->index()->note(u"Loose.md"_s));
+    m_vault->setCurrent(u"Loose.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    QQuickItem *panel = find(u"propertiesPanel"_s);
+    QTRY_COMPARE(body->property("text").toString(), u"Just words.\n"_s);
+    // The card is there with no front matter, its type to be set.
+    QTRY_VERIFY(panel->isVisible());
+    QTRY_COMPARE(find(u"propertyType"_s, panel)->property("text").toString(), u"No type"_s);
+    // Read shows nothing for a note with no properties.
+    m_settings->setReadMode(true);
+    QTRY_VERIFY(!panel->isVisible());
+    m_settings->setReadMode(false);
+    QTRY_VERIFY(panel->isVisible());
+    // Picking one writes the front matter.
+    QMetaObject::invokeMethod(panel, "typePicked", Q_ARG(QString, u"Character"_s));
+    QTRY_VERIFY2(body->property("text").toString().startsWith(u"---\ntype: Character\n"_s),
+                 qPrintable(body->property("text").toString()));
+    QVERIFY(body->property("text").toString().contains(u"Just words.\n"_s));
+}
+
 void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()
 {
     QFile file(m_root + u"/Mara Vey.md"_s);
@@ -517,8 +542,23 @@ void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()
         return keys;
     };
     QCOMPARE(rows().first(), u"type"_s);
-    // Those it leaves empty wait behind a button.
+    // Those it leaves empty show too, until hidden.
     QCOMPARE(panel->property("emptyCount").toInt(), rows().size() - 3);
+    QVERIFY(panel->property("showEmpty").toBool());
+    QQuickItem *emptyLine = find(u"showEmptyProperties"_s, panel);
+    QVERIFY(emptyLine && emptyLine->isVisible());
+    const auto emptyText = [emptyLine] {
+        return emptyLine->property("contentItem")
+            .value<QQuickItem *>()
+            ->property("text")
+            .toString();
+    };
+    QCOMPARE(emptyText(), u"Hide empty"_s);
+    QMetaObject::invokeMethod(emptyLine, "clicked");
+    QVERIFY(!panel->property("showEmpty").toBool());
+    QVERIFY(emptyText().contains(u"portrait"_s));
+    QMetaObject::invokeMethod(emptyLine, "clicked");
+    QVERIFY(panel->property("showEmpty").toBool());
     QCOMPARE(rows().last(), u"mood"_s);
     QVERIFY(rows().contains(u"portrait"_s));
     // The type heads the card, its name in line with the keys below it.
@@ -4896,6 +4936,9 @@ void TestNoteEditor::viKeepsTheCursorInViewOnScroll()
     m_vault->setCurrent(u"Long.md"_s);
     QQuickItem *body = find(u"body"_s);
     QTRY_VERIFY(body->property("text").toString().contains(u"Line 119"_s));
+    // The properties card, only a head on this note, laid out before the view moves under it.
+    QQuickItem *card = find(u"propertiesPanel"_s);
+    QTRY_VERIFY(card->height() < 3 * card->property("rowHeight").toReal());
     QQuickItem *scroll = find(u"scroll"_s);
     body->forceActiveFocus();
     body->setProperty("cursorPosition", 0);
@@ -4958,6 +5001,9 @@ void TestNoteEditor::viScrollLeavesPicturesDrawn()
     m_vault->setCurrent(u"Ashfall/Places/Pictured.md"_s);
     QQuickItem *body = find(u"body"_s);
     QTRY_VERIFY(body->property("text").toString().contains(u"Line 59"_s));
+    // The properties card, only a head on this note, laid out before the view moves under it.
+    QQuickItem *card = find(u"propertiesPanel"_s);
+    QTRY_VERIFY(card->height() < 3 * card->property("rowHeight").toReal());
     QQuickItem *scroll = find(u"scroll"_s);
     const auto pictures = [body] {
         int count = 0;

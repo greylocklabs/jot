@@ -7,8 +7,11 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Changed
 
-- The properties card always shows the note's type at its head, reading "No type" until one is
-  picked, so a type can be set without writing `type:` first.
+- The properties card is on every note, even one with no front matter yet, with the note's type
+  at its head, reading "No type" until one is picked, so a type can be set without writing
+  `type:` first. Read shows it only for notes that have properties.
+- A type's properties the note leaves empty show by default, ready to fill in; "Hide empty" puts
+  them away.
 
 ## 0.9.1 - 2026-12-02
 
