@@ -36,6 +36,14 @@
   </categories>
 
   <releases>
+    <release version="0.9.2" date="2026-12-02">
+      <description>
+        <ul>
+          <li>The properties card is on every note, even one with no front matter yet, with the note's type at its head, reading "No type" until one is picked, so a type can be set without writing type: first. Read shows it only for notes that have properties.</li>
+          <li>A type's properties the note leaves empty show by default, ready to fill in; "Hide empty" puts them away.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-02">
       <description>
         <ul>
