@@ -697,6 +697,13 @@ void TestNoteEditor::showsPropertiesInPlaceOfFrontMatter()
     QTRY_VERIFY(panel->isVisible());
     QVERIFY(panel->property("readOnly").toBool());
     m_settings->setReadMode(false);
+    // With none, the dropdown stays at the head to set one from.
+    m_vault->setNoteProperty(u"type"_s, QVariant());
+    QTRY_VERIFY(!find(u"body"_s)->property("text").toString().contains(u"type:"_s));
+    QTRY_COMPARE(find(u"propertyType"_s, panel)->property("text").toString(), u"No type"_s);
+    QMetaObject::invokeMethod(panel, "typePicked", Q_ARG(QString, u"Character"_s));
+    QTRY_VERIFY(find(u"body"_s)->property("text").toString().contains(u"type: Character"_s));
+    QTRY_COMPARE(find(u"propertyType"_s, panel)->property("text").toString(), u"Character"_s);
 }
 
 void TestNoteEditor::viLeavesHiddenFrontMatterAlone()
