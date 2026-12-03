@@ -18,7 +18,7 @@ Item {
     /// Shows the fields for a key of the note's own.
     property bool adding: false
     readonly property int emptyCount: rows.filter(row => !row.present).length
-    /// The type's row, which heads the card, when the note has one.
+    /// The type's row, when the note has one; the type's dropdown heads the card either way.
     readonly property var typeRow: rows.find(row => row.kind === "type") ?? null
     /// A row's height, kept small so the note's text starts soon.
     readonly property int rowHeight: Theme.compactRowHeight
@@ -106,7 +106,9 @@ Item {
                     id: typeEditor
 
                     anchors.verticalCenter: parent.verticalCenter
-                    active: root.typeRow !== null
+                    // Always there to be set, reading No type until it is; Read shows one only
+                    // when the note has it.
+                    active: !root.readOnly || root.typeRow !== null
                     sourceComponent: root.readOnly ? typeShown : typePicker
                 }
                 Row {

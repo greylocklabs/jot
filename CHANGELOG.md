@@ -3,6 +3,13 @@
 What changed in each version of Jot, for the people using it. Notes collect under Unreleased
 as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Changed
+
+- The properties card always shows the note's type at its head, reading "No type" until one is
+  picked, so a type can be set without writing `type:` first.
+
 ## 0.9.1 - 2026-12-02
 
 ### Added
