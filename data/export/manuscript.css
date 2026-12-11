@@ -6,6 +6,16 @@ body {
   max-width: 6.5in;
   margin: 1in auto;
 }
+/* A PDF made with WeasyPrint takes its margins from the page. */
+@page {
+  margin: 1in;
+}
+@media print {
+  body {
+    max-width: none;
+    margin: 0;
+  }
+}
 h1,
 h2,
 h3 {

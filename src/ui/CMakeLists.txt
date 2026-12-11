@@ -196,6 +196,7 @@ qt_add_resources(jotui "jot_export"
     FILES "${PROJECT_SOURCE_DIR}/data/export/manuscript.css"
           "${PROJECT_SOURCE_DIR}/data/export/manuscript.docx"
           "${PROJECT_SOURCE_DIR}/data/export/manuscript.odt"
+          "${PROJECT_SOURCE_DIR}/data/export/manuscript.yaml"
 )
 
 target_include_directories(jotui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

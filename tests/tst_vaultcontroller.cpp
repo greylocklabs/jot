@@ -1976,12 +1976,41 @@ void TestVaultController::exportsThroughPandoc()
              u"![photo.png](<%1>)\n"_s.arg(m_root + u"/Recipes/Pic.assets/photo.png"_s));
 
     // What Pandoc says on failing comes back.
+    m_vault->setPdfEngines({u"pdflatex"_s});
     QVERIFY(
         notefile::write(pandoc, u"#!/bin/sh\necho 'pdflatex not found' >&2\nexit 47\n"_s, &error));
     m_vault->exportNote(u"Welcome.md"_s, u"pdf"_s, u"standard"_s, QUrl::fromLocalFile(out));
     QTRY_COMPARE(exported.size(), 3);
     QCOMPARE(exported.last().first().toBool(), false);
     QVERIFY(exported.last().last().toString().contains(u"pdflatex not found"_s));
+
+    // LaTeX without a package Pandoc needs: Typst makes the PDF instead, when it is there.
+    QVERIFY(notefile::write(pandoc,
+                            u"#!/bin/sh\nfor a; do case $a in --output=*) out=${a#--output=};;"
+                            " --pdf-engine=pdflatex) echo \"! LaTeX Error: File \\`xcolor.sty'"
+                            " not found.\"; exit 43;; --pdf-engine=*) engine=${a#--pdf-engine=};;"
+                            " esac; done\necho \"$engine\" > \"$out\"\n"_s,
+                            &error));
+    const QString pdf = m_dir->filePath(u"Welcome.pdf"_s);
+    m_vault->setPdfEngines({u"pdflatex"_s, u"xelatex"_s, u"typst"_s, u"weasyprint"_s});
+    m_vault->exportNote(u"Welcome.md"_s, u"pdf"_s, u"standard"_s, QUrl::fromLocalFile(pdf));
+    QTRY_COMPARE(exported.size(), 4);
+    QCOMPARE(exported.last(), (QVariantList{true, pdf}));
+    QCOMPARE(readFile(pdf).trimmed(), u"typst"_s);
+    // Without one, it says which packages to install.
+    m_vault->setPdfEngines({u"pdflatex"_s});
+    m_vault->exportNote(u"Welcome.md"_s, u"pdf"_s, u"standard"_s, QUrl::fromLocalFile(pdf));
+    QTRY_COMPARE(exported.size(), 5);
+    QCOMPARE(exported.last().first().toBool(), false);
+    QVERIFY(exported.last().last().toString().contains(u"xcolor.sty"_s));
+    QVERIFY(exported.last().last().toString().contains(u"pandoc-pdf"_s));
+    // With no PDF engine at all, Pandoc is not run.
+    m_vault->setPdfEngines({});
+    QVERIFY(!m_vault->pdfEngineFound());
+    m_vault->exportNote(u"Welcome.md"_s, u"pdf"_s, u"standard"_s, QUrl::fromLocalFile(pdf));
+    QTRY_COMPARE(exported.size(), 6);
+    QCOMPARE(exported.last().first().toBool(), false);
+    QVERIFY(exported.last().last().toString().contains(u"pandoc-pdf"_s));
 
     m_vault->setPandoc(m_dir->filePath(u"missing"_s));
     QVERIFY(!m_vault->pandocFound());

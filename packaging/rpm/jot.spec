@@ -53,8 +53,9 @@ Requires:       qt6-qtwebengine
 # Syncing with a git repository runs git, and Git LFS for large files.
 Requires:       git-core
 Requires:       git-lfs
-# Exporting a note runs Pandoc.
+# Exporting a note runs Pandoc, and its PDFs need the TeX packages in pandoc-pdf.
 Recommends:     pandoc
+Suggests:       pandoc-pdf
 # Spellcheck reads the desktop's Hunspell dictionaries.
 Recommends:     kf6-sonnet-hunspell
 

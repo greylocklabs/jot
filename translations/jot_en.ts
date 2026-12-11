@@ -621,7 +621,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Export needs Pandoc, from your distribution&apos;s packages, such as pandoc on Fedora, Debian and Arch. PDFs also need a LaTeX engine, such as texlive.</source>
+        <source>Export needs Pandoc, from your distribution&apos;s packages, such as pandoc on Fedora, Debian and Arch.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -642,6 +642,10 @@
     </message>
     <message>
         <source>Standard manuscript (Shunn)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PDFs need LaTeX, Typst or WeasyPrint. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6917,7 +6921,15 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Install pandoc-pdf on Fedora, texlive-latex-recommended and texlive-latex-extra on Debian and Ubuntu, or texlive-latexextra and texlive-fontsrecommended on Arch. Typst or WeasyPrint work too, and need no TeX packages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Export needs Pandoc, which is not installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PDFs need LaTeX, Typst or WeasyPrint, and none is installed. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6930,6 +6942,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Could not write the note out for Pandoc: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>LaTeX is missing %1, which Pandoc&apos;s PDFs need. %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

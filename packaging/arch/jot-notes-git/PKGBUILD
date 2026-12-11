@@ -12,6 +12,8 @@ depends=(gcc-libs glibc git git-lfs hicolor-icon-theme libyaml qt6-base qt6-decl
          qt6-multimedia qt6-svg qt6-webengine qtkeychain-qt6 sonnet syntax-highlighting
          tinyxml2 tomlplusplus)
 optdepends=('pandoc-cli: exporting notes'
+            'texlive-latexextra: exporting notes as PDFs'
+            'texlive-fontsrecommended: exporting notes as PDFs'
             'hunspell-en_us: an English dictionary for spellcheck')
 makedepends=(cmake ninja qt6-tools)
 provides=(jot)

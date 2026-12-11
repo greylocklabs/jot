@@ -25,6 +25,7 @@
 #include <QQmlEngine>
 #include <QSet>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
 #include <QUrl>
@@ -268,12 +269,18 @@ public:
     }
     /// Whether Pandoc, which export runs, is installed.
     Q_INVOKABLE bool pandocFound() const;
+    /// Whether a program Pandoc makes PDFs with is installed: LaTeX, Typst or WeasyPrint.
+    Q_INVOKABLE bool pdfEngineFound() const { return !pdfEnginesFound().isEmpty(); }
+    /// Which distribution packages make PDFs, for when they are missing.
+    Q_INVOKABLE static QString pdfPackagesHint();
     /// Writes the note at `path` to `to` as `format` with Pandoc, in the background, in
     /// `preset`'s look: "standard" or "manuscript". exported() says how it went.
     Q_INVOKABLE void exportNote(const QString &path, const QString &format, const QString &preset,
                                 const QUrl &to);
     /// For tests: the Pandoc to run.
     void setPandoc(const QString &program) { m_pandoc = program; }
+    /// For tests: the PDF engines, of jot::pdfEngines(), taken as installed.
+    void setPdfEngines(const QStringList &engines) { m_pdfEngines = engines; }
     /// Shows today's daily note, making it from the daily template, or empty, the first time.
     Q_INVOKABLE QString openDailyNote();
     /// Whether the note at `path` is a daily note, `<daily folder>/YYYY-MM-DD.md`.
@@ -796,6 +803,14 @@ Q_SIGNALS:
     void todoistImportFinished(const QVariantMap &summary);
 
 private:
+    /// The PDF engines installed, best first.
+    [[nodiscard]] QStringList pdfEnginesFound() const;
+    /// Runs Pandoc with `arguments` for the first of `engines`, or for none outside a PDF, in
+    /// `work`, to write `output`. Should LaTeX lack a package, the next engine that needs
+    /// none has a go.
+    void runPandoc(const std::function<QStringList(const QString &)> &arguments,
+                   QStringList engines, const std::shared_ptr<QTemporaryDir> &work,
+                   const QString &output);
     /// Writes `to` for `from` where other types than `id` build on it or link to it by name.
     void renameInOtherTypes(const QString &id, const QString &from, const QString &to);
     /// Writes the starter types into a vault that has no types folder.
@@ -1058,6 +1073,7 @@ private:
     QDate m_today;
     std::unique_ptr<WritingStats> m_stats;
     QString m_pandoc;
+    std::optional<QStringList> m_pdfEngines;
     int m_cursorPosition = 0;
     int m_openingCursor = 0;
     QTimer m_saveTimer;

@@ -48,6 +48,8 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
 Recommends: pandoc,
             sonnet6-plugins,
             hunspell-en-us
+Suggests: texlive-latex-recommended,
+          texlive-latex-extra
 Description: plain-file notes for Linux
  Jot is a Markdown notes app for Linux. Notes are plain files in a folder
  you choose, and sync is optional. It shares its look and its themes with

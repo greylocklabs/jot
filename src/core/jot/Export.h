@@ -29,13 +29,24 @@ struct ExportFormat
                                      const std::function<QString(const QString &)> &embedPath,
                                      bool *toc);
 
+/// The programs Pandoc can make a PDF with, in the order Jot tries them: LaTeX's, then Typst and
+/// WeasyPrint, which need no TeX packages.
+[[nodiscard]] QStringList pdfEngines();
+
+/// Whether `engine`, one of pdfEngines(), is LaTeX's.
+[[nodiscard]] bool isLatexEngine(QStringView engine);
+
+/// The file TeX could not find, such as "xcolor.sty", as Pandoc's `said` reports it, or nothing.
+[[nodiscard]] QString missingTexFile(QStringView said);
+
 /// What to run Pandoc with to write `input`, a file of exportMarkdown(), to `output` as
-/// `format`. `preset` is "standard" or "manuscript", standard manuscript format (Shunn), whose
-/// files are in `presets`. `resources` is where relative image paths are found.
+/// `format`, a PDF with `engine`. `preset` is "standard" or "manuscript", standard manuscript
+/// format (Shunn), whose files are in `presets`. `resources` is where relative image paths are
+/// found.
 [[nodiscard]] QStringList pandocArguments(const QString &format, const QString &preset,
                                           const QString &input, const QString &output,
                                           const QString &title, bool toc, const QString &resources,
-                                          const QString &presets);
+                                          const QString &presets, const QString &engine = {});
 
 /// What Pandoc runs with besides the desktop's environment: TeX's paranoid setting, so making a
 /// PDF reads and writes no file outside the folder it runs in, nor a hidden one, whatever a

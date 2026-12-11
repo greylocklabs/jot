@@ -35,3 +35,12 @@ characters a line holds before it wraps, and a vault can set its own `lineWidth`
 Under each note are its words, characters and those written today. Front matter `target: 2000`
 gives a note a word target, and Settings, Writing, a daily goal. Spelling is checked in the
 language `lang:` names, or the desktop's.
+
+## Export
+
+"Export the note..." writes the note out with [Pandoc](https://pandoc.org) as a Word or
+OpenDocument file, a PDF, an ePub book or a web page, in Pandoc's own look or standard manuscript
+format. PDFs use LaTeX when it has the packages Pandoc needs, and otherwise Typst or WeasyPrint if
+one is installed. For LaTeX, install `pandoc-pdf` on Fedora, `texlive-latex-recommended` and
+`texlive-latex-extra` on Debian and Ubuntu, or `texlive-latexextra` and
+`texlive-fontsrecommended` on Arch.
