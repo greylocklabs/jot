@@ -16,10 +16,6 @@ on:
         description: Which packages to build, as a JSON list of arch and manjaro.
         default: '["arch", "manjaro"]'
         type: string
-      ref:
-        description: What to check out for the PKGBUILDs, if not the caller's ref.
-        default: ""
-        type: string
       release:
         description: A build for a release, with link-time optimization.
         default: false
@@ -41,8 +37,6 @@ jobs:
     container: ${{ matrix.name == 'manjaro' && 'manjarolinux/base:latest' || 'archlinux:latest' }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -55,8 +49,11 @@ jobs:
           JOT_DROPBOX_APP_KEY: ${{ secrets.JOT_DROPBOX_APP_KEY }}
           JOT_GOOGLE_CLIENT_ID: ${{ secrets.JOT_GOOGLE_CLIENT_ID }}
           JOT_GOOGLE_CLIENT_SECRET: ${{ secrets.JOT_GOOGLE_CLIENT_SECRET }}
+          VERSION: ${{ inputs.version }}
+          FLAVOR: ${{ matrix.name }}
+          RELEASE: ${{ inputs.release }}
         run: |
-          version="${{ inputs.version }}"
+          version="$VERSION"
           pacman -Syu --noconfirm --needed base-devel git
           # Manjaro's image comes with a builder user already.
           id builder >/dev/null 2>&1 || useradd -m builder
@@ -80,14 +77,14 @@ jobs:
           chown -R builder /build-git
           (cd /build-git && sudo -u builder makepkg --nobuild --nodeps --noconfirm)
           # As for the rpm, link-time optimization only for a release.
-          [ "${{ inputs.release }}" = true ] || echo 'options=(!lto)' >> /build/PKGBUILD
+          [ "$RELEASE" = true ] || echo 'options=(!lto)' >> /build/PKGBUILD
           cd /build
           sudo -u builder --preserve-env=JOT_DROPBOX_APP_KEY,JOT_GOOGLE_CLIENT_ID,JOT_GOOGLE_CLIENT_SECRET \
             makepkg --syncdeps --noconfirm
           mkdir "$GITHUB_WORKSPACE/pkg"
           for file in "jot-$version"-*-x86_64.pkg.tar.zst; do
             # The package is still jot; only Manjaro's file is named apart, as Ubuntu's deb is.
-            if [ "${{ matrix.name }}" = manjaro ]; then
+            if [ "$FLAVOR" = manjaro ]; then
               cp "$file" "$GITHUB_WORKSPACE/pkg/jot-manjaro-${file#jot-}"
             else
               cp "$file" "$GITHUB_WORKSPACE/pkg/"
