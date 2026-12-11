@@ -1208,12 +1208,35 @@ bool VaultController::pandocFound() const
                                : !QStandardPaths::findExecutable(u"pandoc"_s).isEmpty();
 }
 
+QString VaultController::pdfPackagesHint()
+{
+    return tr("Install pandoc-pdf on Fedora, texlive-latex-recommended and texlive-latex-extra on "
+              "Debian and Ubuntu, or texlive-latexextra and texlive-fontsrecommended on Arch. "
+              "Typst or WeasyPrint work too, and need no TeX packages.");
+}
+
+QStringList VaultController::pdfEnginesFound() const
+{
+    if (m_pdfEngines)
+        return *m_pdfEngines;
+    QStringList found;
+    for (const QString &engine : pdfEngines()) {
+        if (!QStandardPaths::findExecutable(engine).isEmpty())
+            found << engine;
+    }
+    return found;
+}
+
 void VaultController::exportNote(const QString &path, const QString &format, const QString &preset,
                                  const QUrl &to)
 {
     const auto fail = [this](const QString &why) { Q_EMIT exported(false, why); };
     if (!m_vault || !pandocFound())
         return fail(tr("Export needs Pandoc, which is not installed."));
+    const QStringList engines = format == u"pdf"_s ? pdfEnginesFound() : QStringList{QString()};
+    if (engines.isEmpty())
+        return fail(tr("PDFs need LaTeX, Typst or WeasyPrint, and none is installed. %1")
+                        .arg(pdfPackagesHint()));
     if (path == m_current)
         saveNow();
     QString error;
@@ -1234,9 +1257,21 @@ void VaultController::exportNote(const QString &path, const QString &format, con
     if (!notefile::write(input, markdown, &error))
         return fail(tr("Could not write the note out for Pandoc: %1").arg(error));
     const QString output = to.toLocalFile();
-    const QStringList arguments =
-        pandocArguments(format, preset, input, output, titleOf(path), toc,
-                        QFileInfo(m_vault->absolute(path)).path(), work->path());
+    const QString title = titleOf(path);
+    const QString resources = QFileInfo(m_vault->absolute(path)).path();
+    const QString presets = work->path();
+    runPandoc(
+        [=](const QString &engine) {
+            return pandocArguments(format, preset, input, output, title, toc, resources, presets,
+                                   engine);
+        },
+        engines, work, output);
+}
+
+void VaultController::runPandoc(const std::function<QStringList(const QString &)> &arguments,
+                                QStringList engines, const std::shared_ptr<QTemporaryDir> &work,
+                                const QString &output)
+{
     auto *process = new QProcess(this);
     process->setProcessChannelMode(QProcess::MergedChannels);
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
@@ -1245,26 +1280,40 @@ void VaultController::exportNote(const QString &path, const QString &format, con
     process->setProcessEnvironment(environment);
     // TeX in paranoid mode still reads below the folder it runs in, so that is the throwaway one.
     process->setWorkingDirectory(work->path());
-    connect(process, &QProcess::finished, this,
-            [this, process, work, output](int code, QProcess::ExitStatus status) {
-                process->deleteLater();
-                const QString said = QString::fromUtf8(process->readAll()).trimmed();
-                if (status == QProcess::NormalExit && code == 0) {
-                    Q_EMIT exported(true, output);
+    connect(
+        process, &QProcess::finished, this,
+        [this, process, arguments, engines, work, output](int code, QProcess::ExitStatus status) {
+            process->deleteLater();
+            const QString said = QString::fromUtf8(process->readAll()).trimmed();
+            if (status == QProcess::NormalExit && code == 0) {
+                Q_EMIT exported(true, output);
+                return;
+            }
+            qCWarning(lcVault) << "pandoc failed:" << said;
+            const QString missing = missingTexFile(said);
+            if (!missing.isEmpty()) {
+                const auto other =
+                    std::find_if(engines.cbegin() + 1, engines.cend(),
+                                 [](const QString &engine) { return !isLatexEngine(engine); });
+                if (other != engines.cend()) {
+                    runPandoc(arguments, QStringList(other, engines.cend()), work, output);
                     return;
                 }
-                qCWarning(lcVault) << "pandoc failed:" << said;
-                Q_EMIT exported(false, said.isEmpty()
-                                           ? tr("Pandoc stopped without saying why.")
-                                           : tr("Pandoc said: %1").arg(said.section(u'\n', 0, 2)));
-            });
+                Q_EMIT exported(false, tr("LaTeX is missing %1, which Pandoc's PDFs need. %2")
+                                           .arg(missing, pdfPackagesHint()));
+                return;
+            }
+            Q_EMIT exported(false, said.isEmpty()
+                                       ? tr("Pandoc stopped without saying why.")
+                                       : tr("Pandoc said: %1").arg(said.section(u'\n', 0, 2)));
+        });
     connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart)
             return;
         process->deleteLater();
         Q_EMIT exported(false, tr("Pandoc did not start: %1").arg(process->errorString()));
     });
-    process->start(m_pandoc.isEmpty() ? u"pandoc"_s : m_pandoc, arguments);
+    process->start(m_pandoc.isEmpty() ? u"pandoc"_s : m_pandoc, arguments(engines.first()));
 }
 
 QVariantList VaultController::dataKinds()

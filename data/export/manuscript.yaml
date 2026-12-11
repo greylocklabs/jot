@@ -1,0 +1,7 @@
+# Standard manuscript format (Shunn) for a PDF made with Typst, whose margins Pandoc takes only
+# as metadata: Courier's metric twin, 12pt, one-inch margins. Double spacing is set in Export.cpp.
+margin:
+  x: 1in
+  y: 1in
+mainfont: Liberation Mono
+fontsize: 12pt

@@ -119,26 +119,58 @@ QString exportMarkdown(QStringView note, const std::function<QString(const QStri
     return lines.join(u'\n');
 }
 
+QStringList pdfEngines()
+{
+    return {u"pdflatex"_s, u"xelatex"_s, u"lualatex"_s, u"typst"_s, u"weasyprint"_s};
+}
+
+bool isLatexEngine(QStringView engine)
+{
+    return engine.endsWith(u"latex");
+}
+
+QString missingTexFile(QStringView said)
+{
+    static const QRegularExpression missing(uR"(File `([^']+)' not found)"_s);
+    return missing.matchView(said).captured(1);
+}
+
 QStringList pandocArguments(const QString &format, const QString &preset, const QString &input,
                             const QString &output, const QString &title, bool toc,
-                            const QString &resources, const QString &presets)
+                            const QString &resources, const QString &presets, const QString &engine)
 {
+    const bool pdf = format == u"pdf"_s;
     // A note's raw TeX or HTML could have Pandoc read any file it can, so neither is let in.
     QStringList arguments{u"--from=markdown-raw_tex-raw_html-raw_attribute"_s,
-                          u"--to=%1"_s.arg(format == u"pdf"_s ? u"pdf"_s : format),
-                          u"--output=%1"_s.arg(output), u"--resource-path=%1"_s.arg(resources),
+                          u"--to=%1"_s.arg(format), u"--output=%1"_s.arg(output),
+                          u"--resource-path=%1"_s.arg(resources),
                           u"--metadata=title:%1"_s.arg(title)};
-    if (format == u"html"_s || format == u"pdf"_s)
+    if (format == u"html"_s || pdf)
         arguments << u"--standalone"_s;
     if (format == u"html"_s)
         arguments << u"--embed-resources"_s;
     if (toc)
         arguments << u"--toc"_s;
+    if (pdf && !engine.isEmpty())
+        arguments << u"--pdf-engine=%1"_s.arg(engine);
+    const bool typst = pdf && engine == u"typst"_s;
+    if (typst) {
+        // Typst reads only below its root, and Pandoc's file for it is not where the pictures are.
+        // A note can name no file in it, as exportMarkdown() keeps pictures to the vault's.
+        arguments << u"--pdf-engine-opt=--root=/"_s;
+        // Typst stops on Pandoc's template without a font; this one comes with Typst.
+        if (preset != u"manuscript"_s)
+            arguments << u"--variable=mainfont:Libertinus Serif"_s;
+    }
     if (preset == u"manuscript"_s) {
         const QDir files(presets);
         if (format == u"docx"_s || format == u"odt"_s)
             arguments << u"--reference-doc=%1"_s.arg(files.filePath(u"manuscript."_s + format));
-        else if (format == u"pdf"_s)
+        else if (typst)
+            arguments << u"--metadata-file=%1"_s.arg(files.filePath(u"manuscript.yaml"_s))
+                      << u"--variable=include-before:#set par(leading: 1.6em, spacing: 1.6em, "
+                         "first-line-indent: 0.5in)"_s;
+        else if (pdf && engine != u"weasyprint"_s)
             arguments << u"--variable=fontfamily:courier"_s << u"--variable=fontsize:12pt"_s
                       << u"--variable=linestretch:2"_s << u"--variable=geometry:margin=1in"_s;
         else

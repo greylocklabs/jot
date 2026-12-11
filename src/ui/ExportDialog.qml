@@ -17,6 +17,7 @@ Popup {
     property string message
 
     readonly property bool pandoc: Vault.pandocFound()
+    readonly property bool pdfEngine: Vault.pdfEngineFound()
 
     anchors.centerIn: Overlay.overlay
     width: 420
@@ -77,7 +78,7 @@ Popup {
             width: parent.width
             wrapMode: Text.Wrap
             text: qsTr(
-                      "Export needs Pandoc, from your distribution's packages, such as pandoc on Fedora, Debian and Arch. PDFs also need a LaTeX engine, such as texlive.")
+                      "Export needs Pandoc, from your distribution's packages, such as pandoc on Fedora, Debian and Arch.")
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: Theme.textSm
@@ -130,6 +131,17 @@ Popup {
                 Accessible.name: qsTr("Look")
                 onActivated: value => root.preset = value
             }
+        }
+
+        Text {
+            objectName: "pdfHint"
+            visible: root.pandoc && root.format === "pdf" && !root.pdfEngine
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: qsTr("PDFs need LaTeX, Typst or WeasyPrint. %1").arg(Vault.pdfPackagesHint())
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.textSm
         }
 
         Text {

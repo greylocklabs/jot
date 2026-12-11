@@ -3,6 +3,14 @@
 What changed in each version of Jot, for the people using it. Notes collect under Unreleased
 as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Fixed
+
+- PDF export no longer fails when LaTeX lacks a package Pandoc needs: it makes the PDF with
+  Typst or WeasyPrint when one is installed, and otherwise names the packages to install. The
+  Export dialog names them too when nothing to make PDFs with is installed.
+
 ## 0.9.2 - 2026-12-02
 
 ### Changed
