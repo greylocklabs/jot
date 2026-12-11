@@ -22,8 +22,9 @@ Pushing the tag runs the release workflow. It checks the versions again, builds 
 and the `.deb`, `.rpm`, Arch and Manjaro packages, installs each on a clean Fedora, Debian, Ubuntu,
 Arch and Manjaro and runs it, and publishes a GitHub release with the notes from `CHANGELOG.md`.
 The Arch and Manjaro packages do not hold the release back: when one fails, the release goes out
-without it. Pull requests that
-touch the packaging run the same builds without publishing.
+without it, and an issue names the missing package. Once the build is fixed, run the "Add Arch
+packages to a release" workflow with the release's tag to build the package and attach it. Pull
+requests that touch the packaging run the same builds without publishing.
 
 After the release, the `aur` job pushes `packaging/arch/jot` and `packaging/arch/jot-notes-git`,
 with the release's version and checksum filled in, to the AUR. It needs an AUR account's SSH key in

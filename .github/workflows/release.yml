@@ -36,10 +36,10 @@ jobs:
           arch=true
           if [ -n "$PR" ]; then
             files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename')"
-            grep -qE '^(packaging/|core$|\.gitmodules$|tests/package_smoke\.sh$|CHANGELOG\.md$|\.github/workflows/release\.yml$)' <<<"$files" ||
+            grep -qE '^(packaging/|core$|\.gitmodules$|tests/package_smoke\.sh$|CHANGELOG\.md$|\.github/workflows/(release|arch)\.yml$)' <<<"$files" ||
               packaging=false
             # The slowest build, so only for what can change it, not the release notes.
-            grep -qE '^(packaging/arch/|core$|\.gitmodules$|\.github/workflows/release\.yml$)' <<<"$files" ||
+            grep -qE '^(packaging/arch/|core$|\.gitmodules$|\.github/workflows/(release|arch)\.yml$)' <<<"$files" ||
               arch=false
           fi
           echo "packaging=$packaging" >> "$GITHUB_OUTPUT"
@@ -157,103 +157,16 @@ jobs:
           path: "*.deb"
           if-no-files-found: error
 
-  # The Arch package, from the AUR's PKGBUILD built against this source and run
-  # once installed, and the PKGBUILDs the AUR gets; and the same PKGBUILD built on
-  # Manjaro, whose libraries lag Arch's, as jot-manjaro-*. Arch moves quickly, so a
-  # failure here does not hold back the release; it goes out without one.
+  # The Arch and Manjaro packages. Arch moves quickly, so a failure here does not hold
+  # back the release; it goes out without the package, and an issue says so.
   arch:
     needs: [changes, source]
     if: needs.changes.outputs.arch == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: arch
-            image: archlinux:latest
-          - name: manjaro
-            image: manjarolinux/base:latest
-    name: arch (${{ matrix.name }})
-    # Manjaro's build shows when it fails, but holds back neither the AUR nor the release.
-    continue-on-error: ${{ matrix.name == 'manjaro' }}
-    runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: source
-
-      - name: Build the package
-        # The same sync clients as the rpm and deb, from the environment; the
-        # AUR's PKGBUILD leaves them out.
-        env:
-          JOT_DROPBOX_APP_KEY: ${{ secrets.JOT_DROPBOX_APP_KEY }}
-          JOT_GOOGLE_CLIENT_ID: ${{ secrets.JOT_GOOGLE_CLIENT_ID }}
-          JOT_GOOGLE_CLIENT_SECRET: ${{ secrets.JOT_GOOGLE_CLIENT_SECRET }}
-        run: |
-          version="${{ needs.source.outputs.version }}"
-          pacman -Syu --noconfirm --needed base-devel git
-          # Manjaro's image comes with a builder user already.
-          id builder >/dev/null 2>&1 || useradd -m builder
-          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
-          sum="$(sha256sum "jot-$version.tar.xz" | cut -d' ' -f1)"
-          # The AUR's copies: the release's version and tarball checksum filled in.
-          mkdir -p aur
-          cp -r packaging/arch/jot packaging/arch/jot-notes-git aur/
-          sed -i -e "s/^pkgver=.*/pkgver=$version/" \
-            -e "0,/^sha256sums=('[^']*'/s//sha256sums=('$sum'/" aur/jot/PKGBUILD
-          sed -i "s/^pkgver=.*/pkgver=$version.r0.g0000000/" aur/jot-notes-git/PKGBUILD
-          mkdir /build
-          cp aur/jot/PKGBUILD "jot-$version.tar.xz" /build/
-          chown -R builder /build aur
-          for dir in aur/jot aur/jot-notes-git; do
-            (cd "$dir" && sudo -u builder makepkg --printsrcinfo | tee .SRCINFO >/dev/null)
-          done
-          # The build from main is not built here, but its sources are fetched and its
-          # prepare() and pkgver() run, so a mistake in them does not reach the AUR.
-          cp -r aur/jot-notes-git /build-git
-          chown -R builder /build-git
-          (cd /build-git && sudo -u builder makepkg --nobuild --nodeps --noconfirm)
-          # As for the rpm, link-time optimization only for a release.
-          [ "$GITHUB_REF_TYPE" = tag ] || echo 'options=(!lto)' >> /build/PKGBUILD
-          cd /build
-          sudo -u builder --preserve-env=JOT_DROPBOX_APP_KEY,JOT_GOOGLE_CLIENT_ID,JOT_GOOGLE_CLIENT_SECRET \
-            makepkg --syncdeps --noconfirm
-          mkdir "$GITHUB_WORKSPACE/pkg"
-          for file in "jot-$version"-*-x86_64.pkg.tar.zst; do
-            # The package is still jot; only Manjaro's file is named apart, as Ubuntu's deb is.
-            if [ "${{ matrix.name }}" = manjaro ]; then
-              cp "$file" "$GITHUB_WORKSPACE/pkg/jot-manjaro-${file#jot-}"
-            else
-              cp "$file" "$GITHUB_WORKSPACE/pkg/"
-            fi
-          done
-
-      - name: Run what was installed
-        run: |
-          pacman -U --noconfirm pkg/*.pkg.tar.zst
-          tests/package_smoke.sh shots
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.name }}
-          path: pkg/*.pkg.tar.zst
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        if: matrix.name == 'arch'
-        with:
-          name: aur
-          path: aur
-          include-hidden-files: true
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: installed-${{ matrix.name }}
-          path: shots/
-          if-no-files-found: error
+    uses: ./.github/workflows/arch.yml
+    with:
+      version: ${{ needs.source.outputs.version }}
+      release: ${{ github.ref_type == 'tag' }}
+    secrets: inherit
 
   # Each package installed on a clean system, and run, before it is published.
   installed:
@@ -336,6 +249,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -350,6 +264,26 @@ jobs:
             --title "Jot ${{ needs.source.outputs.version }}" \
             --notes-file dist/notes.md \
             dist/jot-*.tar.xz $(find dist -name '*.deb' -o -name '*.rpm' -o -name '*.pkg.tar.zst')
+
+      - name: Say which Arch package was left out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          shopt -s nullglob
+          missing=()
+          arch=(dist/jot-[0-9]*.pkg.tar.zst)
+          manjaro=(dist/jot-manjaro-*.pkg.tar.zst)
+          [ ${#arch[@]} -gt 0 ] || missing+=(Arch)
+          [ ${#manjaro[@]} -gt 0 ] || missing+=(Manjaro)
+          [ ${#missing[@]} -gt 0 ] || exit 0
+          what="${missing[0]} package"
+          [ ${#missing[@]} -eq 1 ] || what="Arch and Manjaro packages"
+          gh issue create --repo "$GITHUB_REPOSITORY" --label area:packaging \
+            --title "Add the $what to $GITHUB_REF_NAME" \
+            --body "$GITHUB_REF_NAME went out without the $what, as the build failed: $RUN
+
+          Once the build is fixed, run \"Add Arch packages to a release\" (arch-add.yml) for $GITHUB_REF_NAME."
 
   # The AUR's jot and jot-notes-git, once the release is out. It needs an AUR
   # account's SSH key in AUR_SSH_PRIVATE_KEY; without one it says so and stops.
