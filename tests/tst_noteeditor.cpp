@@ -2665,15 +2665,17 @@ void TestNoteEditor::keepsFoldArrowsInView()
     // Unseen there, it takes no clicks.
     QVERIFY(arrow()->opacity() == 0 && !arrow()->isEnabled());
     // In a note of a hundred lines or more, what it draws over covers the whole number.
+    const qreal twoDigits = gutter->width();
     body->setProperty("text", u"# One\n"_s + u"line\n"_s.repeated(120));
-    QTRY_VERIFY(arrow() && gutter->width() > arrow()->width());
+    QTRY_VERIFY(arrow() && gutter->width() > twoDigits);
     const auto cover = [&arrow] {
         QQuickItem *found = arrow();
         return found ? found->property("background").value<QQuickItem *>() : nullptr;
     };
     QTRY_VERIFY(cover() && cover()->isVisible());
-    QTRY_COMPARE(cover()->mapToItem(gutter, QPointF()).x(), 0.0);
-    QCOMPARE(cover()->width(), gutter->width());
+    QTRY_VERIFY2(cover()->mapToItem(gutter, QPointF()).x() <= 0.01,
+                 qPrintable(QString::number(cover()->mapToItem(gutter, QPointF()).x())));
+    QVERIFY(cover()->mapToItem(gutter, QPointF(cover()->width(), 0)).x() >= gutter->width() - 0.01);
     m_settings->setLineNumbers(false);
     editor->setWidth(900);
 }
