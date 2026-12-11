@@ -265,27 +265,19 @@ jobs:
             --notes-file dist/notes.md \
             dist/jot-*.tar.xz $(find dist -name '*.deb' -o -name '*.rpm' -o -name '*.pkg.tar.zst')
 
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          path: app
+
       - name: Say which Arch package was left out
         # The release is out by now, so this holds back nothing after it.
         continue-on-error: true
+        working-directory: app
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          shopt -s nullglob
-          missing=()
-          arch=(dist/jot-[0-9]*.pkg.tar.zst)
-          manjaro=(dist/jot-manjaro-*.pkg.tar.zst)
-          [ ${#arch[@]} -gt 0 ] || missing+=(Arch)
-          [ ${#manjaro[@]} -gt 0 ] || missing+=(Manjaro)
-          [ ${#missing[@]} -gt 0 ] || exit 0
-          what="${missing[0]} package"
-          [ ${#missing[@]} -eq 1 ] || what="Arch and Manjaro packages"
-          gh issue create --repo "$GITHUB_REPOSITORY" --label area:packaging \
-            --title "Add the $what to $GITHUB_REF_NAME" \
-            --body "$GITHUB_REF_NAME went out without the $what, as the build failed: $RUN
-
-          Once the build is fixed, run \"Add Arch packages to a release\" (arch-add.yml) for $GITHUB_REF_NAME."
+        run: core/tooling/arch-missing.sh ../dist "$GITHUB_REF_NAME" "$RUN"
 
   # The AUR's jot and jot-notes-git, once the release is out. It needs an AUR
   # account's SSH key in AUR_SSH_PRIVATE_KEY; without one it says so and stops.

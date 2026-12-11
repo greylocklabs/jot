@@ -1,6 +1,6 @@
 name: Arch packages
 
-# The Arch package, from the AUR's PKGBUILD built against the source tarball in the
+# The Arch package, built by core/tooling/arch-package.sh from the source tarball in the
 # caller's "source" artifact and run once installed, and the PKGBUILDs the AUR gets; and
 # the same PKGBUILD built on Manjaro, whose libraries lag Arch's, as jot-manjaro-*.
 # Used by release.yml and by arch-add.yml, which adds them to a release afterwards.
@@ -36,7 +36,13 @@ jobs:
     runs-on: ubuntu-latest
     container: ${{ matrix.name == 'manjaro' && 'manjarolinux/base:latest' || 'archlinux:latest' }}
     steps:
+      # Without git, checkout cannot fetch core.
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - uses: actions/download-artifact@v8
         with:
@@ -51,45 +57,8 @@ jobs:
           JOT_GOOGLE_CLIENT_SECRET: ${{ secrets.JOT_GOOGLE_CLIENT_SECRET }}
           VERSION: ${{ inputs.version }}
           FLAVOR: ${{ matrix.name }}
-          RELEASE: ${{ inputs.release }}
-        run: |
-          version="$VERSION"
-          pacman -Syu --noconfirm --needed base-devel git
-          # Manjaro's image comes with a builder user already.
-          id builder >/dev/null 2>&1 || useradd -m builder
-          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
-          sum="$(sha256sum "jot-$version.tar.xz" | cut -d' ' -f1)"
-          # The AUR's copies: the release's version and tarball checksum filled in.
-          mkdir -p aur
-          cp -r packaging/arch/jot packaging/arch/jot-notes-git aur/
-          sed -i -e "s/^pkgver=.*/pkgver=$version/" \
-            -e "0,/^sha256sums=('[^']*'/s//sha256sums=('$sum'/" aur/jot/PKGBUILD
-          sed -i "s/^pkgver=.*/pkgver=$version.r0.g0000000/" aur/jot-notes-git/PKGBUILD
-          mkdir /build
-          cp aur/jot/PKGBUILD "jot-$version.tar.xz" /build/
-          chown -R builder /build aur
-          for dir in aur/jot aur/jot-notes-git; do
-            (cd "$dir" && sudo -u builder makepkg --printsrcinfo | tee .SRCINFO >/dev/null)
-          done
-          # The build from main is not built here, but its sources are fetched and its
-          # prepare() and pkgver() run, so a mistake in them does not reach the AUR.
-          cp -r aur/jot-notes-git /build-git
-          chown -R builder /build-git
-          (cd /build-git && sudo -u builder makepkg --nobuild --nodeps --noconfirm)
-          # As for the rpm, link-time optimization only for a release.
-          [ "$RELEASE" = true ] || echo 'options=(!lto)' >> /build/PKGBUILD
-          cd /build
-          sudo -u builder --preserve-env=JOT_DROPBOX_APP_KEY,JOT_GOOGLE_CLIENT_ID,JOT_GOOGLE_CLIENT_SECRET \
-            makepkg --syncdeps --noconfirm
-          mkdir "$GITHUB_WORKSPACE/pkg"
-          for file in "jot-$version"-*-x86_64.pkg.tar.zst; do
-            # The package is still jot; only Manjaro's file is named apart, as Ubuntu's deb is.
-            if [ "$FLAVOR" = manjaro ]; then
-              cp "$file" "$GITHUB_WORKSPACE/pkg/jot-manjaro-${file#jot-}"
-            else
-              cp "$file" "$GITHUB_WORKSPACE/pkg/"
-            fi
-          done
+          RELEASE: ${{ inputs.release && 'release' || '' }}
+        run: core/tooling/arch-package.sh "$VERSION" "$FLAVOR" "$RELEASE"
 
       - name: Run what was installed
         run: |
