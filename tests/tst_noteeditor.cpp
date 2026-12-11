@@ -2664,6 +2664,16 @@ void TestNoteEditor::keepsFoldArrowsInView()
     QTRY_COMPARE(arrow()->x(), gutter->x() + gutter->width() - arrow()->width());
     // Unseen there, it takes no clicks.
     QVERIFY(arrow()->opacity() == 0 && !arrow()->isEnabled());
+    // In a note of a hundred lines or more, what it draws over covers the whole number.
+    body->setProperty("text", u"# One\n"_s + u"line\n"_s.repeated(120));
+    QTRY_VERIFY(arrow() && gutter->width() > arrow()->width());
+    const auto cover = [&arrow] {
+        QQuickItem *found = arrow();
+        return found ? found->property("background").value<QQuickItem *>() : nullptr;
+    };
+    QTRY_VERIFY(cover() && cover()->isVisible());
+    QTRY_COMPARE(cover()->mapToItem(gutter, QPointF()).x(), 0.0);
+    QCOMPARE(cover()->width(), gutter->width());
     m_settings->setLineNumbers(false);
     editor->setWidth(900);
 }

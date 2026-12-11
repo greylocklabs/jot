@@ -10,6 +10,7 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - PDF export no longer fails when LaTeX lacks a package Pandoc needs: it makes the PDF with
   Typst or WeasyPrint when one is installed, and otherwise names the packages to install. The
   Export dialog names them too when nothing to make PDFs with is installed.
+- With line numbers shown, a heading's fold arrow covers its line number in full, past line 99.
 
 ## 0.9.2 - 2026-12-02
 
