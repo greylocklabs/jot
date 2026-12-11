@@ -266,6 +266,8 @@ jobs:
             dist/jot-*.tar.xz $(find dist -name '*.deb' -o -name '*.rpm' -o -name '*.pkg.tar.zst')
 
       - name: Say which Arch package was left out
+        # The release is out by now, so this holds back nothing after it.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
