@@ -106,7 +106,15 @@ Repeater {
             }
             // Inside the text, or over a line number, it hides what it is over, so it reads.
             background: Rectangle {
+                // Over a number of three digits or more, wider than the arrow, it covers it all.
+                readonly property real cover: arrow.numbered ? Math.max(arrow.width,
+                                                                        root.gutter.width) :
+                                                               arrow.width
+
                 visible: !arrow.outside || arrow.numbered
+                x: arrow.width - cover
+                width: cover
+                height: arrow.height
                 radius: Theme.radiusSm
                 color: Theme.bg
             }
