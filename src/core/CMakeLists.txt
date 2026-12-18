@@ -152,15 +152,6 @@ qt_add_resources(jotcore "jot_changelog"
         "${PROJECT_SOURCE_DIR}/CHANGELOG.md"
 )
 
-# Both are under the SIL Open Font License; the license files sit beside them.
-qt_add_resources(jotcore "jot_fonts"
-    PREFIX "/jot/fonts"
-    BASE "${PROJECT_SOURCE_DIR}/core/fonts"
-    FILES
-        "${PROJECT_SOURCE_DIR}/core/fonts/Nunito-Variable.ttf"
-        "${PROJECT_SOURCE_DIR}/core/fonts/Fraunces-Variable.ttf"
-)
-
 # Pele, built for Qt's JavaScript engine by tools/vendor-pele.mjs; MIT, its license beside it.
 qt_add_resources(jotcore "jot_pele"
     PREFIX "/jot/pele"
