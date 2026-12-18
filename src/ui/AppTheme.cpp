@@ -155,6 +155,17 @@ QColor AppTheme::priorityColor(int priority) const
     }
 }
 
+QVariant AppTheme::typeIcon(const QVariantMap &looks, const QVariantMap &item) const
+{
+    const QVariantMap look =
+        looks.value(item.value(u"type"_s).toString().trimmed().toLower()).toMap();
+    if (look.isEmpty())
+        return QVariant::fromValue(nullptr);
+    const QString icon = look.value(u"icon"_s).toString();
+    return QVariantMap{{u"name"_s, icon.isEmpty() ? u"note"_s : icon},
+                       {u"color"_s, typeColor(look.value(u"color"_s).toString())}};
+}
+
 QColor AppTheme::typeColor(const QString &color) const
 {
     static const QHash<QString, int> hues{{u"red"_s, 2},      {u"orange"_s, 28}, {u"yellow"_s, 48},

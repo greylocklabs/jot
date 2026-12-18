@@ -2621,6 +2621,10 @@ Rectangle {
 
                     SuggestionPopup {
                         id: linkPopup
+
+                        // Notes show their type.
+
+                        iconFor: item => AppTheme.typeIcon(Vault.typeLooks, item)
                         wanted: body.activeFocus
                         onPicked: index => body.pickLink(index)
                     }
@@ -2676,6 +2680,8 @@ Rectangle {
                     }
                     SuggestionPopup {
                         id: frontMatterPopup
+                        // Notes show their type.
+                        iconFor: item => AppTheme.typeIcon(Vault.typeLooks, item)
                         objectName: "frontMatterPopup"
                         wanted: body.activeFocus
                         onPicked: index => body.pickFrontMatter(index)
