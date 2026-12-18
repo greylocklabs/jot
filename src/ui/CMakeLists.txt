@@ -129,7 +129,6 @@ qt_add_qml_module(jotui
         Sidebar.qml
         TypeEditor.qml
         ViStatusLine.qml
-        WhichKey.qml
         ReportDialog.qml
         TrashConfirm.qml
         JoplinImport.qml

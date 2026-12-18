@@ -1,12 +1,10 @@
 #pragma once
 
+#include "greylock/ui/KeyEngine.h"
+
 #include <QKeyEvent>
 #include <QKeySequence>
-#include <QObject>
-#include <QPointer>
 #include <QQmlEngine>
-#include <QQuickWindow>
-#include <QTimer>
 #include <QVariantList>
 
 namespace jot {
@@ -32,20 +30,10 @@ struct KeyAction
 
 /// Turns vi mode's keys into actions from one table, so the shortcuts and their help cannot
 /// disagree. Text fields and popups keep their keys; the note's vi keys are ViEditor's.
-class KeyRouter : public QObject
+class KeyRouter : public greylock::ui::KeyEngine
 {
     Q_OBJECT
     QML_ELEMENT
-    Q_PROPERTY(QQuickWindow *window READ window WRITE setWindow NOTIFY windowChanged)
-    Q_PROPERTY(bool viMode MEMBER m_viMode NOTIFY settingsChanged)
-    Q_PROPERTY(QString leaderKey MEMBER m_leaderKey NOTIFY settingsChanged)
-    /// Milliseconds the leader waits for the next key; 0 waits until Escape.
-    Q_PROPERTY(int leaderTimeout MEMBER m_leaderTimeout NOTIFY settingsChanged)
-    /// "leader", or the start of a longer vi key such as "g", while waiting for the key
-    /// that finishes a command; else empty.
-    Q_PROPERTY(QString pending READ pending NOTIFY pendingChanged)
-    /// actionList(), again whenever the shortcuts chosen change.
-    Q_PROPERTY(QVariantList actions READ actionList NOTIFY actionsChanged)
 
 public:
     explicit KeyRouter(QObject *parent = nullptr);
@@ -92,37 +80,18 @@ public:
     /// The window's vi action for Ctrl and a letter, such as Ctrl+O to go back, or empty.
     [[nodiscard]] static QString viControlAction(const QKeyEvent *event);
 
-    [[nodiscard]] QQuickWindow *window() const { return m_window; }
-    void setWindow(QQuickWindow *window);
-    [[nodiscard]] QString pending() const { return m_pending; }
-    [[nodiscard]] bool viMode() const { return m_viMode; }
-    [[nodiscard]] QString leaderKey() const { return m_leaderKey; }
-
-    /// Feeds one typed key in vi mode. Returns whether the key was used.
-    Q_INVOKABLE bool press(const QString &text);
-    /// Stops waiting for the rest of a command.
-    Q_INVOKABLE void cancel();
-
-Q_SIGNALS:
-    void triggered(const QString &id);
-    void actionsChanged();
-    void windowChanged();
-    void settingsChanged();
-    void pendingChanged();
+    /// actionList(), again whenever the shortcuts chosen change.
+    [[nodiscard]] QVariantList keyActions() const override { return actionList(); }
 
 protected:
+    [[nodiscard]] QString leaderAction(const QString &key) const override;
+    /// The window's vi action, from viAction() in the "window" scope.
+    [[nodiscard]] QString viAction(const QString &keys, bool *partial) const override;
+    [[nodiscard]] QString controlAction(const QKeyEvent *event) const override;
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     [[nodiscard]] static QVariantList toList(const QList<KeyAction> &actions);
-    void setPending(const QString &pending);
-
-    QPointer<QQuickWindow> m_window;
-    bool m_viMode = false;
-    QString m_leaderKey = QStringLiteral(",");
-    int m_leaderTimeout = 5000;
-    QString m_pending;
-    QTimer m_timeout;
 };
 
 } // namespace jot
