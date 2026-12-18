@@ -244,7 +244,7 @@ Popup {
 
     // The overlay, not the parent: in a LazyPopup the parent is a loader with no size.
     x: ((Overlay.overlay ? Overlay.overlay.width : 0) - width) / 2
-    y: Theme.titleBarHeight + Theme.space6
+    y: AppTheme.titleBarHeight + Theme.space6
     width: Math.min(Overlay.overlay ? Overlay.overlay.width - 2 * Theme.space6 : Theme.searchWidth,
                     Theme.searchWidth)
 

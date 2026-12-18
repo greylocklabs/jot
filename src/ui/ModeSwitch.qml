@@ -19,7 +19,7 @@ Rectangle {
     readonly property real inset: Theme.space1
 
     implicitWidth: choiceRow.implicitWidth + 2 * inset
-    implicitHeight: Theme.switchHeight
+    implicitHeight: AppTheme.switchHeight
     radius: height / 2
     color: Theme.surfaceAlt
 

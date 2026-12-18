@@ -58,7 +58,7 @@ Popup {
     }
 
     x: (parent ? parent.width - width : 0) / 2
-    y: Theme.titleBarHeight + Theme.space6
+    y: AppTheme.titleBarHeight + Theme.space6
     width: Math.min(parent ? parent.width - 2 * Theme.space6 : 0, Theme.searchWidth)
     padding: Theme.space3
     modal: true

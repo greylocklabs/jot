@@ -1,7 +1,7 @@
 #include "DataStyler.h"
 
 #include "CodeHighlighter.h"
-#include "ThemeController.h"
+#include "greylock/ui/Theme.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QSyntaxHighlighter>
@@ -97,7 +97,8 @@ DataStyler::DataStyler(QObject *parent) : QObject(parent)
     m_check.setSingleShot(true);
     m_check.setInterval(kCheckDelayMs);
     connect(&m_check, &QTimer::timeout, this, &DataStyler::checkNow);
-    connect(ThemeController::instance(), &ThemeController::changed, this, &DataStyler::restyle);
+    connect(greylock::ui::Theme::instance(), &greylock::ui::Theme::changed, this,
+            &DataStyler::restyle);
 }
 
 DataStyler::~DataStyler()
@@ -137,7 +138,7 @@ void DataStyler::restyle()
 {
     if (!m_highlighter)
         return;
-    const ThemeController &theme = *ThemeController::instance();
+    const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
     m_highlighter->setLook(m_kind, codeColors(theme.spec()), theme.weightBold());
 }
 

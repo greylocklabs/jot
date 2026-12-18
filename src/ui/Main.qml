@@ -84,7 +84,7 @@ ApplicationWindow {
                 top: parent.top
             }
             visible: !window.distractionFree
-            height: visible ? Theme.titleBarHeight : 0
+            height: visible ? AppTheme.titleBarHeight : 0
             color: Theme.surface
 
             // Behind the controls: dragging the bar moves the window, double-clicking
@@ -607,9 +607,10 @@ ApplicationWindow {
             readonly property int wantedSidebar: Settings.sidebarWidth > 0 ? Settings.sidebarWidth :
                                                                              Theme.sidebarWidth
             readonly property int wantedList: Settings.noteListWidth > 0 ? Settings.noteListWidth :
-                                                                           Theme.noteListWidth
+                                                                           AppTheme.noteListWidth
             /// The note keeps its room beside both, at the widths they are set to.
-            readonly property bool fits: width - wantedSidebar - wantedList >= Theme.noteRoomWidth
+            readonly property bool fits: width - wantedSidebar - wantedList
+                                         >= AppTheme.noteRoomWidth
             /// Brought back by hand while the window is too narrow for them.
             property bool shownByHand: false
             readonly property bool shown: !window.distractionFree && (shownByHand || (
@@ -622,7 +623,7 @@ ApplicationWindow {
             readonly property bool flyout: shown && !fits
             // Over the note, a strip of it stays in view beside them.
             readonly property int room: flyout ? width - 2 * Theme.space7 : width
-                                                 - Theme.noteRoomWidth
+                                                 - AppTheme.noteRoomWidth
 
             readonly property int sidebarWidth: shown ? Math.max(0, Math.min(wantedSidebar, room
                                                                              - Settings.minNoteListWidth)) :
@@ -708,7 +709,7 @@ ApplicationWindow {
                 onResized: width => Settings.sidebarWidth = columns.shownByHand ? width : Math.min(
                                                                                       width, columns.width
                                                                                       - columns.wantedList
-                                                                                      - Theme.noteRoomWidth)
+                                                                                      - AppTheme.noteRoomWidth)
                 onReset: Settings.resetSidebarWidth()
             }
             TaskList {
@@ -773,7 +774,7 @@ ApplicationWindow {
                 onResized: width => Settings.noteListWidth = columns.shownByHand ? width : Math.min(
                                                                                        width, columns.width
                                                                                        - columns.wantedSidebar
-                                                                                       - Theme.noteRoomWidth)
+                                                                                       - AppTheme.noteRoomWidth)
                 onReset: Settings.resetNoteListWidth()
             }
             TagView {
@@ -978,7 +979,7 @@ ApplicationWindow {
                 required property var modelData
                 text: modelData.name
                 glyph: modelData.icon || "note"
-                glyphColor: Theme.typeColor(modelData.color)
+                glyphColor: AppTheme.typeColor(modelData.color)
                 onTriggered: {
                     Vault.showingTasks = false
                     if (Vault.newNoteOfType(modelData.name) !== "")
@@ -1014,7 +1015,7 @@ ApplicationWindow {
                 required property var modelData
                 text: modelData.name
                 glyph: modelData.icon || "note"
-                glyphColor: Theme.typeColor(modelData.color)
+                glyphColor: AppTheme.typeColor(modelData.color)
                 marks: true
                 current: editor.noteType.toLowerCase() === modelData.name.toLowerCase()
                          || editor.noteType.toLowerCase() === modelData.id.toLowerCase()

@@ -534,7 +534,7 @@ Rectangle {
                     height: Theme.smallGlyphSize
                     visible: width > 0
                     name: "flag"
-                    color: Theme.priorityColor(item.priority)
+                    color: AppTheme.priorityColor(item.priority)
                 }
                 Text {
                     id: dueLabel

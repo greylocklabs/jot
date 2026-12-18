@@ -9,7 +9,7 @@ Plain-file Markdown notes for Linux. Qt6 + QML for the UI, C++ for the core. MIT
 | Path           | What                                                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/core/`    | `libjotcore`: vault, index, search and sync. No UI and no QML types.                                                                           |
-| `src/ui/`      | The QML module `Jot.Ui`: views, components, and the `Theme` singleton.                                                                         |
+| `src/ui/`      | The QML module `Jot.Ui`: views, components, and `AppTheme`, Jot's values beside core's `Theme`.                                                |
 | `src/gui/`     | `jot-gui` entry point. `main.cpp` only.                                                                                                        |
 | `src/cli/`     | `jot`, the command-line interface over the same core.                                                                                          |
 | `src/gallery/` | `jot-gallery`, a development tool that renders a theme's tokens and components.                                                                |

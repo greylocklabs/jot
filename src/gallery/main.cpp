@@ -1,4 +1,4 @@
-#include "ThemeController.h"
+#include "greylock/ui/Theme.h"
 
 #include "greylock/LogFile.h"
 #include "greylock/ui/LiveQml.h"
@@ -39,7 +39,7 @@ int main(int argc, char *argv[])
     greylock::logfile::install(QStringLiteral("jot-gallery"));
 
     if (const QString theme = parser.value(themeOption); !theme.isEmpty()) {
-        const QStringList errors = jot::ThemeController::instance()->load(theme);
+        const QStringList errors = greylock::ui::Theme::instance()->load(theme);
         QTextStream err(stderr);
         for (const QString &error : errors)
             err << "jot-gallery: " << theme << ": " << error << "\n";

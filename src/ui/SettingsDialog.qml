@@ -314,7 +314,7 @@ Popup {
                                     Glyph {
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: typeRow.modelData.icon || "note"
-                                        color: Theme.typeColor(typeRow.modelData.color)
+                                        color: AppTheme.typeColor(typeRow.modelData.color)
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter

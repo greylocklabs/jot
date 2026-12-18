@@ -136,10 +136,11 @@ Rectangle {
             messageTimer.restart()
     }
 
-    readonly property color modeFill: mode === "insert" ? Theme.insertMode : mode === "visual"
-                                                          ? Theme.visualMode : Theme.accent
-    readonly property color modeText: mode === "insert" ? Theme.insertModeText : mode === "visual"
-                                                          ? Theme.visualModeText : Theme.accentText
+    readonly property color modeFill: mode === "insert" ? AppTheme.insertMode : mode === "visual"
+                                                          ? AppTheme.visualMode : Theme.accent
+    readonly property color modeText: mode === "insert" ? AppTheme.insertModeText : mode
+                                                          === "visual" ? AppTheme.visualModeText :
+                                                                         Theme.accentText
     readonly property string folders: path.lastIndexOf("/") < 0 ? "" : path.slice(0,
                                                                                   path.lastIndexOf(
                                                                                       "/")).split(

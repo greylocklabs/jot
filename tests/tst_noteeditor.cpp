@@ -1,10 +1,11 @@
+#include "AppTheme.h"
 #include "DataStyler.h"
 #include "DataTableModel.h"
 #include "KeyRouter.h"
 #include "MarkdownStyler.h"
 #include "SettingsForeign.h"
-#include "ThemeController.h"
 #include "VaultController.h"
+#include "greylock/ui/Theme.h"
 
 #include "jot/Settings.h"
 #include "jot/Vault.h"
@@ -46,6 +47,7 @@
 #include <algorithm>
 
 Q_IMPORT_QML_PLUGIN(Jot_UiPlugin)
+Q_IMPORT_QML_PLUGIN(Greylock_UiPlugin)
 
 using namespace jot;
 using namespace Qt::StringLiterals;
@@ -246,7 +248,7 @@ void TestNoteEditor::init()
     m_editor.reset(component.create());
     QVERIFY2(m_editor, qPrintable(component.errorString()));
     m_window = std::make_unique<QQuickWindow>();
-    m_window->setColor(ThemeController::instance()->bg());
+    m_window->setColor(greylock::ui::Theme::instance()->bg());
     m_window->resize(900, 700);
     auto *item = qobject_cast<QQuickItem *>(m_editor.get());
     item->setParentItem(m_window->contentItem());
@@ -866,7 +868,7 @@ void TestNoteEditor::numbersANotesLinesWhenAsked()
 int TestNoteEditor::inkBelowTitle()
 {
     const QImage image = m_window->grabWindow();
-    const QColor background = ThemeController::instance()->bg();
+    const QColor background = greylock::ui::Theme::instance()->bg();
     int ink = 0;
     for (int y = 140; y < image.height(); y += 2) {
         for (int x = 0; x < image.width(); x += 2) {
@@ -1479,7 +1481,7 @@ void TestNoteEditor::drawsFootnotes()
     QCOMPARE(doc->findBlock(at).text(), u"Oil."_s);
     QVERIFY(!doc->toPlainText().contains(u"[^rope]:"_s));
     // Marks and notes alike are smaller than the text, and muted.
-    const QColor muted = ThemeController::instance()->textMuted();
+    const QColor muted = greylock::ui::Theme::instance()->textMuted();
     QTextCursor note(doc->findBlock(at));
     note.movePosition(QTextCursor::NextCharacter);
     QCOMPARE(note.charFormat().foreground().color(), muted);
@@ -1985,7 +1987,7 @@ void TestNoteEditor::readingIndentsQuotesAStepWithABar()
                                   Q_ARG(int, int(doc->toPlainText().indexOf(words))));
         return place.x();
     };
-    const qreal step = ThemeController::instance()->space5();
+    const qreal step = greylock::ui::Theme::instance()->space5();
 
     // A step in for each level, not Qt's wide indent.
     QCOMPARE(left(u"Quoted line."_s) - left(u"Plain line."_s), step);
@@ -3150,7 +3152,7 @@ void TestNoteEditor::fadesAllButTheParagraphInFocusMode()
     QQuickItem *body = find(u"body"_s);
     QTextDocument *doc =
         body->property("textDocument").value<QQuickTextDocument *>()->textDocument();
-    const QColor faint = ThemeController::instance()->textFaint();
+    const QColor faint = greylock::ui::Theme::instance()->textFaint();
     // Whether every letter of the block holding `text` is drawn faint.
     const auto faded = [&](const QString &text) {
         const QTextBlock block = doc->findBlock(int(doc->toPlainText().indexOf(text)));
@@ -4108,7 +4110,7 @@ void TestNoteEditor::togglesSourceMode()
     QVERIFY(modes);
     QQuickItem *thumb = find(u"thumb"_s, modes);
     // At rest under Formatted, once back from the Ctrl+/ above.
-    const qreal start = ThemeController::instance()->space1();
+    const qreal start = greylock::ui::Theme::instance()->space1();
     QTRY_COMPARE(thumb->x(), start);
     const auto click = [this, modes](int choice) {
         QQuickItem *item = find(u"choice%1"_s.arg(choice), modes);
@@ -4133,9 +4135,9 @@ void TestNoteEditor::togglesSourceMode()
     QVERIFY(!m_settings->readMode());
     QVERIFY(!m_settings->sourceMode());
     // Slimmer than the row, so it does not touch its edges.
-    const int slim = ThemeController::instance()->switchHeight();
+    const int slim = AppTheme::instance()->switchHeight();
     QCOMPARE(modes->height(), qreal(slim));
-    QVERIFY(find(u"formatBar"_s)->height() >= slim + 2 * ThemeController::instance()->space2());
+    QVERIFY(find(u"formatBar"_s)->height() >= slim + 2 * greylock::ui::Theme::instance()->space2());
 }
 
 void TestNoteEditor::readsTheNoteWithLinksAndBoxesToTick()
@@ -4365,20 +4367,20 @@ void TestNoteEditor::writesInTheChosenFont()
     auto *styler = body->findChild<MarkdownStyler *>();
     QVERIFY(styler);
     const auto family = [body] { return body->property("font").value<QFont>().family(); };
-    const ThemeController &theme = *ThemeController::instance();
+    const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
     // The default theme leaves its mono family empty, so mono must not come out empty.
     QVERIFY(theme.monoFontFamily().isEmpty());
-    QCOMPARE(family(), theme.editorFontFamily());
+    QCOMPARE(family(), AppTheme::instance()->editorFontFamily());
 
     m_settings->setNoteFont(u"mono"_s);
     QCOMPARE(family(), u"monospace"_s);
     QCOMPARE(styler->fontFamily(), u"monospace"_s);
     m_settings->setNoteFont(u"serif"_s);
-    QCOMPARE(family(), theme.noteFontFamily(u"serif"_s));
-    QVERIFY(family() != theme.editorFontFamily());
+    QCOMPARE(family(), AppTheme::instance()->noteFontFamily(u"serif"_s));
+    QVERIFY(family() != AppTheme::instance()->editorFontFamily());
     m_settings->setNoteFont({});
-    QCOMPARE(family(), theme.editorFontFamily());
-    QCOMPARE(styler->fontFamily(), theme.editorFontFamily());
+    QCOMPARE(family(), AppTheme::instance()->editorFontFamily());
+    QCOMPARE(styler->fontFamily(), AppTheme::instance()->editorFontFamily());
 }
 
 void TestNoteEditor::editsDataFilesAsPlainText()
@@ -4562,7 +4564,8 @@ void TestNoteEditor::editsAListOfRecordsAsATable()
         return look(find(u"tableHeader"_s));
     };
     QTRY_VERIFY(arrowOf(0) && arrowOf(0)->isVisible());
-    QCOMPARE(arrowOf(0)->property("color").value<QColor>(), ThemeController::instance()->accent());
+    QCOMPARE(arrowOf(0)->property("color").value<QColor>(),
+             greylock::ui::Theme::instance()->accent());
     QCOMPARE(arrowOf(0)->rotation(), 0.0);
     QVERIFY(!arrowOf(1)->isVisible());
     records->sortBy(0);
@@ -6088,7 +6091,7 @@ void TestNoteEditor::flashesWhatViYanks()
     body->forceActiveFocus();
     body->setProperty("text", u"plain first line\nplain second line\n"_s);
     body->setProperty("cursorPosition", 0);
-    QColor tint = ThemeController::instance()->accent();
+    QColor tint = greylock::ui::Theme::instance()->accent();
     tint.setAlphaF(0.4f);
     // Whether the text at `position` is painted as a flash.
     const auto flashed = [&](int position) {
@@ -6196,7 +6199,7 @@ void TestNoteEditor::jumpsToACharacterInVi()
     const auto marked = [doc](int position) {
         for (const QTextLayout::FormatRange &range : doc->findBlock(position).layout()->formats()) {
             if (position >= range.start && position < range.start + range.length &&
-                range.format.foreground().color() == ThemeController::instance()->accent())
+                range.format.foreground().color() == greylock::ui::Theme::instance()->accent())
                 return true;
         }
         return false;

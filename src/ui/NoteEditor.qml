@@ -391,12 +391,12 @@ Rectangle {
     readonly property string noteFamily: {
         // Read again when the theme changes.
         Theme.name
-        return Theme.noteFontFamily(Settings.noteFont)
+        return AppTheme.noteFontFamily(Settings.noteFont)
     }
 
     readonly property string monoFamily: {
         Theme.name
-        return Theme.noteFontFamily("mono")
+        return AppTheme.noteFontFamily("mono")
     }
     /// A data file shows as a table in Styled and Read, and as its text in Source. Text that is
     /// not a table when it opens, or when a mode is picked, stays text while it is typed into,
@@ -706,11 +706,11 @@ Rectangle {
     /// so many characters in Source mode, and an ordinary line that long in Styled and Read.
     readonly property real columnWidth: {
         const source = Settings.sourceMode && !Settings.readMode
-        return Theme.columnWidth(Vault.lineWidth, Qt.font({
-                                                              "family": source ? monoFamily :
-                                                                                 noteFamily,
-                                                              "pixelSize": noteSize
-                                                          }), source)
+        return AppTheme.columnWidth(Vault.lineWidth, Qt.font({
+                                                                 "family": source ? monoFamily :
+                                                                                    noteFamily,
+                                                                 "pixelSize": noteSize
+                                                             }), source)
     }
 
     readonly property bool tableShown: dataFile && (Settings.readMode || !Settings.sourceMode) &&
@@ -1361,8 +1361,8 @@ Rectangle {
                     selectedTextColor: Theme.text
                     font.family: parent.titleFont.family
                     // Smaller, down to the next size, when a word would not fit whole.
-                    font.pixelSize: Theme.fittingPixelSize(text, parent.titleFont, width,
-                                                           Theme.textXl)
+                    font.pixelSize: AppTheme.fittingPixelSize(text, parent.titleFont, width,
+                                                              Theme.textXl)
                     font.weight: parent.titleFont.weight
                     selectByMouse: true
                     Accessible.name: qsTr("Title")
@@ -2603,7 +2603,7 @@ Rectangle {
                         width: vi.mode === "insert" ? 2 : Math.max(2, glyphs.averageCharacterWidth)
                         visible: body.activeFocus
                         color: Theme.accent
-                        opacity: vi.mode === "insert" ? 1 : Theme.blockCursorOpacity
+                        opacity: vi.mode === "insert" ? 1 : AppTheme.blockCursorOpacity
 
                         FontMetrics {
                             id: glyphs
@@ -2793,8 +2793,8 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             anchors.margins: Theme.space1
-                            width: Theme.resizeHandle
-                            height: Theme.resizeHandle
+                            width: AppTheme.resizeHandle
+                            height: AppTheme.resizeHandle
                             radius: Theme.radiusSm
                             color: Theme.surface
                             border.color: Theme.border
@@ -2804,7 +2804,7 @@ Rectangle {
                                 property real startWidth
 
                                 anchors.fill: parent
-                                anchors.margins: -Theme.resizeHandleSlop
+                                anchors.margins: -AppTheme.resizeHandleSlop
                                 cursorShape: Qt.SizeFDiagCursor
                                 preventStealing: true
                                 onPressed: mouse => {
@@ -2813,11 +2813,10 @@ Rectangle {
                                 }
                                 onPositionChanged: mouse => {
                                     const room = body.width - body.leftPadding - body.rightPadding
-                                    picture.dragWidth = Math.max(Theme.imageMinWidth, Math.min(room,
-                                                                                               startWidth
-                                                                                               + mapToItem(
-                                                                                                   body, mouse.x,
-                                                                                                   0).x - startX))
+                                    picture.dragWidth = Math.max(AppTheme.imageMinWidth, Math.min(
+                                                                     room, startWidth + mapToItem(
+                                                                         body, mouse.x, 0).x
+                                                                     - startX))
                                 }
                                 onReleased: {
                                     if (picture.dragWidth > 0)
@@ -3613,7 +3612,7 @@ Rectangle {
         id: outline
 
         /// Without room for the note beside it, it lies over the note's edge instead.
-        readonly property bool floating: root.width < implicitWidth + Theme.noteRoomWidth
+        readonly property bool floating: root.width < implicitWidth + AppTheme.noteRoomWidth
         /// It took the keys from the note when it opened over it, to give them back.
         property bool holding: false
 

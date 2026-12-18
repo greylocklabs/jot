@@ -7,9 +7,10 @@
 #include "jot/SlashCommand.h"
 #include "jot/TaskLine.h"
 
+#include "AppTheme.h"
 #include "MarkdownHighlighter.h"
-#include "ThemeController.h"
 #include "VaultController.h"
+#include "greylock/ui/Theme.h"
 
 #include "jot/FrontMatter.h"
 #include "jot/MarkdownEdit.h"
@@ -57,7 +58,7 @@ MarkdownStyler::MarkdownStyler(QObject *parent)
         connect(vault, &VaultController::typesChanged, this, checkAgain);
         connect(vault, &VaultController::notesChanged, this, checkAgain);
     }
-    connect(ThemeController::instance(), &ThemeController::changed, this,
+    connect(greylock::ui::Theme::instance(), &greylock::ui::Theme::changed, this,
             &MarkdownStyler::applyLook);
 }
 
@@ -1257,7 +1258,7 @@ QVariantList MarkdownStyler::callouts() const
                 {u"line"_s, block.position()},
                 {u"end"_s, block.position() + block.length() - 1},
                 {u"kind"_s, calloutKindName(callout->kind)},
-                {u"color"_s, calloutColor(ThemeController::instance()->spec(), callout->kind)},
+                {u"color"_s, calloutColor(greylock::ui::Theme::instance()->spec(), callout->kind)},
                 {u"room"_s, MarkdownHighlighter::calloutIconRoom(m_pixelSize)},
                 {u"size"_s, MarkdownHighlighter::calloutIconSize(m_pixelSize)}});
     }
@@ -1268,7 +1269,7 @@ void MarkdownStyler::applyLook()
 {
     if (!m_highlighter)
         return;
-    const ThemeController &theme = *ThemeController::instance();
+    const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
     MarkdownHighlighter::Look look;
     look.text = theme.text();
     look.muted = theme.textMuted();
@@ -1285,8 +1286,8 @@ void MarkdownStyler::applyLook()
     look.strongWeight = theme.weightStrong();
     look.boldWeight = theme.weightBold();
     look.imageWidth = m_width;
-    look.imageHeight = theme.imageHeight();
-    look.diagram = theme.diagramStyle(look.family, m_pixelSize);
+    look.imageHeight = AppTheme::instance()->imageHeight();
+    look.diagram = AppTheme::instance()->diagramStyle(look.family, m_pixelSize);
     for (int kind = 0; kind < int(look.callouts.size()); ++kind)
         look.callouts.at(size_t(kind)) = calloutColor(theme.spec(), CalloutKind(kind));
     m_highlighter->setLook(look);

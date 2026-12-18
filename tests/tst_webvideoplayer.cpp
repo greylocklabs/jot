@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 Q_IMPORT_QML_PLUGIN(Jot_UiPlugin)
+Q_IMPORT_QML_PLUGIN(Greylock_UiPlugin)
 
 using namespace Qt::StringLiterals;
 

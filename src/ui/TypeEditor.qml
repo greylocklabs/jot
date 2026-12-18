@@ -122,7 +122,7 @@ Column {
                         Glyph {
                             anchors.centerIn: parent
                             name: iconButton.modelData
-                            color: Theme.typeColor(root.form.color ?? "")
+                            color: AppTheme.typeColor(root.form.color ?? "")
                         }
                     }
                 }
@@ -155,7 +155,7 @@ Column {
 
                 background: Rectangle {
                     radius: width / 2
-                    color: swatch.modelData !== "" ? Theme.typeColor(swatch.modelData) :
+                    color: swatch.modelData !== "" ? AppTheme.typeColor(swatch.modelData) :
                                                      "transparent"
                     border.width: swatch.chosen ? 2 : 1
                     border.color: swatch.chosen ? Theme.text : Theme.border
