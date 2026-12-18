@@ -106,12 +106,31 @@ Item {
         table.positionViewAtCell(Qt.point(root.column, root.row), TableView.Contain)
     }
 
+    // Anywhere in the view, under a short table's rows too.
+    AcrossWheel {}
+
+    // A file whose one list sits under a key heads the table with that key.
+    Text {
+        id: partHeading
+
+        objectName: "partHeading"
+        visible: root.records.parts.length === 1
+        width: parent.width
+        text: root.records.parts.length === 1 ? root.records.parts[0] : ""
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        color: Theme.text
+        font.family: Theme.displayFontFamily
+        font.pixelSize: Theme.textXl
+        font.weight: Theme.weightBold
+    }
+
     // A file of several lists shows one at a time: a tab for each, by its key or document.
     Flow {
         id: partTabs
 
         objectName: "partTabs"
-        visible: root.records.parts.length > 0
+        visible: root.records.parts.length > 1
         width: parent.width
         height: visible ? implicitHeight : 0
         spacing: Theme.space1
@@ -135,8 +154,8 @@ Item {
         id: tools
 
         objectName: "tableTools"
-        anchors.top: partTabs.bottom
-        anchors.topMargin: partTabs.visible ? Theme.space2 : 0
+        anchors.top: partHeading.visible ? partHeading.bottom : partTabs.bottom
+        anchors.topMargin: partHeading.visible ? Theme.space4 : partTabs.visible ? Theme.space2 : 0
         width: parent.width
         spacing: Theme.space2
 
