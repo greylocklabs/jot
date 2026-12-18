@@ -2189,6 +2189,7 @@ Popup {
                                     right: parent.right
                                     verticalCenter: parent.verticalCenter
                                 }
+                                tip: ""
                                 Accessible.name: qsTr("No key from anywhere for %1").arg(
                                                      globalRow.label)
                                 onClicked: Settings.globalShortcuts

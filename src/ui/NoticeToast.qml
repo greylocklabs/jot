@@ -65,6 +65,7 @@ Popup {
         }
         CloseButton {
             anchors.verticalCenter: parent.verticalCenter
+            tip: ""
             Accessible.name: qsTr("Dismiss")
             onClicked: root.close()
         }

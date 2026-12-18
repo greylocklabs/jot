@@ -90,7 +90,6 @@ qt_add_qml_module(jotui
         AttachmentCard.qml
         AttachmentCleanup.qml
         ChoiceToast.qml
-        CloseButton.qml
         AudioPlayer.qml
         ConfirmDialog.qml
         ExportDialog.qml
@@ -103,8 +102,6 @@ qt_add_qml_module(jotui
         ColumnSplitter.qml
         CommandPalette.qml
         ConflictResolver.qml
-        DangerButton.qml
-        Dropdown.qml
         EmojiPicker.qml
         DatePicker.qml
         FormatBar.qml
@@ -120,16 +117,11 @@ qt_add_qml_module(jotui
         FoundMarks.qml
         KeyHelp.qml
         LinkPreview.qml
-        Logo.qml
-        MenuCard.qml
-        MenuEntry.qml
         ModeSwitch.qml
         NoteEditor.qml
         NoteList.qml
         SyntaxGuide.qml
         NotebookTarget.qml
-        PickerButton.qml
-        PillButton.qml
         PropertiesPanel.qml
         QuoteBars.qml
         CalloutIcons.qml
@@ -138,10 +130,7 @@ qt_add_qml_module(jotui
         QuickSwitcher.qml
         SettingsDialog.qml
         SideTab.qml
-        Scrim.qml
         Sidebar.qml
-        StickerButton.qml
-        SuggestionPopup.qml
         ThemeEditor.qml
         TypeEditor.qml
         ViStatusLine.qml

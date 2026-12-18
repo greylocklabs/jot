@@ -63,6 +63,8 @@ Popup {
 
         Logo {
             id: logo
+
+            image: "qrc:/jot/assets/logo.png"
             anchors.horizontalCenter: parent.horizontalCenter
             size: 80
         }

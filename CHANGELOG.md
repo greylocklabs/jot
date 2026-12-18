@@ -3,6 +3,12 @@
 What changed in each version of Jot, for the people using it. Notes collect under Unreleased
 as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Changed
+
+- Pointing at a dialog's close button says that Escape closes it too.
+
 ## 0.9.3 - 2026-12-11
 
 ### Fixed

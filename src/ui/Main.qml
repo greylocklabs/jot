@@ -139,6 +139,7 @@ ApplicationWindow {
                     onClicked: window.run("columns")
                 }
                 Logo {
+                    image: "qrc:/jot/assets/logo.png"
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -Theme.logoLift
                 }
