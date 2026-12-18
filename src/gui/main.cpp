@@ -4,10 +4,10 @@
 #include "QuickCapture.h"
 #include "ReleaseInfo.h"
 #include "SettingsForeign.h"
-#include "ThemesController.h"
 #include "ToDoReminders.h"
 #include "VaultController.h"
 #include "greylock/ui/Theme.h"
+#include "greylock/ui/Themes.h"
 #include "jot/GitSync.h"
 #include "jot/JotUrl.h"
 
@@ -161,15 +161,18 @@ int main(int argc, char *argv[])
     jot::VaultController vault(settings);
     jot::VaultController::setInstance(&vault);
 
+    greylock::ui::Themes *themes = greylock::ui::Themes::instance();
+    themes->setStore([&settings] { return settings.theme(); },
+                     [&settings](const QString &theme) { settings.setTheme(theme); });
     QTextStream err(stderr);
     if (const QString theme = parser.value(themeOption); !theme.isEmpty()) {
-        const QStringList errors = jot::ThemesController::instance()->applyForThisRun(theme);
+        const QStringList errors = themes->applyForThisRun(theme);
         for (const QString &error : errors)
             err << "jot-gui: " << theme << ": " << error << "\n";
         if (!errors.isEmpty())
             return 1;
     } else {
-        jot::ThemesController::instance()->restore();
+        themes->restore();
     }
     for (const QString &warning : greylock::ui::Theme::instance()->warnings())
         err << "jot-gui: theme: " << warning << "\n";

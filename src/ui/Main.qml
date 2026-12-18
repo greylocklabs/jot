@@ -952,7 +952,13 @@ ApplicationWindow {
     }
     LazyPopup {
         id: updateDialog
-        sourceComponent: UpdateDialog {}
+        sourceComponent: UpdateDialog {
+            appName: "Jot"
+            version: Release.version
+            update: Release.update
+            updatePage: Release.updatePage
+            command: "jot upgrade"
+        }
     }
     LazyPopup {
         id: exportDialog
