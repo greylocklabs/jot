@@ -7,7 +7,7 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Changed
 
-- Pointing at a dialog's close button says that Escape closes it too.
+- Pointing at a dialog's close button says when Escape closes it too.
 
 ## 0.9.3 - 2026-12-11
 

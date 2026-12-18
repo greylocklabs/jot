@@ -231,6 +231,8 @@ Popup {
                     right: parent.right
                     verticalCenter: title.verticalCenter
                 }
+                // While a shortcut is recorded, Escape cancels that instead.
+                tip: root.recording !== "" ? "" : qsTr("Close (Esc)")
                 onClicked: root.close()
             }
         }
