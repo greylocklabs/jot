@@ -69,7 +69,6 @@ qt_add_qml_module(jotui
         ReleaseInfo.cpp
         SettingsForeign.h
         StartAtLoginSetting.h
-        MonthModelForeign.h
         SupportActions.h
         SupportActions.cpp
         KeyRouter.h
@@ -101,7 +100,6 @@ qt_add_qml_module(jotui
         CommandPalette.qml
         ConflictResolver.qml
         EmojiPicker.qml
-        DatePicker.qml
         FormatBar.qml
         FindBar.qml
         CommitDialog.qml

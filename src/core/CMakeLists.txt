@@ -50,8 +50,6 @@ add_library(jotcore STATIC
     MarkdownEdit.cpp
     jot/Merge.h
     Merge.cpp
-    jot/MonthModel.h
-    MonthModel.cpp
     jot/JoplinExport.h
     JoplinExport.cpp
     JoplinDatabase.cpp

@@ -362,7 +362,8 @@ void TestDialogs::typesADayIntoTheCalendar()
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QQmlEngine engine;
     QQmlComponent component(&engine);
-    component.loadFromModule("Jot.Ui", "DatePicker");
+    component.setData("import Jot.Ui\nDatePicker { dayNamed: words => Vault.dayNamed(words) }\n",
+                      QUrl(u"qrc:/test.qml"_s));
     std::unique_ptr<QObject> object(component.create());
     QVERIFY2(object, qPrintable(component.errorString()));
     auto *picker = qobject_cast<QQuickItem *>(object.get());

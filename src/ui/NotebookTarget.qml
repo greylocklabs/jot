@@ -105,6 +105,8 @@ Popup {
             }
             DatePicker {
                 id: deadlinePicker
+                // A day in words, as @due takes them.
+                dayNamed: words => Vault.dayNamed(words)
 
                 objectName: "targetDeadline"
                 anchors.verticalCenter: parent.verticalCenter

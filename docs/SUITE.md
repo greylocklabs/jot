@@ -46,18 +46,17 @@ Three parts have moved already:
 
 Shared code, apart from what core holds (see `core/README.md`):
 
-| Files                                              | State                                                                                                                                                                     |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Logging`, `LogFile`                               | Renamed only, apart from comments that name what the app shows                                                                                                            |
-| `Paint`, `Palette`, `UpdateHint`, `FakeHttpServer` | Renamed only                                                                                                                                                              |
-| `Upgrade`                                          | Renamed, apart from the installer address it gives, which is Jot's at `jotwriter.org`                                                                                     |
-| `Completion`                                       | The engine only: commands' arguments and options' values come from the app through `Sources`, so Callie's calendar names move out of it                                   |
-| `Diagnostics`                                      | Versions, environment and log tails; Callie adds its accounts and sync state                                                                                              |
-| `ReleaseInfo`, `AboutDialog`, `WhatsNewDialog`     | Renamed only, apart from the links and the About text                                                                                                                     |
-| `SupportActions`                                   | Jot's diagnostics are synchronous and have no accounts; it also opens the vault's folder                                                                                  |
-| `SettingsForeign`                                  | Callie keeps this in `EventModelForeign.h` beside its calendar types                                                                                                      |
-| `KeyHelp`, `SettingsDialog`                        | Callie's layout and sections, with Jot's shortcuts and settings                                                                                                           |
-| `MonthModel`, `DatePicker`                         | `MonthModel` keeps its own week helpers instead of Callie's `ViewRange`; `DatePicker` takes the first day of the week from the locale and shows a placeholder for no date |
+| Files                                              | State                                                                                                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `Logging`, `LogFile`                               | Renamed only, apart from comments that name what the app shows                                                                          |
+| `Paint`, `Palette`, `UpdateHint`, `FakeHttpServer` | Renamed only                                                                                                                            |
+| `Upgrade`                                          | Renamed, apart from the installer address it gives, which is Jot's at `jotwriter.org`                                                   |
+| `Completion`                                       | The engine only: commands' arguments and options' values come from the app through `Sources`, so Callie's calendar names move out of it |
+| `Diagnostics`                                      | Versions, environment and log tails; Callie adds its accounts and sync state                                                            |
+| `ReleaseInfo`, `AboutDialog`, `WhatsNewDialog`     | Renamed only, apart from the links and the About text                                                                                   |
+| `SupportActions`                                   | Jot's diagnostics are synchronous and have no accounts; it also opens the vault's folder                                                |
+| `SettingsForeign`                                  | Callie keeps this in `EventModelForeign.h` beside its calendar types                                                                    |
+| `KeyHelp`, `SettingsDialog`                        | Callie's layout and sections, with Jot's shortcuts and settings                                                                         |
 
 Repository settings match Callie's too: rebase merges only, auto-merge, branches deleted on
 merge, the "Protect main branch" ruleset (with `build (ubuntu)` added to its required checks),
