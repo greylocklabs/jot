@@ -2655,6 +2655,8 @@ Rectangle {
                     // The month `created:` picks a day from, at the cursor; it writes the day there.
                     DatePicker {
                         id: createdPicker
+                        // A day in words, as @due takes them.
+                        dayNamed: words => Vault.dayNamed(words)
 
                         objectName: "createdPicker"
                         opacity: 0

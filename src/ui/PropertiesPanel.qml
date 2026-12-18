@@ -374,6 +374,10 @@ Item {
                         id: datePick
 
                         DatePicker {
+
+                            // A day in words, as @due takes them.
+
+                            dayNamed: words => Vault.dayNamed(words)
                             objectName: "propertyDate"
                             implicitHeight: root.rowHeight
                             day: row.value !== "" ? Date.fromLocaleString(Qt.locale(), row.value.slice(

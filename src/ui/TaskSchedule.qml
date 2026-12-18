@@ -74,6 +74,8 @@ Popup {
             }
             DatePicker {
                 id: picker
+                // A day in words, as @due takes them.
+                dayNamed: words => Vault.dayNamed(words)
 
                 anchors.verticalCenter: parent.verticalCenter
                 placeholder: qsTr("Pick a day")

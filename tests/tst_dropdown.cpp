@@ -121,7 +121,7 @@ void TestDropdown::aClickOnAnOpenCalendarClosesIt()
 {
     QQmlEngine engine;
     QQmlComponent component(&engine);
-    component.loadFromModule("Jot.Ui", "DatePicker");
+    component.loadFromModule("Greylock.Ui", "DatePicker");
     std::unique_ptr<QObject> object(component.create());
     QVERIFY2(object, qPrintable(component.errorString()));
     auto *picker = qobject_cast<QQuickItem *>(object.get());
