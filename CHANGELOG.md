@@ -8,6 +8,13 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 ### Changed
 
 - Pointing at a dialog's close button says when Escape closes it too.
+- A data file whose one list sits under a key shows that key as a heading over the table, not as
+  a lone tab.
+
+### Fixed
+
+- Shift and the wheel scroll a data table across from anywhere in it, under a short table's rows
+  too.
 
 ## 0.9.3 - 2026-12-11
 

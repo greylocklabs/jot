@@ -155,6 +155,7 @@ private Q_SLOTS:
     void colorsNumbersAndChecksDataFiles();
     void editsAListOfRecordsAsATable();
     void showsEachListOfAFileAsATab();
+    void headsAOneListFileWithItsKey();
     void checksATableAgainstItsSchema();
     void scrollsAWideTableAcross();
     void wrapsTheTableToolsWhenNarrow();
@@ -4469,6 +4470,26 @@ void TestNoteEditor::colorsNumbersAndChecksDataFiles()
     QVERIFY(styler->problemPosition() > 0);
 }
 
+void TestNoteEditor::headsAOneListFileWithItsKey()
+{
+    QFile file(m_root + u"/reading.yaml"_s);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("books:\n  - title: Dune\n    author: Frank Herbert\n");
+    file.close();
+    m_vault->setCurrent(u"reading.yaml"_s);
+
+    // One list under a key reads as its heading, not as a lone tab, with room before the tools.
+    QQuickItem *view = find(u"tableView"_s);
+    QTRY_VERIFY(view->isVisible());
+    auto *heading = view->findChild<QQuickItem *>(u"partHeading"_s);
+    QVERIFY(heading && heading->isVisible());
+    QCOMPARE(heading->property("text").toString(), u"books"_s);
+    QVERIFY(!view->findChild<QQuickItem *>(u"partTabs"_s)->isVisible());
+    auto *tools = view->findChild<QQuickItem *>(u"tableTools"_s);
+    QVERIFY(tools->y() >=
+            heading->y() + heading->height() + greylock::ui::Theme::instance()->space4());
+}
+
 void TestNoteEditor::showsEachListOfAFileAsATab()
 {
     const QByteArray text = "# The ferry\ntitle: Ashfall\ncast:\n  - name: Mara\n    age: 31\n"
@@ -4874,6 +4895,24 @@ void TestNoteEditor::scrollsAWideTableAcross()
         QGuiApplication::sendEvent(m_window.get(), &wheel);
         QTRY_VERIFY2(table->property("contentX").toReal() > 0, qPrintable(name));
     }
+    // Some systems turn Shift and the wheel into a sideways wheel before it arrives.
+    for (const QString &name : {u"table"_s, u"tableHeader"_s, u"rowHeader"_s}) {
+        table->setProperty("contentX", 0.0);
+        QQuickItem *over = find(name);
+        const QPointF at = over->mapToScene(QPointF(std::min(over->width() / 2, 40.0), 10));
+        QWheelEvent wheel(at, m_window->mapToGlobal(at), QPoint(), QPoint(-120, 0), Qt::NoButton,
+                          Qt::ShiftModifier, Qt::NoScrollPhase, false);
+        QGuiApplication::sendEvent(m_window.get(), &wheel);
+        QTRY_VERIFY2(table->property("contentX").toReal() > 0,
+                     qPrintable(u"sideways over "_s + name));
+    }
+    // And under the rows, where a short table leaves the rest of the view empty.
+    table->setProperty("contentX", 0.0);
+    const QPointF below = table->mapToScene(QPointF(40, table->height() + 40));
+    QWheelEvent under(below, m_window->mapToGlobal(below), QPoint(), QPoint(0, -120), Qt::NoButton,
+                      Qt::ShiftModifier, Qt::NoScrollPhase, false);
+    QGuiApplication::sendEvent(m_window.get(), &under);
+    QTRY_VERIFY2(table->property("contentX").toReal() > 0, "under the rows");
     // And the bar for it shows all along, not only while scrolling.
     QQuickItem *across = nullptr;
     for (QQuickItem *child : table->findChildren<QQuickItem *>()) {
