@@ -108,7 +108,8 @@ void TestDialogs::opensCleanly_data()
         << u"KeyHelp { KeyRouter { id: keys } actions: keys.actions; tab: 'vi' }"_s;
     QTest::newRow("about") << u"AboutDialog {}"_s;
     QTest::newRow("what's new") << u"WhatsNewDialog {}"_s;
-    QTest::newRow("update") << u"UpdateDialog {}"_s;
+    QTest::newRow("update")
+        << u"UpdateDialog { appName: 'Jot'; version: '1.0'; update: '1.1'; updatePage: 'https://example.org'; command: 'jot upgrade' }"_s;
     QTest::newRow("theme colors") << u"ThemeEditor {}"_s;
     QTest::newRow("report a problem") << u"ReportDialog {}"_s;
     QTest::newRow("past versions") << u"HistoryDialog {}"_s;
@@ -179,13 +180,15 @@ void TestDialogs::opensCleanly()
 void TestDialogs::everyModalHasAClose_data()
 {
     QTest::addColumn<QString>("dialog");
-    for (const QString &dialog :
-         {u"SettingsDialog {}"_s, u"KeyHelp { actions: [] }"_s, u"AboutDialog {}"_s,
-          u"WhatsNewDialog {}"_s, u"UpdateDialog {}"_s, u"ThemeEditor {}"_s, u"TrashConfirm {}"_s,
-          u"QuickSwitcher {}"_s, u"CommandPalette {}"_s, u"EmojiPicker {}"_s, u"QuickAdd {}"_s,
-          u"JoplinImport {}"_s, u"TodoistImport {}"_s, u"HistoryDialog {}"_s,
-          u"NotebookTarget {}"_s, u"SyntaxGuide {}"_s, u"CommitDialog {}"_s,
-          u"AttachmentCleanup {}"_s})
+    for (
+        const QString &dialog :
+        {u"SettingsDialog {}"_s, u"KeyHelp { actions: [] }"_s, u"AboutDialog {}"_s,
+         u"WhatsNewDialog {}"_s,
+         u"UpdateDialog { appName: 'Jot'; version: '1.0'; update: '1.1'; updatePage: 'https://example.org'; command: 'jot upgrade' }"_s,
+         u"ThemeEditor {}"_s, u"TrashConfirm {}"_s, u"QuickSwitcher {}"_s, u"CommandPalette {}"_s,
+         u"EmojiPicker {}"_s, u"QuickAdd {}"_s, u"JoplinImport {}"_s, u"TodoistImport {}"_s,
+         u"HistoryDialog {}"_s, u"NotebookTarget {}"_s, u"SyntaxGuide {}"_s, u"CommitDialog {}"_s,
+         u"AttachmentCleanup {}"_s})
         QTest::newRow(qPrintable(dialog)) << dialog;
 }
 

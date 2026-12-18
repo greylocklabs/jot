@@ -72,8 +72,6 @@ qt_add_qml_module(jotui
         MonthModelForeign.h
         SupportActions.h
         SupportActions.cpp
-        ThemesController.h
-        ThemesController.cpp
         KeyRouter.h
         KeyRouter.cpp
         ViEditor.h
@@ -131,7 +129,6 @@ qt_add_qml_module(jotui
         SettingsDialog.qml
         SideTab.qml
         Sidebar.qml
-        ThemeEditor.qml
         TypeEditor.qml
         ViStatusLine.qml
         WhichKey.qml
@@ -142,7 +139,6 @@ qt_add_qml_module(jotui
         TaskList.qml
         TrashList.qml
         TrashPreview.qml
-        UpdateDialog.qml
         Welcome.qml
         WhatsNewDialog.qml
         HistoryDialog.qml
