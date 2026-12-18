@@ -255,7 +255,7 @@ Rectangle {
                         required property var modelData
                         text: modelData.label
                         glyph: modelData.glyph
-                        glyphColor: Theme.calloutColor(modelData.kind)
+                        glyphColor: AppTheme.calloutColor(modelData.kind)
                         onTriggered: root.formatRequested("callout:" + modelData.kind)
                     }
                 }

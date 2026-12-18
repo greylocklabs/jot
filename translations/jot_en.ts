@@ -5824,6 +5824,21 @@ Press %1 to make one.</source>
     </message>
 </context>
 <context>
+    <name>greylock::LiveQml</name>
+    <message>
+        <source>could not create a temporary folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>could not create %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>could not copy %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>greylock::StartAtLogin</name>
     <message>
         <source>the desktop could not be asked: %1</source>

@@ -1,8 +1,8 @@
 #include "JoplinDatabaseBuilder.h"
 #include "KeyRouter.h"
 #include "SettingsForeign.h"
-#include "ThemeController.h"
 #include "VaultController.h"
+#include "greylock/ui/Theme.h"
 
 #include "jot/GitSync.h"
 #include "jot/Settings.h"
@@ -28,6 +28,7 @@
 #include <QtQml/qqmlextensionplugin.h>
 
 Q_IMPORT_QML_PLUGIN(Jot_UiPlugin)
+Q_IMPORT_QML_PLUGIN(Greylock_UiPlugin)
 
 using namespace jot;
 using namespace Qt::StringLiterals;
@@ -133,7 +134,7 @@ void TestDialogs::opensCleanly()
     QTest::failOnWarning();
 
     QQuickWindow window;
-    window.setColor(ThemeController::instance()->bg());
+    window.setColor(greylock::ui::Theme::instance()->bg());
     window.resize(900, 700);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -341,7 +342,7 @@ void TestDialogs::anEmptyDateReadsAsSomethingToPress()
     auto *caption =
         qobject_cast<QQuickItem *>(picker.get())->findChild<QQuickItem *>(u"dateCaption"_s);
     QVERIFY(caption);
-    const ThemeController *theme = ThemeController::instance();
+    const greylock::ui::Theme *theme = greylock::ui::Theme::instance();
     QCOMPARE(caption->property("color").value<QColor>(), theme->accent());
     QVERIFY(caption->property("color").value<QColor>() != theme->textMuted());
     picker->setProperty("day", QDateTime(QDate(2026, 11, 14), QTime(0, 0)));
@@ -834,8 +835,9 @@ void TestDialogs::holdingBackListsTheNotesBefore()
 void TestDialogs::keyHelpWrapsRatherThanCutsAndListsEveryCommand()
 {
     // Large text, as a desktop set to it gives, makes long descriptions longer than their room.
-    ThemeController::instance()->setDesktopTextScale(1.5);
-    const auto restore = qScopeGuard([] { ThemeController::instance()->setDesktopTextScale(1); });
+    greylock::ui::Theme::instance()->setDesktopTextScale(1.5);
+    const auto restore =
+        qScopeGuard([] { greylock::ui::Theme::instance()->setDesktopTextScale(1); });
     QQuickWindow window;
     window.resize(900, 760);
     window.show();

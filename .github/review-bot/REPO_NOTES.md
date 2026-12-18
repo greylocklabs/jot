@@ -80,9 +80,10 @@ Also yours: the C++ and QML boundary, model correctness, and credential handling
   `toMarkdown` is a blocking finding: that round trip rewrites the user's syntax.
 - **Layering.** `src/core/` must not gain a QML or QtQuick dependency: the CLI links it. QML types
   belong in `src/ui/`.
-- **The `Theme` singleton is the only source of visual values.** A literal color, spacing number,
-  radius or animation duration in a `.qml` file is a finding. Theme-driven values come from
-  `core/themes/*.toml`; spacing, type sizes and metrics are constants in `ThemeController`.
+- **The `Theme` and `AppTheme` singletons are the only source of visual values.** A literal color,
+  spacing number, radius or animation duration in a `.qml` file is a finding. Theme-driven values
+  come from `core/themes/*.toml`; `Theme`, in core's `Greylock.Ui`, holds what Jot shares with
+  Callie, and `AppTheme`, in `src/ui/AppTheme.h`, Jot's own, such as the editor's and vi's.
 - **Themes are data.** Theme files must never be able to run code or load QML.
 - **Text arithmetic belongs in C++.** Parsing, offsets and layout maths inside a `.qml` file is a
   finding; the model should expose it instead.

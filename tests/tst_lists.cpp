@@ -1,7 +1,7 @@
 #include "SettingsForeign.h"
-#include "ThemeController.h"
 #include "TrashModel.h"
 #include "VaultController.h"
+#include "greylock/ui/Theme.h"
 
 #include "jot/Layout.h"
 #include "jot/Settings.h"
@@ -26,6 +26,7 @@
 #include <functional>
 
 Q_IMPORT_QML_PLUGIN(Jot_UiPlugin)
+Q_IMPORT_QML_PLUGIN(Greylock_UiPlugin)
 
 using namespace jot;
 using namespace Qt::StringLiterals;
@@ -454,7 +455,7 @@ void TestLists::leavesRoomUnderTheTitleBar()
                    item->property("text").toString() == u"Tasks"_s;
         },
         tasks));
-    QVERIFY(tasks->mapToScene({0, 0}).y() >= ThemeController::instance()->space3());
+    QVERIFY(tasks->mapToScene({0, 0}).y() >= greylock::ui::Theme::instance()->space3());
 }
 
 void TestLists::renamesANotebookByDoubleClick()

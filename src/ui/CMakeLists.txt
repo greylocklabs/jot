@@ -15,9 +15,12 @@ qt_add_qml_module(jotui
     # Theme exposes QColor properties; older qmllint only maps them to QML's
     # color type when QtQuick is a declared dependency.
     DEPENDENCIES QtQuick
+    # The theme and components shared with Callie, which every file here sees without
+    # importing it itself.
+    IMPORTS Greylock.Ui
     SOURCES
-        ThemeController.h
-        ThemeController.cpp
+        AppTheme.h
+        AppTheme.cpp
         DesktopTextScale.h
         DesktopTextScale.cpp
         WindowButtons.h
@@ -84,10 +87,8 @@ qt_add_qml_module(jotui
         AboutDialog.qml
         AdvancedSearch.qml
         Backlinks.qml
-        Badge.qml
         AttachmentCard.qml
         AttachmentCleanup.qml
-        CheckBox.qml
         ChoiceToast.qml
         CloseButton.qml
         AudioPlayer.qml
@@ -106,7 +107,6 @@ qt_add_qml_module(jotui
         Dropdown.qml
         EmojiPicker.qml
         DatePicker.qml
-        Field.qml
         FormatBar.qml
         FindBar.qml
         CommitDialog.qml
@@ -116,14 +116,9 @@ qt_add_qml_module(jotui
         WebVideo.qml
         ${jot_web_video_qml}
         SeekBar.qml
-        FormRow.qml
         FoldArrows.qml
         FoundMarks.qml
-        Glyph.qml
-        IconButton.qml
-        KeyCap.qml
         KeyHelp.qml
-        LazyPopup.qml
         LinkPreview.qml
         Logo.qml
         MenuCard.qml
@@ -141,20 +136,16 @@ qt_add_qml_module(jotui
         QuickAdd.qml
         TaskSchedule.qml
         QuickSwitcher.qml
-        ResizeFrame.qml
         SettingsDialog.qml
         SideTab.qml
         Scrim.qml
         Sidebar.qml
-        SoftShadow.qml
         StickerButton.qml
         SuggestionPopup.qml
-        SwitcherRow.qml
         ThemeEditor.qml
         TypeEditor.qml
         ViStatusLine.qml
         WhichKey.qml
-        Tip.qml
         ReportDialog.qml
         TrashConfirm.qml
         JoplinImport.qml
@@ -162,12 +153,10 @@ qt_add_qml_module(jotui
         TaskList.qml
         TrashList.qml
         TrashPreview.qml
-        Toggle.qml
         UpdateDialog.qml
         Welcome.qml
         WhatsNewDialog.qml
         HistoryDialog.qml
-        WindowControls.qml
 )
 
 qt_add_resources(jotui "jot_logo"
@@ -201,7 +190,7 @@ qt_add_resources(jotui "jot_export"
 
 target_include_directories(jotui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
-target_link_libraries(jotui PUBLIC greylock::ui Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Multimedia jotcore)
+target_link_libraries(jotui PUBLIC greylock::ui greylock_uiplugin Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Multimedia jotcore)
 target_link_libraries(jotui PRIVATE KF6::SyntaxHighlighting KF6::SonnetCore microtex ${CMAKE_DL_LIBS})
 if(JOT_HAS_WEB_VIDEO)
     target_link_libraries(jotui PUBLIC Qt6::WebEngineQuick)

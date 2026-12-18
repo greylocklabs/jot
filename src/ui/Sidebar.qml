@@ -178,7 +178,7 @@ Rectangle {
         }
     }
 
-    /// A row's emoji and name, the emoji drawn on its own at Theme.emojiSize.
+    /// A row's emoji and name, the emoji drawn on its own at AppTheme.emojiSize.
     component RowLabel: Item {
         id: rowLabel
 
@@ -195,11 +195,11 @@ Rectangle {
             id: rowEmoji
 
             anchors.verticalCenter: parent.verticalCenter
-            width: visible ? Theme.emojiBox : 0
+            width: visible ? AppTheme.emojiBox : 0
             visible: rowLabel.emoji !== ""
             text: rowLabel.emoji
             horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: Theme.emojiSize
+            font.pixelSize: AppTheme.emojiSize
         }
         Text {
             id: rowName
@@ -725,7 +725,7 @@ Rectangle {
                         AbstractButton {
                             id: fold
 
-                            x: Theme.space4 + notebook.depth * Theme.treeIndent
+                            x: Theme.space4 + notebook.depth * AppTheme.treeIndent
                             anchors.verticalCenter: parent.verticalCenter
                             width: Theme.smallGlyphSize + Theme.space3
                             height: parent.height
@@ -811,7 +811,7 @@ Rectangle {
                         AbstractButton {
                             id: tagFold
 
-                            x: Theme.space4 + tagRow.depth * Theme.treeIndent
+                            x: Theme.space4 + tagRow.depth * AppTheme.treeIndent
                             anchors.verticalCenter: parent.verticalCenter
                             width: Theme.smallGlyphSize + Theme.space3
                             height: parent.height
@@ -1057,7 +1057,7 @@ Rectangle {
                     required property var modelData
                     text: modelData.name
                     glyph: modelData.icon || "note"
-                    glyphColor: Theme.typeColor(modelData.color)
+                    glyphColor: AppTheme.typeColor(modelData.color)
                     onTriggered: {
                         Vault.showingTasks = false
                         Vault.showingTrash = false

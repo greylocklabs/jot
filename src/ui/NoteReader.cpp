@@ -1,9 +1,10 @@
 #include "NoteReader.h"
 
+#include "AppTheme.h"
 #include "MarkdownHighlighter.h"
 #include "MathRenderer.h"
-#include "ThemeController.h"
 #include "VaultController.h"
+#include "greylock/ui/Theme.h"
 
 #include "jot/Callout.h"
 #include "jot/Diagram.h"
@@ -109,7 +110,7 @@ bool isTask(const QTextBlock &block)
 
 /// A task's box as the app draws its own checkboxes, `side` pixels square, with `gap` clear
 /// pixels to its right: ticked when `done`, or crossed by a dash when `cancelled`.
-QImage checkBox(bool done, bool cancelled, int side, int gap, const ThemeController &theme)
+QImage checkBox(bool done, bool cancelled, int side, int gap, const greylock::ui::Theme &theme)
 {
     const qreal scale = std::max(2.0, qGuiApp->devicePixelRatio());
     QImage image(QSizeF((side + gap) * scale, side * scale).toSize(),
@@ -151,7 +152,8 @@ QImage checkBox(bool done, bool cancelled, int side, int gap, const ThemeControl
 NoteReader::NoteReader(QObject *parent) : QObject(parent)
 {
     connect(this, &NoteReader::changed, this, &NoteReader::schedule);
-    connect(ThemeController::instance(), &ThemeController::changed, this, &NoteReader::schedule);
+    connect(greylock::ui::Theme::instance(), &greylock::ui::Theme::changed, this,
+            &NoteReader::schedule);
 }
 
 void NoteReader::setDocument(QQuickTextDocument *document)
@@ -234,7 +236,7 @@ void NoteReader::render()
     if (!doc)
         return;
     const NoteParts parts = splitFrontMatter(m_text);
-    const ThemeController &theme = *ThemeController::instance();
+    const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
     const int firstLine = bodyFirstLine(m_text, parts.body);
     // Folded sections are left out, outermost first, as are the to-dos in them.
     const QList<Heading> headings = headingsOf(parts.body);
@@ -311,7 +313,8 @@ void NoteReader::render()
                 tex, display, m_pixelSize, theme.text(), pixelRatio());
             return drawn.ok() ? QUrl::fromLocalFile(drawn.path).toString() : QString();
         });
-    markdown = drawDiagrams(markdown, theme.diagramStyle(m_fontFamily, m_pixelSize));
+    markdown =
+        drawDiagrams(markdown, AppTheme::instance()->diagramStyle(m_fontFamily, m_pixelSize));
     doc->setUndoRedoEnabled(false);
     // Image names resolve beside the note, as files, rather than inside the app's resources,
     // where the TextEdit would otherwise look for them itself.
@@ -557,13 +560,13 @@ void NoteReader::setFound(const QVariantList &starts, int length, int current)
 
 qreal NoteReader::quoteIndent()
 {
-    return ThemeController::instance()->space5();
+    return greylock::ui::Theme::instance()->space5();
 }
 
 void NoteReader::style()
 {
     QTextDocument *doc = m_document->textDocument();
-    const ThemeController &theme = *ThemeController::instance();
+    const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
     const QString family = m_fontFamily.isEmpty() ? theme.fontFamily() : m_fontFamily;
     QFont body(family);
     body.setPixelSize(m_pixelSize);
@@ -797,7 +800,7 @@ void NoteReader::style()
 void NoteReader::drawTasks()
 {
     QTextDocument *doc = m_document->textDocument();
-    const ThemeController &theme = *ThemeController::instance();
+    const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
     // Qt draws a task's box as a character; each is taken out of its list and drawn as the app's
     // own box instead, hanging left of the text where the marker was.
     const int side = m_pixelSize + 2;
@@ -923,7 +926,7 @@ void NoteReader::placeImages()
         }
     }
     // Its link in the picture's place, which placeSounds() makes a card on a line of its own.
-    const QColor accent = ThemeController::instance()->accent();
+    const QColor accent = greylock::ui::Theme::instance()->accent();
     for (auto it = unshown.crbegin(); it != unshown.crend(); ++it) {
         QTextCharFormat link;
         link.setAnchor(true);

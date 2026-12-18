@@ -4,10 +4,10 @@
 #include "QuickCapture.h"
 #include "ReleaseInfo.h"
 #include "SettingsForeign.h"
-#include "ThemeController.h"
 #include "ThemesController.h"
 #include "ToDoReminders.h"
 #include "VaultController.h"
+#include "greylock/ui/Theme.h"
 #include "jot/GitSync.h"
 #include "jot/JotUrl.h"
 
@@ -171,13 +171,13 @@ int main(int argc, char *argv[])
     } else {
         jot::ThemesController::instance()->restore();
     }
-    for (const QString &warning : jot::ThemeController::instance()->warnings())
+    for (const QString &warning : greylock::ui::Theme::instance()->warnings())
         err << "jot-gui: theme: " << warning << "\n";
     err.flush();
 
     // Text as large as the desktop draws its own, and the Text size setting on top. A run for
     // screenshots keeps the theme's own, so they look the same on any desktop.
-    jot::ThemeController *theme = jot::ThemeController::instance();
+    greylock::ui::Theme *theme = greylock::ui::Theme::instance();
     const auto userTextScale = [&settings, theme] {
         theme->setUserTextScale(settings.textScale() / 100.0);
     };
@@ -185,7 +185,7 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &jot::Settings::textScaleChanged, theme, userTextScale);
     jot::DesktopTextScale desktopText;
     QObject::connect(&desktopText, &jot::DesktopTextScale::scaleChanged, theme,
-                     &jot::ThemeController::setDesktopTextScale);
+                     &greylock::ui::Theme::setDesktopTextScale);
     if (!parser.isSet(vaultOption))
         desktopText.start();
 

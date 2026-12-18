@@ -21,7 +21,7 @@ Item {
     /// The type's row, when the note has one; the type's dropdown heads the card either way.
     readonly property var typeRow: rows.find(row => row.kind === "type") ?? null
     /// A row's height, kept small so the note's text starts soon.
-    readonly property int rowHeight: Theme.compactRowHeight
+    readonly property int rowHeight: AppTheme.compactRowHeight
 
     /// Whether the note has `key` already, which Add would write over.
     function taken(key) {
@@ -237,7 +237,7 @@ Item {
                         id: label
 
                         y: (row.lineHeight - height) / 2
-                        width: Math.min(Theme.formLabelWidth, row.width / 3)
+                        width: Math.min(AppTheme.formLabelWidth, row.width / 3)
                         text: row.key
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
@@ -334,7 +334,7 @@ Item {
                                                                                              ))
 
                             objectName: "propertyChoice"
-                            minimumWidth: Theme.formPickerWidth
+                            minimumWidth: AppTheme.formPickerWidth
                             implicitHeight: root.rowHeight
                             model: [
                                 {
@@ -515,7 +515,7 @@ Item {
                     id: newKey
 
                     objectName: "newPropertyKey"
-                    width: Math.min(Theme.formLabelWidth, column.width / 3)
+                    width: Math.min(AppTheme.formLabelWidth, column.width / 3)
                     placeholderText: qsTr("New property")
                     onAccepted: newValue.forceActiveFocus()
                     Keys.onEscapePressed: root.adding = false

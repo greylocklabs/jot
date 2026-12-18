@@ -587,7 +587,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: note.look !== null
                         name: note.look?.icon || "note"
-                        color: Theme.typeColor(note.look?.color ?? "")
+                        color: AppTheme.typeColor(note.look?.color ?? "")
                         stroke: Theme.smallGlyphStroke
                         implicitWidth: Theme.smallGlyphSize
                         implicitHeight: Theme.smallGlyphSize

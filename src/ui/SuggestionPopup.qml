@@ -92,7 +92,7 @@ Popup {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: look !== null
                         name: look?.icon || "note"
-                        color: Theme.typeColor(look?.color ?? "")
+                        color: AppTheme.typeColor(look?.color ?? "")
                         stroke: Theme.smallGlyphStroke
                         implicitWidth: Theme.smallGlyphSize
                         implicitHeight: Theme.smallGlyphSize
