@@ -19,6 +19,8 @@ Item {
         spacing: Theme.space5
 
         Logo {
+
+            image: "qrc:/jot/assets/logo.png"
             anchors.horizontalCenter: parent.horizontalCenter
             size: 96
         }

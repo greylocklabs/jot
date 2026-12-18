@@ -460,6 +460,16 @@ Item {
                                 id: suggestions
 
                                 wanted: field.activeFocus
+                                // A note's type, when it has one the vault knows.
+                                iconFor: item => {
+                                    const look = item.type ? Vault.typeLooks[item.type.trim(
+                                                                                 ).toLowerCase()]
+                                                             ?? null : null
+                                    return look ? {
+                                                      "name": look.icon || "note",
+                                                      "color": AppTheme.typeColor(look.color ?? "")
+                                                  } : null
+                                }
                                 onPicked: index => {
                                     const name = items[index].text.replace(/^"?\[\[/, "").replace(
                                               /\]\]"?$/, "")
