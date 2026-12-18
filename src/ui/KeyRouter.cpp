@@ -5,28 +5,13 @@
 #include "jot/Fuzzy.h"
 
 #include <QKeyEvent>
-#include <QQuickItem>
-#include <QQuickWindow>
+#include <QMouseEvent>
 
 using namespace Qt::StringLiterals;
 
 namespace jot {
 
 namespace {
-
-// A text field takes its own keys, and so does anything open over the window, such as a
-// dialog or a menu.
-bool keysTaken(const QQuickWindow *window)
-{
-    const QQuickItem *item = window ? window->activeFocusItem() : nullptr;
-    if (item && (item->inherits("QQuickTextInput") || item->inherits("QQuickTextEdit")))
-        return true;
-    for (; item; item = item->parentItem()) {
-        if (item->inherits("QQuickPopupItem"))
-            return true;
-    }
-    return false;
-}
 
 KeyAction act(const QString &id, const QString &label, const QString &scope,
               const QVariantList &standard, const QString &vi = {}, const QString &leader = {})
@@ -72,14 +57,8 @@ bool sameKey(QKeyCombination a, QKeyCombination b)
 
 } // namespace
 
-KeyRouter::KeyRouter(QObject *parent) : QObject(parent)
+KeyRouter::KeyRouter(QObject *parent) : greylock::ui::KeyEngine(parent)
 {
-    m_timeout.setSingleShot(true);
-    connect(&m_timeout, &QTimer::timeout, this, &KeyRouter::cancel);
-    connect(this, &KeyRouter::settingsChanged, this, [this] {
-        if (!m_viMode)
-            cancel();
-    });
     if (Settings *settings = SettingsForeign::s_instance)
         connect(settings, &Settings::keysChanged, this, &KeyRouter::actionsChanged);
 }
@@ -547,18 +526,6 @@ QString KeyRouter::viAction(const QString &scope, const QString &keys, bool *par
     return found;
 }
 
-void KeyRouter::setWindow(QQuickWindow *window)
-{
-    if (m_window == window)
-        return;
-    if (m_window)
-        m_window->removeEventFilter(this);
-    m_window = window;
-    if (m_window)
-        m_window->installEventFilter(this);
-    Q_EMIT windowChanged();
-}
-
 QString KeyRouter::viControlAction(const QKeyEvent *event)
 {
     const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
@@ -567,60 +534,23 @@ QString KeyRouter::viControlAction(const QKeyEvent *event)
     return viAction(u"window"_s, u"Ctrl+"_s + QChar(event->key()));
 }
 
-bool KeyRouter::press(const QString &text)
+QString KeyRouter::leaderAction(const QString &key) const
 {
-    if (!m_viMode || text.isEmpty())
-        return false;
-
-    if (m_pending == u"leader") {
-        cancel();
-        for (const KeyAction &action : actions()) {
-            if (action.leader == text) {
-                Q_EMIT triggered(action.id);
-                break;
-            }
-        }
-        // Whatever followed the leader was meant for it.
-        return true;
+    for (const KeyAction &action : actions()) {
+        if (action.leader == key)
+            return action.id;
     }
-    if (m_pending.isEmpty() && text == m_leaderKey) {
-        setPending(u"leader"_s);
-        if (m_leaderTimeout > 0)
-            m_timeout.start(m_leaderTimeout);
-        return true;
-    }
-
-    const QString window = u"window"_s;
-    const QString keys = m_pending + text;
-    bool partial = false;
-    const QString id = viAction(window, keys, &partial);
-    if (partial) {
-        setPending(keys);
-        m_timeout.start(std::max(m_leaderTimeout, 1000));
-        return true;
-    }
-    const bool wasPending = !m_pending.isEmpty();
-    cancel();
-    if (!id.isEmpty()) {
-        Q_EMIT triggered(id);
-        return true;
-    }
-    // A start that leads nowhere lets the next key act on its own.
-    return wasPending && press(text);
+    return {};
 }
 
-void KeyRouter::cancel()
+QString KeyRouter::viAction(const QString &keys, bool *partial) const
 {
-    m_timeout.stop();
-    setPending({});
+    return viAction(u"window"_s, keys, partial);
 }
 
-void KeyRouter::setPending(const QString &pending)
+QString KeyRouter::controlAction(const QKeyEvent *event) const
 {
-    if (m_pending == pending)
-        return;
-    m_pending = pending;
-    Q_EMIT pendingChanged();
+    return viControlAction(event);
 }
 
 bool KeyRouter::eventFilter(QObject *watched, QEvent *event)
@@ -629,32 +559,11 @@ bool KeyRouter::eventFilter(QObject *watched, QEvent *event)
     if (event->type() == QEvent::MouseButtonPress) {
         const auto *press = static_cast<QMouseEvent *>(event);
         if (press->button() != Qt::BackButton && press->button() != Qt::ForwardButton)
-            return QObject::eventFilter(watched, event);
+            return greylock::ui::KeyEngine::eventFilter(watched, event);
         Q_EMIT triggered(press->button() == Qt::BackButton ? u"goBack"_s : u"goForward"_s);
         return true;
     }
-    if (event->type() != QEvent::KeyPress || !m_viMode || keysTaken(m_window))
-        return QObject::eventFilter(watched, event);
-    const auto *key = static_cast<QKeyEvent *>(event);
-    if (key->key() == Qt::Key_Escape && !m_pending.isEmpty()) {
-        cancel();
-        return true;
-    }
-    // Shortcuts with Ctrl or Alt are QML's, but for vi's own, and Space presses a focused button
-    // unless a command is under way.
-    if (key->modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier)) {
-        const QString id = viControlAction(key);
-        if (id.isEmpty())
-            return QObject::eventFilter(watched, event);
-        cancel();
-        Q_EMIT triggered(id);
-        return true;
-    }
-    const QQuickItem *focus = m_window ? m_window->activeFocusItem() : nullptr;
-    if (key->key() == Qt::Key_Space && m_pending.isEmpty() && focus &&
-        focus->inherits("QQuickAbstractButton"))
-        return QObject::eventFilter(watched, event);
-    return press(key->text()) || QObject::eventFilter(watched, event);
+    return greylock::ui::KeyEngine::eventFilter(watched, event);
 }
 
 } // namespace jot
