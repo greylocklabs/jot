@@ -28,6 +28,7 @@ private Q_SLOTS:
     void everyBuiltInThemeReads();
     void readsTheDesktopsTextSize();
     void measuresWhatALineCannotBreak();
+    void showsASuggestionsNoteType();
 };
 
 void TestAppTheme::changesWithTheSharedTheme()
@@ -119,6 +120,26 @@ void TestAppTheme::measuresWhatALineCannotBreak()
     QCOMPARE(theme.fittingPixelSize(u"Crossings"_s, font, word * 0.1, 20), 20);
     QCOMPARE(theme.fittingPixelSize(japanese, font, metrics.horizontalAdvance(japanese) / 2, 20),
              28);
+}
+
+void TestAppTheme::showsASuggestionsNoteType()
+{
+    const AppTheme &theme = *AppTheme::instance();
+    const QVariantMap person{
+        {u"name"_s, u"Person"_s}, {u"icon"_s, u"person"_s}, {u"color"_s, u"blue"_s}};
+    const QVariantMap plain{
+        {u"name"_s, u"Plain"_s}, {u"icon"_s, QString()}, {u"color"_s, QString()}};
+    const QVariantMap looks{{u"person"_s, person}, {u"plain"_s, plain}};
+
+    // Matched as the vault keys its types, whatever the case or spacing.
+    const QVariantMap icon = theme.typeIcon(looks, {{u"type"_s, u" Person "_s}}).toMap();
+    QCOMPARE(icon.value(u"name"_s).toString(), u"person"_s);
+    QCOMPARE(icon.value(u"color"_s).value<QColor>(), theme.typeColor(u"blue"_s));
+    QCOMPARE(theme.typeIcon(looks, {{u"type"_s, u"plain"_s}}).toMap().value(u"name"_s).toString(),
+             u"note"_s);
+    // Untyped notes and types the vault does not know show none, as null for QML.
+    QVERIFY(theme.typeIcon(looks, {{u"text"_s, u"Mara"_s}}).isNull());
+    QVERIFY(theme.typeIcon(looks, {{u"type"_s, u"place"_s}}).isNull());
 }
 
 QTEST_MAIN(TestAppTheme)
