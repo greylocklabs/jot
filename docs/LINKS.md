@@ -13,7 +13,8 @@ follow them too.
 ## Backlinks
 
 Under each note are the notes that link to it, the to-dos that do, with their due days to tick
-there, and the notes that name it without a link.
+there, and the notes that name it without a link. A data file that links to it, with a value
+such as `"[[Mara Vey]]"`, is listed too.
 
 ## Moving and renaming
 

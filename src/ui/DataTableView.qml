@@ -564,6 +564,8 @@ Item {
             required property string type
             required property bool stray
             required property string problem
+            required property string link
+            required property string label
             readonly property bool picked: root.row === row && root.column === column
 
             implicitHeight: 32
@@ -580,20 +582,34 @@ Item {
                 anchors.rightMargin: Theme.space3
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: cell.type === "number" ? Text.AlignRight : Text.AlignLeft
-                text: cell.display.replace(/\n/g, " ")
+                // A link to a note shows the note, in the color links have.
+                text: cell.link !== "" ? cell.label : cell.display.replace(/\n/g, " ")
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: cell.type === "null" || cell.type === "nested" ? Theme.textFaint : Theme.text
+                color: cell.link !== "" ? Theme.accent : cell.type === "null" || cell.type === "nested"
+                                          ? Theme.textFaint : Theme.text
+                font.underline: cell.link !== ""
                 font.family: cell.type === "nested" ? Theme.monoFontFamily : Theme.fontFamily
                 font.italic: cell.type === "null"
                 font.pixelSize: Theme.textSm
             }
+            HoverHandler {
+                enabled: cell.link !== ""
+                cursorShape: Qt.PointingHandCursor
+            }
             TapHandler {
+                id: cellTap
+
                 onTapped: {
                     root.commit()
                     root.row = cell.row
                     root.column = cell.column
                     table.forceActiveFocus()
+                    // A link opens its note with Ctrl held, or with a click while reading, as in
+                    // a note.
+                    if (cell.link !== "" && (!root.editable || (cellTap.point.modifiers
+                                                                & Qt.ControlModifier)))
+                        Vault.follow(cell.link)
                 }
                 onDoubleTapped: {
                     root.row = cell.row

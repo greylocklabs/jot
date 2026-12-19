@@ -29,6 +29,7 @@ private Q_SLOTS:
     void refusesToMoveANotebookIntoItself();
     void aMovedNotebookKeepsItsEmoji();
     void rewritesLinksInTextMovedToAnotherNote();
+    void rewritesDataFilesLinks();
 
 private:
     void write(const QString &path, const QString &text);
@@ -303,6 +304,36 @@ void TestRename::rewritesLinksInTextMovedToAnotherNote()
              u"[root](/Mara.md) and [gone](Nowhere.md)."_s);
     // In the same folder, nothing changes.
     QCOMPARE(linksMovedTo(*m_index, text, u"Acts/One.md"_s, u"Acts/Three.md"_s), text);
+}
+
+void TestRename::rewritesDataFilesLinks()
+{
+    write(u"Books/Dune.md"_s, u"dune\n"_s);
+    write(u"Lists/reading.yaml"_s, u"- title: Dune\n  note: \"[[Dune]]\"\n- title: Again\n  note: "
+                                   u"\"[[../Books/Dune|again]]\"\n"
+                                   u"- title: Said\n  note: \"read [[Dune]] twice\"\n"_s);
+    write(u"Lists/films.json"_s, u"[{\"name\": \"Dune\", \"book\": \"[[/Books/Dune.md]]\"}]\n"_s);
+    open();
+    QCOMPARE(m_index->backlinks(u"Books/Dune.md"_s).size(), 3);
+
+    // A name stays a name, a path a path in its style, and text inside a longer value is words.
+    QString error;
+    const std::optional<QStringList> rewritten =
+        renameNote(*m_vault, *m_index, u"Books/Dune.md"_s, u"Sci-fi/Dune Messiah.md"_s, &error);
+    QVERIFY2(rewritten, qPrintable(error));
+    QCOMPARE(*rewritten, (QStringList{u"Lists/films.json"_s, u"Lists/reading.yaml"_s}));
+    QCOMPARE(
+        read(u"Lists/reading.yaml"_s),
+        u"- title: Dune\n  note: \"[[Dune Messiah]]\"\n- title: Again\n"
+        u"  note: \"[[../Sci-fi/Dune Messiah|again]]\"\n- title: Said\n  note: \"read [[Dune]] twice\"\n"_s);
+    QCOMPARE(read(u"Lists/films.json"_s),
+             u"[{\"name\": \"Dune\", \"book\": \"[[/Sci-fi/Dune Messiah.md]]\"}]\n"_s);
+    QCOMPARE(m_index->backlinks(u"Sci-fi/Dune Messiah.md"_s).size(), 3);
+
+    // A data file moved keeps its paths leading where they did.
+    QVERIFY(renameNote(*m_vault, *m_index, u"Lists/reading.yaml"_s, u"reading.yaml"_s, &error));
+    QVERIFY(read(u"reading.yaml"_s).contains(u"\"[[Sci-fi/Dune Messiah|again]]\""_s));
+    QVERIFY(m_index->unresolved().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestRename)

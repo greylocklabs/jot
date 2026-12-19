@@ -7,6 +7,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Added
 
+- A value in a data file that is one link to a note, as `"[[Mara Vey]]"`, shows as a link in the
+  table, opens with Ctrl+click, counts among the note's backlinks, and follows the note when it is
+  renamed.
 - New schema, in a data file's table or its menu in the note list, writes a schema beside the
   file from its columns and their values, and a notebook's New file menu makes a schema file.
 - A date column in a data file's table opens a month to pick a day from. A schema's

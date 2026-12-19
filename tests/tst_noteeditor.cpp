@@ -158,6 +158,7 @@ private Q_SLOTS:
     void headsAOneListFileWithItsKey();
     void startsASchemaFromTheTable();
     void picksADayInADateColumn();
+    void opensANoteLinkedFromATable();
     void checksATableAgainstItsSchema();
     void scrollsAWideTableAcross();
     void wrapsTheTableToolsWhenNarrow();
@@ -4470,6 +4471,49 @@ void TestNoteEditor::colorsNumbersAndChecksDataFiles()
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, middle.toPoint());
     QTRY_COMPARE(body->property("cursorPosition").toInt(), styler->problemPosition());
     QVERIFY(styler->problemPosition() > 0);
+}
+
+void TestNoteEditor::opensANoteLinkedFromATable()
+{
+    QFile file(m_root + u"/reading.yaml"_s);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("- title: Welcome\n  note: \"[[Welcome]]\"\n  said: \"see [[Welcome]]\"\n");
+    file.close();
+    QTRY_VERIFY_WITH_TIMEOUT(m_vault->index()->note(u"reading.yaml"_s), 3000);
+    m_vault->setCurrent(u"reading.yaml"_s);
+    QQuickItem *view = find(u"tableView"_s);
+    QTRY_VERIFY(view->isVisible());
+    auto *records = view->property("records").value<DataTableModel *>();
+
+    // A value that is one link alone shows its note, and text that only mentions one does not.
+    QCOMPARE(records->data(records->index(0, 1), DataTableModel::LinkRole).toString(),
+             u"Welcome"_s);
+    QCOMPARE(records->data(records->index(0, 1), DataTableModel::LabelRole).toString(),
+             u"Welcome"_s);
+    QVERIFY(records->data(records->index(0, 2), DataTableModel::LinkRole).toString().isEmpty());
+    // The note lists the table among its backlinks.
+    bool listed = false;
+    for (const NoteLink &link : m_vault->index()->backlinks(u"Welcome.md"_s))
+        listed = listed || link.source == u"reading.yaml";
+    QVERIFY(listed);
+
+    // Ctrl and a click on the link opens its note; a click alone picks the cell.
+    QQuickItem *table = find(u"table"_s);
+    const auto cellAt = [&](int row, int column) {
+        QQuickItem *cell = nullptr;
+        QMetaObject::invokeMethod(table, "itemAtCell", Q_RETURN_ARG(QQuickItem *, cell),
+                                  Q_ARG(QPoint, QPoint(column, row)));
+        return cell;
+    };
+    QTRY_VERIFY(cellAt(0, 1));
+    QQuickItem *cell = cellAt(0, 1);
+    const QPoint middle =
+        cell->mapToScene(QPointF(cell->width() / 2, cell->height() / 2)).toPoint();
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, middle);
+    QTest::qWait(300);
+    QCOMPARE(m_vault->current(), u"reading.yaml"_s);
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, Qt::ControlModifier, middle);
+    QTRY_COMPARE(m_vault->current(), u"Welcome.md"_s);
 }
 
 void TestNoteEditor::picksADayInADateColumn()
