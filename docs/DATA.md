@@ -15,6 +15,16 @@ search and open from a link.
   column is a date column when its schema says `"format": "date"`, or, with no schema, when every
   value it has is such a date.
 
+## Links to notes
+
+A value that is one link to a note and nothing else, written as a note's link properties are,
+`note: "[[Mara Vey]]"`, is a link. The table shows the note's name, or the label after a `|` as in
+`"[[Mara Vey|the ferrywoman]]"`, and Ctrl+click opens it, as a click does while reading. The note
+lists the file among its backlinks, and renaming the note rewrites the link. A link names a note
+by its name, by a path from the file's folder, `"[[../Cast/Mara Vey]]"`, or by a path from the
+vault's root starting with `/`. In YAML the link is quoted, since YAML reads `[[ ]]` bare as a
+list.
+
 ## Schemas
 
 New schema, in a file's table or its menu in the note list, writes `cast.schema.json` beside

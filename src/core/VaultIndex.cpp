@@ -1,6 +1,7 @@
 #include "jot/VaultIndex.h"
 
 #include "greylock/Identity.h"
+#include "jot/DataLinks.h"
 #include "jot/FrontMatter.h"
 #include "jot/Logging.h"
 #include "jot/NoteScan.h"
@@ -275,7 +276,8 @@ void VaultIndex::read(const QString &path)
         return;
     }
     QSqlDatabase db = QSqlDatabase::database(m_connection);
-    // A data file is found by its name and its words; it has no front matter, links or tasks.
+    // A data file is found by its name and its words, and links by the values that are one
+    // `[[...]]` link alone; it has no front matter or tasks.
     if (Vault::isDataFile(path)) {
         const QString title = Vault::titleFromPath(path);
         QSqlQuery note(db);
@@ -293,6 +295,14 @@ void VaultIndex::read(const QString &path)
         fts.addBindValue(title);
         fts.addBindValue(*text);
         exec(fts, "search text");
+        for (const DataLink &link : dataLinks(QFileInfo(path).suffix().toLower(), *text)) {
+            QSqlQuery query(db);
+            query.prepare(u"INSERT INTO links VALUES (?, ?, NULL, 'link', ?)"_s);
+            query.addBindValue(path);
+            query.addBindValue(link.raw);
+            query.addBindValue(link.line);
+            exec(query, "link");
+        }
         return;
     }
     const NoteParts parts = splitFrontMatter(*text);

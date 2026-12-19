@@ -48,6 +48,11 @@ std::optional<QStringList> moveNotebook(const Vault &vault, VaultIndex &index, c
 /// `.md` only when `raw` had it. Any `#heading` stays.
 [[nodiscard]] QString retarget(const QString &raw, const QString &source, const QString &to);
 
+/// What a `[[...]]` link in a data file at `source` should say once its note is at `to`: the
+/// note's new name for one named alone, else a path in the style it was written in, unescaped.
+[[nodiscard]] QString retargetDataLink(const QString &raw, const QString &source,
+                                       const QString &to);
+
 /// `text`, written in the note at `from`, with its links rewritten to reach the same notes and
 /// files from the note at `to`, as when moving it there. Links that reach nothing, or read the
 /// same from both, stay as written.

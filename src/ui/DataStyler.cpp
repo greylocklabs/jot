@@ -4,6 +4,7 @@
 #include "greylock/ui/Theme.h"
 
 #include <QAbstractTextDocumentLayout>
+#include <QRegularExpression>
 #include <QSyntaxHighlighter>
 #include <QTextBlock>
 #include <QTextDocument>
@@ -28,10 +29,11 @@ class DataHighlighter : public QSyntaxHighlighter
 public:
     explicit DataHighlighter(QTextDocument *document) : QSyntaxHighlighter(document) {}
 
-    void setLook(const QString &kind, const CodeColors &colors, int boldWeight)
+    void setLook(const QString &kind, const CodeColors &colors, int boldWeight, const QColor &link)
     {
         m_kind = kind;
         m_colors = colors;
+        m_link = link;
         m_code.setColors(colors, boldWeight);
         rehighlight();
     }
@@ -41,6 +43,7 @@ protected:
     {
         if (m_kind == u"csv" || m_kind == u"tsv") {
             highlightFields(text, m_kind == u"csv" ? u',' : u'\t');
+            highlightLinks(text);
             return;
         }
         const auto *above =
@@ -55,6 +58,7 @@ protected:
         // A changed parse state makes the next line highlight again.
         setCurrentBlockState(int(qHash(line->state) & 0x7fffffff));
         setCurrentBlockUserData(line);
+        highlightLinks(text);
     }
 
 private:
@@ -87,8 +91,24 @@ private:
         setCurrentBlockState(quoted ? column * 2 + 1 : 0);
     }
 
+    /// A value that is one [[...]] link alone, after a key, a list's dash or a field's comma, in
+    /// the color links have, as the table shows it.
+    void highlightLinks(const QString &text)
+    {
+        static const QRegularExpression link(
+            uR"((?:^|[:,\-\[\t])\s*(["']?)(\[\[[^\[\]]+\]\])\1\s*(?=$|[,}\]\t]))"_s);
+        QTextCharFormat format;
+        format.setForeground(m_link);
+        format.setFontUnderline(true);
+        for (QRegularExpressionMatchIterator it = link.globalMatch(text); it.hasNext();) {
+            const QRegularExpressionMatch match = it.next();
+            setFormat(int(match.capturedStart(2)), int(match.capturedLength(2)), format);
+        }
+    }
+
     QString m_kind;
     CodeColors m_colors;
+    QColor m_link;
     CodeHighlighter m_code;
 };
 
@@ -139,7 +159,7 @@ void DataStyler::restyle()
     if (!m_highlighter)
         return;
     const greylock::ui::Theme &theme = *greylock::ui::Theme::instance();
-    m_highlighter->setLook(m_kind, codeColors(theme.spec()), theme.weightBold());
+    m_highlighter->setLook(m_kind, codeColors(theme.spec()), theme.weightBold(), theme.accent());
 }
 
 QVariantMap DataStyler::problem() const

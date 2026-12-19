@@ -37,6 +37,9 @@ My Notes/                    the vault: any folder
 - A data file that is one list of records opens as a table. One holding several, as lists under
   the keys of its top-level object or mapping, or YAML documents that are each a list, opens with a
   tab for each; only the keys of a single YAML document make tabs.
+- In a data file, a value that is one `[[...]]` link alone, as `"[[Mara Vey]]"` or
+  `"[[../Cast/Mara Vey|Mara]]"`, links to that note, as a note's `link` properties write it. Text
+  that only mentions a link inside a longer value is words.
 - A data file is checked against a JSON Schema (draft 2020-12) when one is beside it: the file its
   top-level `$schema` names, else `<name>.schema.json`. A schema on the web is never fetched. Of
   `format`, only `date` is checked, as `YYYY-MM-DD`. For

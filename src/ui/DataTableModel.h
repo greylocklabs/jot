@@ -61,6 +61,10 @@ public:
         RecordRole,
         /// Why the value breaks the schema, or empty.
         ProblemRole,
+        /// The note a value that is one `[[...]]` link alone leads to, as written, or empty.
+        LinkRole,
+        /// What a link shows in place of its brackets: its label, else its note's name.
+        LabelRole,
     };
     Q_ENUM(Role)
 

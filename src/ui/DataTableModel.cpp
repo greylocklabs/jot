@@ -1,5 +1,7 @@
 #include "DataTableModel.h"
 
+#include "jot/DataLinks.h"
+
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -81,6 +83,13 @@ QVariant DataTableModel::data(const QModelIndex &index, int role) const
     case StrayRole: return m_table->stray(at, index.column());
     case RecordRole: return at;
     case ProblemRole: return m_cellProblems.value({at, m_table->columns().value(index.column())});
+    case LinkRole: {
+        const DataValue value = m_table->value(at, index.column());
+        return value.type == DataValue::Type::String
+                   ? wholeLinkTarget(value.text).value_or(QString())
+                   : QString();
+    }
+    case LabelRole: return linkLabel(m_table->value(at, index.column()).text);
     default: return {};
     }
 }
@@ -101,6 +110,8 @@ QHash<int, QByteArray> DataTableModel::roleNames() const
     names.insert(StrayRole, "stray");
     names.insert(RecordRole, "record");
     names.insert(ProblemRole, "problem");
+    names.insert(LinkRole, "link");
+    names.insert(LabelRole, "label");
     return names;
 }
 
