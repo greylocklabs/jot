@@ -219,6 +219,14 @@ Item {
             enabled: root.records.canRedo
             onClicked: root.records.redo()
         }
+        // A file with no schema yet can start one from what it holds.
+        StickerButton {
+            objectName: "newSchema"
+            visible: root.records.schemaFile === "" && Vault.takesSchema(Vault.current)
+            text: qsTr("New schema")
+            enabled: root.editable
+            onClicked: Vault.newSchemaFor(Vault.current)
+        }
     }
 
     Text {

@@ -1002,6 +1002,14 @@ Rectangle {
             onTriggered: root.exportRequested(noteMenu.path)
         }
         MenuEntry {
+            objectName: "newSchemaForNote"
+            text: qsTr("New schema for this file")
+            visible: Vault.takesSchema(noteMenu.path)
+            height: visible ? implicitHeight : 0
+            enabled: Vault.writable
+            onTriggered: Vault.newSchemaFor(noteMenu.path)
+        }
+        MenuEntry {
             text: qsTr("Past versions...")
             onTriggered: {
                 Vault.current = noteMenu.path

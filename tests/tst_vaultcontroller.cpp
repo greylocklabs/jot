@@ -5,6 +5,7 @@
 
 #include "jot/DataTable.h"
 #include "jot/GitSync.h"
+#include "jot/JsonSchema.h"
 #include "jot/NoteHistory.h"
 #include "jot/Settings.h"
 
@@ -16,6 +17,8 @@
 #include <QFont>
 #include <QGuiApplication>
 #include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QScopeGuard>
@@ -99,6 +102,7 @@ private Q_SLOTS:
     void mergesKeepingLineEndingsAndTheByteOrderMark();
     void makesNewNotesInTheNotebookShown();
     void makesDataFilesThatOpenAsTables();
+    void makesASchemaForADataFile();
     void namesAnEmptyNoteIntoADataFile();
     void renamingRewritesLinksAndKeepsTheTitle();
     void trashesTheNoteShown();
@@ -2271,9 +2275,11 @@ void TestVaultController::makesDataFilesThatOpenAsTables()
 {
     QVERIFY(m_vault->openPath(m_root));
     m_vault->notes()->setNotebook(u"Recipes"_s);
-    QCOMPARE(m_vault->dataKinds().size(), 4);
+    QCOMPARE(m_vault->dataKinds().size(), 5);
     for (const QVariant &each : m_vault->dataKinds()) {
         const QString kind = each.toMap().value(u"kind"_s).toString();
+        if (kind == u"schema")
+            continue;
         const QString path = m_vault->newFile(kind);
         QCOMPARE(path, u"Recipes/Untitled."_s + kind);
         QCOMPARE(m_vault->current(), path);
@@ -2288,6 +2294,44 @@ void TestVaultController::makesDataFilesThatOpenAsTables()
     }
     QCOMPARE(m_vault->newFile(u"json"_s), u"Recipes/Untitled 2.json"_s);
     QVERIFY(m_vault->newFile(u"exe"_s).isEmpty());
+
+    // A schema file describes those records, and the starter JSON keeps to it.
+    QCOMPARE(m_vault->newFile(u"schema"_s), u"Recipes/Untitled.schema.json"_s);
+    const QJsonDocument schema =
+        QJsonDocument::fromJson(readFile(m_root + u"/Recipes/Untitled.schema.json"_s).toUtf8());
+    QVERIFY(schema.isObject());
+    const std::optional<QJsonValue> starter =
+        jot::dataAsJson(u"json"_s, jot::Vault::starterData(u"json"_s));
+    QVERIFY(starter);
+    QVERIFY(jot::checkSchema(schema.object(), *starter).isEmpty());
+    QCOMPARE(m_vault->newFile(u"schema"_s), u"Recipes/Untitled 2.schema.json"_s);
+}
+
+void TestVaultController::makesASchemaForADataFile()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    QDir().mkpath(m_root + u"/Books"_s);
+    QFile file(m_root + u"/Books/reading.yaml"_s);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("books:\n  - title: Dune\n    pages: 412\n  - title: Kindred\n    pages: null\n");
+    file.close();
+
+    QVERIFY(jot::VaultController::takesSchema(u"Books/reading.yaml"_s));
+    QVERIFY(!jot::VaultController::takesSchema(u"Books/reading.schema.json"_s));
+    QVERIFY(!jot::VaultController::takesSchema(u"Books/Dune.md"_s));
+
+    // Written beside the file and shown, and the file keeps to it from the start.
+    QCOMPARE(m_vault->newSchemaFor(u"Books/reading.yaml"_s), u"Books/reading.schema.json"_s);
+    QCOMPARE(m_vault->current(), u"Books/reading.schema.json"_s);
+    QString text = readFile(m_root + u"/Books/reading.yaml"_s);
+    QVERIFY(jot::checkDataFile(m_root + u"/Books/reading.yaml"_s, text).isEmpty());
+    const QString schema = readFile(m_root + u"/Books/reading.schema.json"_s);
+    QVERIFY2(schema.contains(u"\"pages\": { \"type\": [\"integer\", \"null\"] }"_s),
+             qPrintable(schema));
+
+    // A file that has one already says so, rather than writing another.
+    QVERIFY(m_vault->newSchemaFor(u"Books/reading.yaml"_s).isEmpty());
+    QVERIFY(m_vault->problem().contains(u"reading.schema.json"_s));
 }
 
 void TestVaultController::namesAnEmptyNoteIntoADataFile()

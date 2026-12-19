@@ -5,6 +5,11 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ## Unreleased
 
+### Added
+
+- New schema, in a data file's table or its menu in the note list, writes a schema beside the
+  file from its columns and their values, and a notebook's New file menu makes a schema file.
+
 ### Changed
 
 - Pointing at a dialog's close button says when Escape closes it too.

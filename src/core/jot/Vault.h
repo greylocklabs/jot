@@ -79,10 +79,12 @@ public:
     std::optional<QString> createNote(const QString &folder, const QString &title,
                                       const QDateTime &created, QString *error) const;
     /// Creates a data file of `kind` ("json", "csv", "tsv" or "yaml") called `title` in
-    /// `folder`, holding one example record, so it opens as a table. Gives its vault path.
+    /// `folder`, holding one example record, so it opens as a table, or with "schema" a
+    /// `.schema.json` file describing such records. Gives its vault path.
     std::optional<QString> createDataFile(const QString &folder, const QString &title,
                                           const QString &kind, QString *error) const;
-    /// What a new data file of `kind` holds: one record with a name and whether it is done.
+    /// What a new data file of `kind` holds: one record with a name and whether it is done, or
+    /// for "schema", a schema for that record.
     [[nodiscard]] static QString starterData(const QString &kind);
     /// Moves a note and, unless `keepAttachments`, its `.assets` folder to the vault's own trash,
     /// `.jot/trash/<stamp>/`, keeping its path. `trashedTo`, when given, is where the note went.
