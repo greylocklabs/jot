@@ -74,13 +74,19 @@ QString retarget(const QString &raw, const QString &source, const QString &to)
 
 QString retargetDataLink(const QString &raw, const QString &source, const QString &to)
 {
-    // A note named alone, as [[Mara Vey]], is named by its new name; a path stays a path, in the
-    // same style, written plain as [[ ]] links are.
+    // Written plain as [[ ]] links are, but for `%` and `#`, which would read as an escape and
+    // as the start of a heading.
+    const auto plain = [](const QString &path) {
+        return QString(path).replace(u"%"_s, u"%25"_s).replace(u"#"_s, u"%23"_s);
+    };
     const QString target = raw.section(u'#', 0, 0);
     const QString anchor = raw.contains(u'#') ? u'#' + raw.section(u'#', 1) : QString();
+    // A note named alone, as [[Mara Vey]], is named by its new name; a path stays a path, in the
+    // same style.
     if (!target.contains(u'/') && !target.endsWith(kNoteSuffix, Qt::CaseInsensitive))
-        return Vault::titleFromPath(to) + anchor;
-    return QUrl::fromPercentEncoding(retarget(raw, source, to).toUtf8());
+        return plain(Vault::titleFromPath(to)) + anchor;
+    const QString escaped = retarget(target, source, to);
+    return plain(QUrl::fromPercentEncoding(escaped.toUtf8())) + anchor;
 }
 
 QString linksMovedTo(const VaultIndex &index, QStringView text, const QString &from,
@@ -236,13 +242,30 @@ std::optional<QStringList> moveNotebook(const Vault &vault, VaultIndex &index, c
         sources.insert(source);
     QList<std::pair<QString, QString>> rewrites;
     for (const QString &source : std::as_const(sources)) {
-        // A data file's text is the user's data, whatever in it looks like a link.
-        if (Vault::isDataFile(source))
-            continue;
         const std::optional<QString> text = notefile::read(vault.absolute(source), error);
         if (!text)
             return std::nullopt;
         const QString newSource = after(source);
+        // A data file's links are its [[ ]] values; a note named alone needs nothing, a path is
+        // redone to lead where it did.
+        if (Vault::isDataFile(source)) {
+            const QString moved = rewriteDataLinks(
+                QFileInfo(source).suffix().toLower(), *text, [&](const QString &raw) {
+                    const QString target = index.resolve(raw, source);
+                    if (target.isEmpty() || (!inside(target) && !inside(source)) ||
+                        !raw.section(u'#', 0, 0).contains(u'/'))
+                        return std::optional<QString>();
+                    const QString newTarget = after(target);
+                    const QString literal = literalPath(raw, folderOf(newSource));
+                    if (!raw.startsWith(u'/') &&
+                        (literal == newTarget || literal + kNoteSuffix == newTarget))
+                        return std::optional<QString>();
+                    return std::optional(retargetDataLink(raw, newSource, newTarget));
+                });
+            if (moved != *text)
+                rewrites.append({newSource, moved});
+            continue;
+        }
         const NoteParts parts = splitFrontMatter(*text);
         const QString body = rewriteLinks(parts.body, [&](const QString &raw) {
             const QString target = index.resolve(raw, source);

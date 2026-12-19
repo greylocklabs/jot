@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
+#include <QUrl>
 
 using namespace Qt::StringLiterals;
 
@@ -20,7 +21,7 @@ const QRegularExpression &linkPattern()
     return pattern;
 }
 
-/// Every string in `value` that is one link alone, as written.
+/// Every string in `value` that is one link alone, without what pads it.
 void collectLinks(const QJsonValue &value, QSet<QString> *links)
 {
     if (value.isString()) {
@@ -36,10 +37,49 @@ void collectLinks(const QJsonValue &value, QSet<QString> *links)
     }
 }
 
-/// The links written in `text` that some value holds alone, each with where it is.
-QList<QRegularExpressionMatch> linkMatches(const QString &kind, const QString &text)
+/// A link standing alone as a value, and how the value around it is written.
+struct Found
 {
-    QList<QRegularExpressionMatch> found;
+    QRegularExpressionMatch match;
+    /// The link as the value holds it, with its quoting undone.
+    QString link;
+    /// The quote around the value: `"` or `'`, or none for a bare CSV or TSV field.
+    QChar quote;
+    /// Where the value's field starts and ends, padding included, for a bare field to quote.
+    qsizetype fieldStart = 0;
+    qsizetype fieldEnd = 0;
+};
+
+/// `text` as written inside `quote` in a file of `kind`, its escapes undone.
+QString unquoted(const QString &kind, QChar quote, const QString &text)
+{
+    if (quote == u'\'')
+        return QString(text).replace(u"''"_s, u"'"_s);
+    if (quote != u'"')
+        return text;
+    if (kind == u"csv" || kind == u"tsv")
+        return QString(text).replace(u"\"\""_s, u"\""_s);
+    return QString(text).replace(u"\\\""_s, u"\""_s).replace(u"\\\\"_s, u"\\"_s);
+}
+
+/// `text` written to go inside `quote` in a file of `kind`.
+QString quoted(const QString &kind, QChar quote, const QString &text)
+{
+    if (quote == u'\'')
+        return QString(text).replace(u"'"_s, u"''"_s);
+    if (quote != u'"')
+        return text;
+    if (kind == u"csv" || kind == u"tsv")
+        return QString(text).replace(u"\""_s, u"\"\""_s);
+    return QString(text).replace(u"\\"_s, u"\\\\"_s).replace(u"\""_s, u"\\\""_s);
+}
+
+/// The links written in `text` that some value holds alone: in JSON and YAML inside its quotes,
+/// as YAML reads [[ ]] bare as a list, and in CSV or TSV filling its field, spaces around it
+/// allowed either way.
+QList<Found> linkMatches(const QString &kind, const QString &text)
+{
+    QList<Found> found;
     const std::optional<QJsonValue> data = dataAsJson(kind, text);
     if (!data)
         return found;
@@ -47,23 +87,38 @@ QList<QRegularExpressionMatch> linkMatches(const QString &kind, const QString &t
     collectLinks(*data, &links);
     if (links.isEmpty())
         return found;
-    // A value alone: in JSON and YAML inside its quotes, as YAML reads [[ ]] bare as a list, and
-    // in CSV or TSV filling its field.
     const bool delimited = kind == u"csv" || kind == u"tsv";
     const QChar delimiter = kind == u"tsv" ? u'\t' : u',';
     const auto at = [&text](qsizetype i) { return i >= 0 && i < text.size() ? text.at(i) : u'\n'; };
+    const auto padding = [&delimiter](QChar c) {
+        return c == u' ' || (c == u'\t' && delimiter != u'\t');
+    };
     for (QRegularExpressionMatchIterator it = linkPattern().globalMatch(text); it.hasNext();) {
         const QRegularExpressionMatch match = it.next();
-        if (!links.contains(match.captured(0)))
+        qsizetype before = match.capturedStart(0) - 1;
+        while (padding(at(before)))
+            --before;
+        qsizetype after = match.capturedEnd(0);
+        while (padding(at(after)))
+            ++after;
+        const QChar open = at(before);
+        const QChar close = at(after);
+        QChar quote;
+        bool alone = false;
+        if (delimited) {
+            const bool start = open == u'\n' || open == u'\r' || open == delimiter;
+            const bool end = close == u'\n' || close == u'\r' || close == delimiter;
+            alone = (start && end) || (open == u'"' && close == u'"');
+            quote = open == u'"' ? u'"' : QChar();
+        } else {
+            alone = (open == u'"' || (open == u'\'' && kind == u"yaml")) && close == open;
+            quote = open;
+        }
+        if (!alone)
             continue;
-        const QChar before = at(match.capturedStart(0) - 1);
-        const QChar after = at(match.capturedEnd(0));
-        const bool alone = delimited ? (before == u'\n' || before == delimiter || before == u'"') &&
-                                           (after == u'\n' || after == u'\r' ||
-                                            after == delimiter || after == u'"')
-                                     : (before == u'"' || before == u'\'') && after == before;
-        if (alone)
-            found.append(match);
+        const QString link = unquoted(kind, quote, match.captured(0));
+        if (links.contains(link))
+            found.append({match, link, quote, before + 1, after});
     }
     return found;
 }
@@ -88,7 +143,8 @@ QString linkLabel(const QString &value)
     const std::optional<QString> target = wholeLinkTarget(text);
     if (!target)
         return value;
-    QString name = target->section(u'#', 0, 0).section(u'/', -1);
+    QString name =
+        QUrl::fromPercentEncoding(target->section(u'#', 0, 0).section(u'/', -1).toUtf8());
     if (name.endsWith(u".md"_s, Qt::CaseInsensitive))
         name.chop(3);
     return name.isEmpty() ? *target : name;
@@ -97,9 +153,9 @@ QString linkLabel(const QString &value)
 QList<DataLink> dataLinks(const QString &kind, const QString &text)
 {
     QList<DataLink> links;
-    for (const QRegularExpressionMatch &match : linkMatches(kind, text)) {
-        const int line = int(QStringView(text).first(match.capturedStart(0)).count(u'\n')) + 1;
-        links.append({match.captured(1).trimmed(), line});
+    for (const Found &each : linkMatches(kind, text)) {
+        const int line = int(QStringView(text).first(each.match.capturedStart(0)).count(u'\n')) + 1;
+        links.append({*wholeLinkTarget(each.link), line});
     }
     return links;
 }
@@ -108,12 +164,27 @@ QString rewriteDataLinks(const QString &kind, const QString &text,
                          const std::function<std::optional<QString>(const QString &raw)> &rewrite)
 {
     QString result = text;
-    const QList<QRegularExpressionMatch> matches = linkMatches(kind, text);
+    const QList<Found> found = linkMatches(kind, text);
+    const bool delimited = kind == u"csv" || kind == u"tsv";
+    const QChar delimiter = kind == u"tsv" ? u'\t' : u',';
     // From the end, so each change leaves the places of those before it alone.
-    for (auto it = matches.crbegin(); it != matches.crend(); ++it) {
-        const std::optional<QString> to = rewrite(it->captured(1).trimmed());
-        if (to && *to != it->captured(1).trimmed())
-            result.replace(it->capturedStart(1), it->capturedLength(1), *to);
+    for (auto it = found.crbegin(); it != found.crend(); ++it) {
+        const QString raw = *wholeLinkTarget(it->link);
+        const std::optional<QString> to = rewrite(raw);
+        if (!to || *to == raw)
+            continue;
+        // The link as the value will hold it, its label kept.
+        const qsizetype bar = it->link.indexOf(u'|');
+        const QString link = u"[["_s + *to + (bar >= 0 ? it->link.mid(bar) : u"]]"_s);
+        // A bare field that the new link cannot sit in unquoted is quoted whole.
+        if (delimited && it->quote.isNull() &&
+            (link.contains(delimiter) || link.contains(u'"') || link.contains(u'\n'))) {
+            result.replace(it->fieldStart, it->fieldEnd - it->fieldStart,
+                           u'"' + quoted(kind, u'"', link) + u'"');
+            continue;
+        }
+        result.replace(it->match.capturedStart(0), it->match.capturedLength(0),
+                       quoted(kind, it->quote, link));
     }
     return result;
 }
