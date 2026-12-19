@@ -9,6 +9,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 - New schema, in a data file's table or its menu in the note list, writes a schema beside the
   file from its columns and their values, and a notebook's New file menu makes a schema file.
+- A date column in a data file's table opens a month to pick a day from. A schema's
+  `"format": "date"` makes a column one and is now checked, and a column of dates with no schema
+  counts too.
 
 ### Changed
 

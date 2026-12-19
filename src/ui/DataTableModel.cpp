@@ -500,6 +500,26 @@ QStringList DataTableModel::choices(int column) const
     return values;
 }
 
+bool DataTableModel::isDateColumn(int column) const
+{
+    if (!m_table || column < 0 || column >= m_table->columns().size())
+        return false;
+    if (!m_schemaFile.isEmpty())
+        return fieldRules(m_table->columns().at(column)).toObject().value(u"format"_s).toString() ==
+               u"date";
+    bool any = false;
+    for (int row = 0; row < m_table->rowCount(); ++row) {
+        const DataValue value = m_table->value(row, column);
+        if (value.type == DataValue::Type::Missing || value.type == DataValue::Type::Null ||
+            value.text.isEmpty())
+            continue;
+        if (!isSchemaDate(value.text))
+            return false;
+        any = true;
+    }
+    return any;
+}
+
 void DataTableModel::undo()
 {
     if (m_undo.isEmpty())

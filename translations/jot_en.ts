@@ -2478,6 +2478,10 @@ Press %1 to make one.</source>
         <source>should match %1</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>should be a date, as 2026-03-14</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <source>should have at least %n items</source>
         <translation>

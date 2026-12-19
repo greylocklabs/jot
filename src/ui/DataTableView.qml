@@ -61,6 +61,11 @@ Item {
             nestedEditor.openFor(root.row, root.column)
             return
         }
+        // A date is picked from a month; typing still writes it as text.
+        if (typed === undefined && root.records.isDateColumn(root.column)) {
+            root.pickDate(cell)
+            return
+        }
         // Open at once, so the next key typed lands in it; placed once the cell is in view.
         cellEditor.original = root.records.data(cell)
         cellEditor.text = typed !== undefined ? typed : cellEditor.original
@@ -71,6 +76,23 @@ Item {
         table.positionViewAtCell(Qt.point(root.column, root.row), TableView.Contain)
         root.placeEditor()
         Qt.callLater(root.placeEditor)
+    }
+
+    function pickDate(cell) {
+        const text = root.records.data(cell)
+        cellDate.day = /^\d{4}-\d{2}-\d{2}$/.test(text) ? Date.fromLocaleString(Qt.locale(), text,
+                                                                                "yyyy-MM-dd") :
+                                                          new Date(NaN)
+        table.positionViewAtCell(Qt.point(root.column, root.row), TableView.Contain)
+        const item = table.itemAtCell(Qt.point(root.column, root.row))
+        if (item) {
+            const at = item.mapToItem(root, 0, 0)
+            cellDate.x = at.x
+            cellDate.y = at.y
+            cellDate.width = item.width
+        }
+        cellDate.visible = true
+        cellDate.clicked()
     }
 
     function placeEditor() {
@@ -579,6 +601,41 @@ Item {
                     if (root.editable)
                         root.edit()
                 }
+            }
+        }
+    }
+
+    // A date column's day, picked from a month over the cell.
+    DatePicker {
+        id: cellDate
+
+        /// The picker's month, found by name to know when it closes without a day picked.
+        property QtObject calendar: null
+
+        objectName: "cellDate"
+        visible: false
+        z: 2
+        Component.onCompleted: {
+            for (const each of data) {
+                if (each.objectName === "calendar")
+                    calendar = each
+            }
+        }
+        // A day in words, as @due takes them.
+        dayNamed: words => Vault.dayNamed(words)
+        onPicked: day => {
+            if (!root.records.setCell(root.row, root.column, Qt.formatDate(day, "yyyy-MM-dd")))
+                problem.text = root.records.lastError()
+            else
+                problem.text = ""
+        }
+
+        Connections {
+            target: cellDate.calendar
+
+            function onClosed() {
+                cellDate.visible = false
+                table.forceActiveFocus()
             }
         }
     }

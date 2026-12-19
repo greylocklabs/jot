@@ -10,6 +10,10 @@ search and open from a link.
   over it saying where and why it stops reading as JSON, YAML or CSV.
 - New, in the title bar, and New file, in a notebook's menu, make a file that starts with one
   example record.
+- A date column's cells open a month to pick a day from, with a day in words such as "fri" or
+  "the 12th" typed in it, and are written as 2026-03-14. Typing in the cell writes it as text. A
+  column is a date column when its schema says `"format": "date"`, or, with no schema, when every
+  value it has is such a date.
 
 ## Schemas
 

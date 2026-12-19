@@ -24,8 +24,11 @@ struct SchemaProblem
 /// Checks `data` against `schema`, JSON Schema draft 2020-12: types, enum and const, numbers'
 /// and strings' bounds and patterns, arrays' items, objects' properties and required keys,
 /// the allOf, anyOf, oneOf and not combinations, if/then/else, and $ref within the schema.
-/// `format` is not checked, as the draft leaves it to annotate.
+/// Of `format`, only "date" is checked; the draft leaves the rest to annotate.
 [[nodiscard]] QList<SchemaProblem> checkSchema(const QJsonValue &schema, const QJsonValue &data);
+
+/// Whether `text` is a date as a schema's "date" format writes it, a real day as 2026-03-14.
+[[nodiscard]] bool isSchemaDate(const QString &text);
 
 /// What `ref`, "#" or a JSON pointer such as "#/$defs/person", leads to within `schema`, or
 /// nothing when it leads nowhere there.
