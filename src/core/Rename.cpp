@@ -74,10 +74,15 @@ QString retarget(const QString &raw, const QString &source, const QString &to)
 
 QString retargetDataLink(const QString &raw, const QString &source, const QString &to)
 {
-    // Written plain as [[ ]] links are, but for `%` and `#`, which would read as an escape and
-    // as the start of a heading.
+    // Written plain as [[ ]] links are, but for what would read as an escape, a heading, a
+    // label or the link's end.
     const auto plain = [](const QString &path) {
-        return QString(path).replace(u"%"_s, u"%25"_s).replace(u"#"_s, u"%23"_s);
+        return QString(path)
+            .replace(u"%"_s, u"%25"_s)
+            .replace(u"#"_s, u"%23"_s)
+            .replace(u"|"_s, u"%7C"_s)
+            .replace(u"["_s, u"%5B"_s)
+            .replace(u"]"_s, u"%5D"_s);
     };
     const QString target = raw.section(u'#', 0, 0);
     const QString anchor = raw.contains(u'#') ? u'#' + raw.section(u'#', 1) : QString();

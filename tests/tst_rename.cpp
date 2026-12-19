@@ -337,6 +337,15 @@ void TestRename::rewritesDataFilesLinks()
              qPrintable(read(u"Lists/reading.yaml"_s)));
     QCOMPARE(m_index->backlinks(u"Sci-fi/Issue #5.md"_s).size(), 3);
 
+    // So do brackets and a bar, which would end the link or start a label.
+    QVERIFY(renameNote(*m_vault, *m_index, u"Sci-fi/Issue #5.md"_s, u"Sci-fi/Chapter [1].md"_s,
+                       &error));
+    QVERIFY2(read(u"Lists/reading.yaml"_s).contains(u"\"[[Chapter %5B1%5D]]\""_s),
+             qPrintable(read(u"Lists/reading.yaml"_s)));
+    QCOMPARE(m_index->backlinks(u"Sci-fi/Chapter [1].md"_s).size(), 3);
+    QVERIFY(renameNote(*m_vault, *m_index, u"Sci-fi/Chapter [1].md"_s, u"Sci-fi/Issue #5.md"_s,
+                       &error));
+
     // A data file moved keeps its paths leading where they did.
     QVERIFY(renameNote(*m_vault, *m_index, u"Lists/reading.yaml"_s, u"reading.yaml"_s, &error));
     QVERIFY(read(u"reading.yaml"_s).contains(u"\"[[Sci-fi/Issue %235|again]]\""_s));

@@ -103,15 +103,29 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
             ++after;
         const QChar open = at(before);
         const QChar close = at(after);
+        // A quote doubled to escape it, as CSV and YAML's single quotes write one, is the value's
+        // text, so the quotes around a link must each stand alone.
+        const auto single = [&](qsizetype i) { return at(i - 1) != at(i) && at(i + 1) != at(i); };
+        // A quote after a backslash, in JSON or YAML's double quotes, is the value's text too.
+        const auto unescaped = [&](qsizetype i) {
+            qsizetype slashes = 0;
+            while (at(i - 1 - slashes) == u'\\')
+                ++slashes;
+            return slashes % 2 == 0;
+        };
         QChar quote;
         bool alone = false;
         if (delimited) {
             const bool start = open == u'\n' || open == u'\r' || open == delimiter;
             const bool end = close == u'\n' || close == u'\r' || close == delimiter;
-            alone = (start && end) || (open == u'"' && close == u'"');
+            alone = (start && end) ||
+                    (open == u'"' && close == u'"' && single(before) && single(after));
             quote = open == u'"' ? u'"' : QChar();
+        } else if (open == u'\'' && kind == u"yaml") {
+            alone = close == open && single(before) && single(after);
+            quote = open;
         } else {
-            alone = (open == u'"' || (open == u'\'' && kind == u"yaml")) && close == open;
+            alone = open == u'"' && close == open && unescaped(before);
             quote = open;
         }
         if (!alone)

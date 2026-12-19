@@ -45,6 +45,15 @@ void TestDataLinks::findsLinksThatAreWholeValues()
              (QList<DataLink>{{u"Dune"_s, 2}}));
     QCOMPARE(dataLinks(u"json"_s, u"[{\"a\": \" [[Dune]] \"}]"_s),
              (QList<DataLink>{{u"Dune"_s, 1}}));
+    // A link inside a longer value, between quotes escaped as text, is words, even when the same
+    // link stands alone elsewhere.
+    QCOMPARE(
+        dataLinks(u"json"_s, u"[{\"a\": \"[[Dune]]\", \"b\": \"see \\\"[[Dune]]\\\" now\"}]"_s),
+        (QList<DataLink>{{u"Dune"_s, 1}}));
+    QCOMPARE(dataLinks(u"yaml"_s, u"- a: '[[Dune]]'\n  b: 'see ''[[Dune]]'' now'\n"_s),
+             (QList<DataLink>{{u"Dune"_s, 1}}));
+    QCOMPARE(dataLinks(u"csv"_s, u"a,b\n[[Dune]],\"see \"\"[[Dune]]\"\" now\"\n"_s),
+             (QList<DataLink>{{u"Dune"_s, 2}}));
     // A quote escaped inside the value is read without its escape.
     QCOMPARE(dataLinks(u"yaml"_s, u"- note: '[[Mara''s Diary]]'\n"_s),
              (QList<DataLink>{{u"Mara's Diary"_s, 1}}));
