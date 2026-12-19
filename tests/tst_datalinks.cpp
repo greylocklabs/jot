@@ -54,6 +54,19 @@ void TestDataLinks::findsLinksThatAreWholeValues()
              (QList<DataLink>{{u"Dune"_s, 1}}));
     QCOMPARE(dataLinks(u"csv"_s, u"a,b\n[[Dune]],\"see \"\"[[Dune]]\"\" now\"\n"_s),
              (QList<DataLink>{{u"Dune"_s, 2}}));
+    // Nor between the other quotes, inside a longer value written in one.
+    QCOMPARE(
+        dataLinks(
+            u"yaml"_s,
+            u"- a: \"[[Dune]]\"\n  b: 'see \"[[Dune]]\" now'\n  c: \"say '[[Dune]]' twice\"\n"_s),
+        (QList<DataLink>{{u"Dune"_s, 1}}));
+    // A whole value is one in a flow list, before a comment, and as a list's item.
+    QCOMPARE(
+        dataLinks(
+            u"yaml"_s,
+            u"- a: [\"[[Dune]]\", '[[Kindred]]']\n  b: \"[[Dune]]\" # note\n- \"[[Dune]]\"\n"_s)
+            .size(),
+        4);
     // A quote escaped inside the value is read without its escape.
     QCOMPARE(dataLinks(u"yaml"_s, u"- note: '[[Mara''s Diary]]'\n"_s),
              (QList<DataLink>{{u"Mara's Diary"_s, 1}}));

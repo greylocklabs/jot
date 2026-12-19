@@ -113,19 +113,40 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
                 ++slashes;
             return slashes % 2 == 0;
         };
+        // The quotes must open and close the value itself, not sit inside a longer one written in
+        // the other quotes: after a key, a list's dash, a comma, a bracket or a line's start, and
+        // before a comma, a bracket, a comment or the line's end.
+        const auto opensValue = [&](qsizetype i) {
+            qsizetype b = i - 1;
+            while (padding(at(b)))
+                --b;
+            const QChar c = at(b);
+            return c == u'\n' || c == u'\r' ||
+                   (delimited ? c == delimiter : QStringView(u":-,[{").contains(c));
+        };
+        const auto closesValue = [&](qsizetype i) {
+            qsizetype a = i + 1;
+            while (padding(at(a)))
+                ++a;
+            const QChar c = at(a);
+            return c == u'\n' || c == u'\r' ||
+                   (delimited ? c == delimiter : QStringView(u",]}#").contains(c));
+        };
         QChar quote;
         bool alone = false;
         if (delimited) {
             const bool start = open == u'\n' || open == u'\r' || open == delimiter;
             const bool end = close == u'\n' || close == u'\r' || close == delimiter;
-            alone = (start && end) ||
-                    (open == u'"' && close == u'"' && single(before) && single(after));
+            alone = (start && end) || (open == u'"' && close == u'"' && single(before) &&
+                                       single(after) && opensValue(before) && closesValue(after));
             quote = open == u'"' ? u'"' : QChar();
         } else if (open == u'\'' && kind == u"yaml") {
-            alone = close == open && single(before) && single(after);
+            alone = close == open && single(before) && single(after) && opensValue(before) &&
+                    closesValue(after);
             quote = open;
         } else {
-            alone = open == u'"' && close == open && unescaped(before);
+            alone = open == u'"' && close == open && unescaped(before) && opensValue(before) &&
+                    closesValue(after);
             quote = open;
         }
         if (!alone)
