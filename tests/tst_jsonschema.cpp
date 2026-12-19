@@ -57,7 +57,8 @@ static const QByteArray kCastSchema = R"({
       "age": {"type": "integer", "minimum": 0},
       "role": {"$ref": "#/$defs/role"},
       "code": {"type": "string", "pattern": "^[A-Z]{2}$"},
-      "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+      "born": {"type": ["string", "null"], "format": "date"}
     }
   }
 })";
@@ -92,6 +93,8 @@ void TestJsonSchema::saysWhereAndWhy_data()
                              << u"0.code: should match ^[A-Z]{2}$"_s;
     QTest::newRow("unique") << QByteArray("[{\"name\": \"Mo\", \"tags\": [\"a\", \"a\"]}]")
                             << u"0.tags.1: is the same as item 1"_s;
+    QTest::newRow("date") << QByteArray("[{\"name\": \"Mo\", \"born\": \"2026-02-30\"}]")
+                          << u"0.born: should be a date, as 2026-03-14"_s;
     QTest::newRow("not a list") << QByteArray("{\"name\": \"Mo\"}") << u": should be a list"_s;
 }
 
@@ -245,6 +248,22 @@ void TestJsonSchema::writesASchemaFromTheRecords()
     QCOMPARE(top.value(u"properties"_s).toObject().keys(), (QStringList{u"books"_s, u"films"_s}));
     QVERIFY(jot::checkSchema(top, *jot::dataAsJson(u"yaml"_s, yaml)).isEmpty());
     QVERIFY(keyed->contains(u"\"finished\": { \"type\": \"null\" }"_s));
+
+    // A column of dates says so; a date and other text does not.
+    const QString dated = u"- title: Dune\n  finished: 2026-03-14\n  seen: 2026-01-02\n"_s
+                          u"- title: Kindred\n  finished: null\n  seen: soon\n"_s;
+    const std::optional<QString> withDates = jot::schemaTextFor(u"yaml"_s, dated);
+    QVERIFY(withDates);
+    QVERIFY2(withDates->contains(
+                 u"\"finished\": { \"type\": [\"string\", \"null\"], \"format\": \"date\" }"_s),
+             qPrintable(*withDates));
+    QVERIFY(withDates->contains(u"\"seen\": { \"type\": \"string\" }"_s));
+    QVERIFY(jot::checkSchema(QJsonDocument::fromJson(withDates->toUtf8()).object(),
+                             *jot::dataAsJson(u"yaml"_s, dated))
+                .isEmpty());
+    QVERIFY(jot::isSchemaDate(u"2026-03-14"_s));
+    QVERIFY(!jot::isSchemaDate(u"2026-02-30"_s));
+    QVERIFY(!jot::isSchemaDate(u"14/03/2026"_s));
 
     // Not records, or several YAML documents: nothing to start from.
     QVERIFY(!jot::schemaTextFor(u"json"_s, u"{\"a\": 1}"_s));

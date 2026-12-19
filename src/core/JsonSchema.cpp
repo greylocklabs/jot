@@ -3,6 +3,7 @@
 #include "jot/DataTable.h"
 #include "jot/NoteTypes.h"
 
+#include <QDate>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -209,6 +210,8 @@ private:
             if (pattern.isValid() && !pattern.match(text).hasMatch())
                 add(path, QObject::tr("should match %1").arg(v.toString()));
         }
+        if (rules.value(u"format"_s).toString() == u"date" && !isSchemaDate(text))
+            add(path, QObject::tr("should be a date, as 2026-03-14"));
     }
 
     void checkArray(const QJsonObject &rules, const QJsonArray &items, const QStringList &path,
@@ -396,9 +399,17 @@ QString columnSchema(const QJsonArray &records, const QString &column)
     }
     if (named.isEmpty())
         return u"{}"_s;
+    // A column whose strings are all dates says so, so the table offers a day to pick.
+    bool dates = types.contains(u"string"_s);
+    for (const QJsonValue &record : records) {
+        const QJsonValue value = record.toObject().value(column);
+        if (value.isString() && !isSchemaDate(value.toString()))
+            dates = false;
+    }
+    const QString format = dates ? u", \"format\": \"date\""_s : QString();
     if (named.size() == 1)
-        return u"{ \"type\": "_s + named.first() + u" }"_s;
-    return u"{ \"type\": ["_s + named.join(u", "_s) + u"] }"_s;
+        return u"{ \"type\": "_s + named.first() + format + u" }"_s;
+    return u"{ \"type\": ["_s + named.join(u", "_s) + u"]"_s + format + u" }"_s;
 }
 
 /// A list of records as a schema's lines, at `indent` spaces: an array of objects with a property
@@ -448,6 +459,12 @@ std::optional<QString> schemaTextFor(const QString &kind, const QString &text)
     }
     lines << u"}"_s;
     return lines.join(u'\n') + u'\n';
+}
+
+bool isSchemaDate(const QString &text)
+{
+    static const QRegularExpression shape(uR"(^\d{4}-\d{2}-\d{2}$)"_s);
+    return shape.match(text).hasMatch() && QDate::fromString(text, Qt::ISODate).isValid();
 }
 
 QString jsonText(const QJsonValue &value)

@@ -157,6 +157,7 @@ private Q_SLOTS:
     void showsEachListOfAFileAsATab();
     void headsAOneListFileWithItsKey();
     void startsASchemaFromTheTable();
+    void picksADayInADateColumn();
     void checksATableAgainstItsSchema();
     void scrollsAWideTableAcross();
     void wrapsTheTableToolsWhenNarrow();
@@ -4469,6 +4470,58 @@ void TestNoteEditor::colorsNumbersAndChecksDataFiles()
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, middle.toPoint());
     QTRY_COMPARE(body->property("cursorPosition").toInt(), styler->problemPosition());
     QVERIFY(styler->problemPosition() > 0);
+}
+
+void TestNoteEditor::picksADayInADateColumn()
+{
+    QFile file(m_root + u"/reading.yaml"_s);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("- title: Dune\n  finished: 2026-03-14\n- title: Kindred\n  finished: null\n");
+    file.close();
+    QTRY_VERIFY_WITH_TIMEOUT(m_vault->index()->note(u"reading.yaml"_s), 3000);
+    m_vault->setCurrent(u"reading.yaml"_s);
+    QQuickItem *view = find(u"tableView"_s);
+    QTRY_VERIFY(view->isVisible());
+    auto *records = view->property("records").value<DataTableModel *>();
+
+    // With no schema, a column of dates and empty values is a date column.
+    QVERIFY(records->isDateColumn(1));
+    QVERIFY(!records->isDateColumn(0));
+
+    // Editing one of its cells opens a month, and a day typed in words is written as a date.
+    QMetaObject::invokeMethod(view, "pick", Q_ARG(QVariant, 1), Q_ARG(QVariant, 1));
+    QMetaObject::invokeMethod(view, "edit", Q_ARG(QVariant, QVariant()));
+    auto *picker = view->findChild<QQuickItem *>(u"cellDate"_s);
+    QVERIFY(picker);
+    QTRY_VERIFY(picker->isVisible());
+    auto *calendar = picker->findChild<QObject *>(u"calendar"_s);
+    QTRY_VERIFY(calendar->property("opened").toBool());
+    auto *field = calendar->property("contentItem")
+                      .value<QQuickItem *>()
+                      ->findChild<QQuickItem *>(u"typedDay"_s);
+    QVERIFY(field);
+    QTRY_VERIFY(field->hasActiveFocus());
+    for (const QChar c : u"the 12th"_s)
+        QTest::keyClick(m_window.get(), c.toLatin1());
+    QTest::keyClick(m_window.get(), Qt::Key_Return);
+    const QDate today = QDate::currentDate();
+    QDate twelfth(today.year(), today.month(), 12);
+    if (twelfth < today)
+        twelfth = twelfth.addMonths(1);
+    QTRY_VERIFY2(m_vault->currentText().contains(u"finished: "_s + twelfth.toString(Qt::ISODate)),
+                 qPrintable(m_vault->currentText()));
+    QTRY_VERIFY(!picker->isVisible());
+
+    // A schema decides instead: without "format": "date" the column is text.
+    QFile schema(m_root + u"/reading.schema.json"_s);
+    QVERIFY(schema.open(QIODevice::WriteOnly));
+    schema.write(
+        R"({"type": "array", "items": {"properties": {"finished": {"type": ["string", "null"]}}}})");
+    schema.close();
+    m_vault->setCurrent(u"Welcome.md"_s);
+    m_vault->setCurrent(u"reading.yaml"_s);
+    QTRY_VERIFY(!view->property("records").value<DataTableModel *>()->schemaFile().isEmpty());
+    QVERIFY(!view->property("records").value<DataTableModel *>()->isDateColumn(1));
 }
 
 void TestNoteEditor::startsASchemaFromTheTable()

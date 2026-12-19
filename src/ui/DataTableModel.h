@@ -94,6 +94,9 @@ public:
     [[nodiscard]] QString schemaSummary() const;
     /// The values the schema allows in `column`, when it lists them.
     Q_INVOKABLE QStringList choices(int column) const;
+    /// Whether `column` holds dates, to pick from a month: its schema says `"format": "date"`, or,
+    /// with no schema, every value it has is a date as 2026-03-14.
+    Q_INVOKABLE bool isDateColumn(int column) const;
     [[nodiscard]] bool canUndo() const { return !m_undo.isEmpty(); }
     [[nodiscard]] bool canRedo() const { return !m_redo.isEmpty(); }
 

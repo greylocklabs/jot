@@ -38,7 +38,8 @@ My Notes/                    the vault: any folder
   the keys of its top-level object or mapping, or YAML documents that are each a list, opens with a
   tab for each; only the keys of a single YAML document make tabs.
 - A data file is checked against a JSON Schema (draft 2020-12) when one is beside it: the file its
-  top-level `$schema` names, else `<name>.schema.json`. A schema on the web is never fetched. For
+  top-level `$schema` names, else `<name>.schema.json`. A schema on the web is never fetched. Of
+  `format`, only `date` is checked, as `YYYY-MM-DD`. For
   a list under a key, the schema's `properties` for that key describes it; YAML documents are not
   checked.
 - Names starting with `.` are hidden from the app and the index, apart from `.jot/`. So is what
