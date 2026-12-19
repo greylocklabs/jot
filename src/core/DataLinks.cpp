@@ -93,15 +93,34 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
     const auto padding = [&delimiter](QChar c) {
         return c == u' ' || (c == u'\t' && delimiter != u'\t');
     };
-    // Where a quoted CSV or TSV field is open, as a newline inside one is no record's end.
+    // Where a quoted CSV or TSV field is open, as a newline inside one is no record's end. As the
+    // table reads it: a quote opens a field only at its start, two inside are one, and a lone
+    // one closes it; a quote anywhere else is the field's text.
     QList<bool> inQuotes;
     if (delimited) {
         inQuotes.resize(text.size());
         bool open = false;
+        bool fieldStart = true;
         for (qsizetype i = 0; i < text.size(); ++i) {
-            if (text.at(i) == u'"')
-                open = !open;
+            const QChar c = text.at(i);
             inQuotes[i] = open;
+            if (open) {
+                if (c != u'"')
+                    continue;
+                if (at(i + 1) == u'"') {
+                    inQuotes[++i] = true;
+                    continue;
+                }
+                open = false;
+            } else if (c == u'"' && fieldStart) {
+                open = true;
+                inQuotes[i] = true;
+                fieldStart = false;
+            } else if (c == delimiter || c == u'\n' || c == u'\r') {
+                fieldStart = true;
+            } else if (!padding(c)) {
+                fieldStart = false;
+            }
         }
     }
     for (QRegularExpressionMatchIterator it = linkPattern().globalMatch(text); it.hasNext();) {
