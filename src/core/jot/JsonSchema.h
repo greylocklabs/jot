@@ -41,6 +41,13 @@ struct SchemaProblem
 [[nodiscard]] std::optional<QJsonValue> dataAsJson(const QString &kind, const QString &text,
                                                    QString *error = nullptr);
 
+/// A schema that the data file `text`, read as `kind`, keeps to, as the start of the user's own:
+/// JSON Schema draft 2020-12 text with, for one list of records, an array of objects with a
+/// property for each column in order, typed from its values, and for lists under keys, an object
+/// with such an array under each key. Nothing for a file of no records or of several YAML
+/// documents, which are not checked.
+[[nodiscard]] std::optional<QString> schemaTextFor(const QString &kind, const QString &text);
+
 /// The schema file for the data file at `path`: what `$schema` at its top names, when that is
 /// a file beside it, else `<name>.schema.json` beside it. Empty when it has none. Only files on
 /// disk are read; a schema on the web is never fetched.

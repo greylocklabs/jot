@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QRegularExpression>
+#include <QSet>
 #include <QUrl>
 
 #include <cmath>
@@ -346,6 +347,107 @@ std::optional<QJsonValue> resolveSchemaRef(const QJsonValue &schema, const QStri
             return std::nullopt;
     }
     return at;
+}
+
+namespace {
+
+/// `text` as a JSON string, quoted and escaped.
+QString quoted(const QString &text)
+{
+    return QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact))
+        .mid(1)
+        .chopped(1);
+}
+
+/// What a schema calls the type of `value`, a whole number being an integer.
+QString schemaType(const QJsonValue &value)
+{
+    switch (value.type()) {
+    case QJsonValue::Bool: return u"boolean"_s;
+    case QJsonValue::Double: {
+        const double number = value.toDouble();
+        return std::isfinite(number) && std::trunc(number) == number ? u"integer"_s : u"number"_s;
+    }
+    case QJsonValue::String: return u"string"_s;
+    case QJsonValue::Array: return u"array"_s;
+    case QJsonValue::Object: return u"object"_s;
+    default: return u"null"_s;
+    }
+}
+
+/// A column's schema, from the values it holds: one type, a list of them, or none for no values.
+QString columnSchema(const QJsonArray &records, const QString &column)
+{
+    static const QStringList kOrder{u"string"_s, u"number"_s, u"integer"_s, u"boolean"_s,
+                                    u"array"_s,  u"object"_s, u"null"_s};
+    QSet<QString> types;
+    for (const QJsonValue &record : records) {
+        const QJsonObject fields = record.toObject();
+        if (fields.contains(column))
+            types.insert(schemaType(fields.value(column)));
+    }
+    // A column of whole numbers and others is a column of numbers.
+    if (types.contains(u"number"_s))
+        types.remove(u"integer"_s);
+    QStringList named;
+    for (const QString &type : kOrder) {
+        if (types.contains(type))
+            named << quoted(type);
+    }
+    if (named.isEmpty())
+        return u"{}"_s;
+    if (named.size() == 1)
+        return u"{ \"type\": "_s + named.first() + u" }"_s;
+    return u"{ \"type\": ["_s + named.join(u", "_s) + u"] }"_s;
+}
+
+/// A list of records as a schema's lines, at `indent` spaces: an array of objects with a property
+/// for each of `columns`, in that order.
+QStringList arraySchema(const QJsonArray &records, const QStringList &columns, int indent)
+{
+    const QString at(indent, u' ');
+    QStringList lines{u"\"type\": \"array\","_s, u"\"items\": {"_s, u"  \"type\": \"object\","_s,
+                      u"  \"properties\": {"_s};
+    for (qsizetype i = 0; i < columns.size(); ++i)
+        lines << u"    "_s + quoted(columns.at(i)) + u": "_s +
+                     columnSchema(records, columns.at(i)) +
+                     (i + 1 < columns.size() ? u","_s : QString());
+    lines << u"  }"_s << u"}"_s;
+    for (QString &line : lines)
+        line.prepend(at);
+    return lines;
+}
+
+} // namespace
+
+std::optional<QString> schemaTextFor(const QString &kind, const QString &text)
+{
+    const std::optional<QJsonValue> data = dataAsJson(kind, text);
+    if (!data)
+        return std::nullopt;
+    QStringList lines{u"{"_s,
+                      u"  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\","_s};
+    const QList<DataPart> parts = DataTable::parts(kind, text);
+    if (parts.isEmpty()) {
+        const std::optional<DataTable> table = DataTable::read(kind, text);
+        if (!table)
+            return std::nullopt;
+        lines << arraySchema(data->toArray(), table->columns(), 2);
+    } else {
+        lines << u"  \"type\": \"object\","_s << u"  \"properties\": {"_s;
+        for (qsizetype i = 0; i < parts.size(); ++i) {
+            const DataPart &part = parts.at(i);
+            const std::optional<DataTable> table = DataTable::read(kind, text, nullptr, part);
+            if (part.document >= 0 || !table)
+                return std::nullopt;
+            lines << u"    "_s + quoted(part.key) + u": {"_s;
+            lines << arraySchema(data->toObject().value(part.key).toArray(), table->columns(), 6);
+            lines << (i + 1 < parts.size() ? u"    },"_s : u"    }"_s);
+        }
+        lines << u"  }"_s;
+    }
+    lines << u"}"_s;
+    return lines.join(u'\n') + u'\n';
 }
 
 QString jsonText(const QJsonValue &value)

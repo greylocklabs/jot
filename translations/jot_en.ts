@@ -540,6 +540,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>New schema</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sort by %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2030,6 +2034,10 @@ Press %1 to make one.</source>
     </message>
     <message>
         <source>Export...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>New schema for this file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7000,7 +7008,27 @@ Press %1 to make one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Schema file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not make a file: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This vault is from a newer Jot, so this one only reads it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A schema is made from a file of records, which %1 is not.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 already has a schema, %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not make a schema: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

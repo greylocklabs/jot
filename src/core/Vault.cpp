@@ -2,6 +2,7 @@
 #include "jot/VaultIgnore.h"
 
 #include "jot/FrontMatter.h"
+#include "jot/JsonSchema.h"
 #include "jot/Logging.h"
 
 #include <QDir>
@@ -501,6 +502,9 @@ QString Vault::starterData(const QString &kind)
         return u"name\tdone\nFirst\tfalse\n"_s;
     if (kind == u"yaml" || kind == u"yml")
         return u"- name: First\n  done: false\n"_s;
+    // A schema for the records a new JSON file starts with.
+    if (kind == u"schema")
+        return schemaTextFor(u"json"_s, starterData(u"json"_s)).value_or(QString());
     return {};
 }
 
@@ -524,7 +528,8 @@ std::optional<QString> Vault::createDataFile(const QString &folder, const QStrin
         *error = QObject::tr("could not create %1").arg(absolute(folder));
         return std::nullopt;
     }
-    const QString path = freePath(folder, title, u'.' + kind);
+    const QString path =
+        freePath(folder, title, kind == u"schema" ? u".schema.json"_s : u'.' + kind);
     if (!notefile::write(absolute(path), text, error))
         return std::nullopt;
     return path;

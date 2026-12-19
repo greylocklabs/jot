@@ -7,6 +7,7 @@
 #include "jot/FrontMatter.h"
 #include "jot/JoplinExport.h"
 #include "jot/JoplinImport.h"
+#include "jot/JsonSchema.h"
 #include "jot/Layout.h"
 #include "jot/ListEdit.h"
 #include "jot/Logging.h"
@@ -1321,7 +1322,8 @@ QVariantList VaultController::dataKinds()
     QVariantList kinds;
     for (const auto &[kind, label] :
          {std::pair{u"json"_s, tr("JSON file")}, std::pair{u"csv"_s, tr("CSV file")},
-          std::pair{u"tsv"_s, tr("TSV file")}, std::pair{u"yaml"_s, tr("YAML file")}})
+          std::pair{u"tsv"_s, tr("TSV file")}, std::pair{u"yaml"_s, tr("YAML file")},
+          std::pair{u"schema"_s, tr("Schema file")}})
         kinds << QVariantMap{{u"kind"_s, kind}, {u"label"_s, label}};
     return kinds;
 }
@@ -1344,6 +1346,51 @@ QString VaultController::newFile(const QString &kind)
     reloadModels();
     setCurrent(*path);
     return *path;
+}
+
+bool VaultController::takesSchema(const QString &path)
+{
+    return Vault::isDataFile(path) && !path.endsWith(u".schema.json"_s, Qt::CaseInsensitive);
+}
+
+QString VaultController::newSchemaFor(const QString &path)
+{
+    if (!m_vault || !takesSchema(path))
+        return {};
+    if (!m_vault->writable()) {
+        setProblem(tr("This vault is from a newer Jot, so this one only reads it."));
+        return {};
+    }
+    if (path == m_current)
+        saveNow();
+    QString error;
+    const std::optional<QString> text = notefile::read(m_vault->absolute(path), &error);
+    const QString kind = QFileInfo(path).suffix().toLower();
+    const std::optional<QJsonValue> data = text ? dataAsJson(kind, *text) : std::nullopt;
+    const std::optional<QString> schema = data ? schemaTextFor(kind, *text) : std::nullopt;
+    if (!schema) {
+        setProblem(tr("A schema is made from a file of records, which %1 is not.")
+                       .arg(QFileInfo(path).fileName()));
+        return {};
+    }
+    // Its own schema already, named by `$schema` or beside it, is the one to edit.
+    if (const QString kept = schemaPathFor(m_vault->absolute(path), *data); !kept.isEmpty()) {
+        setProblem(tr("%1 already has a schema, %2.")
+                       .arg(QFileInfo(path).fileName(), QFileInfo(kept).fileName()));
+        return {};
+    }
+    const QFileInfo file(path);
+    const QString folder = file.path() == u"."_s ? QString() : file.path();
+    const QString schemaPath = (folder.isEmpty() ? QString() : folder + u'/') +
+                               file.completeBaseName() + u".schema.json"_s;
+    if (!notefile::write(m_vault->absolute(schemaPath), *schema, &error)) {
+        setProblem(tr("Could not make a schema: %1").arg(error));
+        return {};
+    }
+    m_index->update({schemaPath});
+    reloadModels();
+    setCurrent(schemaPath);
+    return schemaPath;
 }
 
 bool VaultController::renameCurrent(const QString &title)

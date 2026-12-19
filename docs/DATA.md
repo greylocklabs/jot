@@ -13,6 +13,10 @@ search and open from a link.
 
 ## Schemas
 
+New schema, in a file's table or its menu in the note list, writes `cast.schema.json` beside
+`cast.json` from what it holds: a property for each column, typed from its values, for you to
+tighten. Schema file, in a notebook's New file menu, starts one from scratch.
+
 A file with a JSON Schema beside it, as `cast.schema.json` for `cast.json`, or the file its
 `$schema` names, is checked against it: the table marks each value that breaks it, says why, and
 offers the values the schema lists as you type. From a terminal, `jot check data/*.json` prints

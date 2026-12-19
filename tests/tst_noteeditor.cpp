@@ -156,6 +156,7 @@ private Q_SLOTS:
     void editsAListOfRecordsAsATable();
     void showsEachListOfAFileAsATab();
     void headsAOneListFileWithItsKey();
+    void startsASchemaFromTheTable();
     void checksATableAgainstItsSchema();
     void scrollsAWideTableAcross();
     void wrapsTheTableToolsWhenNarrow();
@@ -4468,6 +4469,30 @@ void TestNoteEditor::colorsNumbersAndChecksDataFiles()
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, middle.toPoint());
     QTRY_COMPARE(body->property("cursorPosition").toInt(), styler->problemPosition());
     QVERIFY(styler->problemPosition() > 0);
+}
+
+void TestNoteEditor::startsASchemaFromTheTable()
+{
+    QFile file(m_root + u"/films.csv"_s);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("name,year\nAlien,1979\n");
+    file.close();
+    QTRY_VERIFY_WITH_TIMEOUT(m_vault->index()->note(u"films.csv"_s), 3000);
+    m_vault->setCurrent(u"films.csv"_s);
+
+    // With no schema yet, the table offers one, made from what the file holds.
+    QQuickItem *view = find(u"tableView"_s);
+    QTRY_VERIFY(view->isVisible());
+    auto *button = view->findChild<QQuickItem *>(u"newSchema"_s);
+    QVERIFY(button && button->isVisible());
+    QMetaObject::invokeMethod(button, "clicked");
+    QTRY_COMPARE(m_vault->current(), u"films.schema.json"_s);
+    QVERIFY(QFileInfo::exists(m_root + u"/films.schema.json"_s));
+
+    // Back on the file, it is checked against that schema, so the button is gone.
+    m_vault->setCurrent(u"films.csv"_s);
+    QTRY_VERIFY(view->isVisible());
+    QTRY_VERIFY(!button->isVisible());
 }
 
 void TestNoteEditor::headsAOneListFileWithItsKey()

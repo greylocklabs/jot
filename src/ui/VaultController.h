@@ -223,8 +223,15 @@ public:
     /// Makes a note in the notebook shown and shows it. Gives its path.
     Q_INVOKABLE QString newNote(const QString &title = {});
     /// Makes a data file of `kind` ("json", "csv", "tsv" or "yaml") in the notebook shown, with
-    /// one example record, and shows it. Gives its path.
+    /// one example record, or with "schema" a schema for such records, and shows it. Gives its
+    /// path.
     Q_INVOKABLE QString newFile(const QString &kind);
+    /// Whether the file at `path` is a data file that a schema can be made for: not a schema
+    /// itself.
+    Q_INVOKABLE static bool takesSchema(const QString &path);
+    /// Writes `<name>.schema.json` beside the data file at `path`, from the columns it has and
+    /// their values, and shows it. Gives its path, or nothing, saying why, when it cannot.
+    Q_INVOKABLE QString newSchemaFor(const QString &path);
     /// The templates, as `{path, title, slash}`: the notes in the vault's templates notebook, and
     /// the slash command each one's front matter `slash:` key names it by, or empty.
     Q_INVOKABLE QVariantList templates() const;

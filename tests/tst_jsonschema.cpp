@@ -42,6 +42,7 @@ private Q_SLOTS:
     void readsYamlAndCsvAsJson();
     void findsTheSchemaBesideTheFile();
     void placesProblemsAtTheirLines();
+    void writesASchemaFromTheRecords();
 };
 
 static const QByteArray kCastSchema = R"({
@@ -209,6 +210,45 @@ void TestJsonSchema::placesProblemsAtTheirLines()
                 .isEmpty());
     // A file that does not read says so before anything else.
     QCOMPARE(jot::checkDataFile(dir.filePath(u"cast.json"_s), u"[1,"_s).size(), 1);
+}
+
+void TestJsonSchema::writesASchemaFromTheRecords()
+{
+    // The columns in their order, each typed from what it holds, and the records keep to it.
+    const QString csv = u"title,pages,read,rating\nDune,412,true,4.5\nKindred,,false,5\n"_s;
+    const std::optional<QString> schema = jot::schemaTextFor(u"csv"_s, csv);
+    QVERIFY(schema);
+    QCOMPARE(*schema, uR"({
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string" },
+      "pages": { "type": "integer" },
+      "read": { "type": "boolean" },
+      "rating": { "type": "number" }
+    }
+  }
+}
+)"_s);
+    const QJsonDocument parsed = QJsonDocument::fromJson(schema->toUtf8());
+    QVERIFY(jot::checkSchema(parsed.object(), *jot::dataAsJson(u"csv"_s, csv)).isEmpty());
+
+    // Lists under keys each get theirs, and nothing else at the top is described.
+    const QString yaml =
+        u"$schema: reading.schema.json\nbooks:\n  - title: Dune\n    finished: null\n"_s
+        u"films:\n  - name: Alien\n"_s;
+    const std::optional<QString> keyed = jot::schemaTextFor(u"yaml"_s, yaml);
+    QVERIFY(keyed);
+    const QJsonObject top = QJsonDocument::fromJson(keyed->toUtf8()).object();
+    QCOMPARE(top.value(u"properties"_s).toObject().keys(), (QStringList{u"books"_s, u"films"_s}));
+    QVERIFY(jot::checkSchema(top, *jot::dataAsJson(u"yaml"_s, yaml)).isEmpty());
+    QVERIFY(keyed->contains(u"\"finished\": { \"type\": \"null\" }"_s));
+
+    // Not records, or several YAML documents: nothing to start from.
+    QVERIFY(!jot::schemaTextFor(u"json"_s, u"{\"a\": 1}"_s));
+    QVERIFY(!jot::schemaTextFor(u"yaml"_s, u"- a: 1\n---\n- a: 2\n"_s));
 }
 
 QTEST_GUILESS_MAIN(TestJsonSchema)
