@@ -40,6 +40,14 @@ void TestDataLinks::findsLinksThatAreWholeValues()
     QCOMPARE(dataLinks(u"csv"_s, u"title,note\nDune,[[Dune]]\nKindred,\"[[Kindred]]\"\n"_s),
              (QList<DataLink>{{u"Dune"_s, 2}, {u"Kindred"_s, 3}}));
     QVERIFY(dataLinks(u"yaml"_s, u"not: [valid"_s).isEmpty());
+    // Spaces around a link are padding, as the table reads the value.
+    QCOMPARE(dataLinks(u"csv"_s, u"title,note\nDune, [[Dune]]\n"_s),
+             (QList<DataLink>{{u"Dune"_s, 2}}));
+    QCOMPARE(dataLinks(u"json"_s, u"[{\"a\": \" [[Dune]] \"}]"_s),
+             (QList<DataLink>{{u"Dune"_s, 1}}));
+    // A quote escaped inside the value is read without its escape.
+    QCOMPARE(dataLinks(u"yaml"_s, u"- note: '[[Mara''s Diary]]'\n"_s),
+             (QList<DataLink>{{u"Mara's Diary"_s, 1}}));
 }
 
 void TestDataLinks::rewritesOnlyThoseLinks()
@@ -49,6 +57,19 @@ void TestDataLinks::rewritesOnlyThoseLinks()
         return raw == u"Dune" ? std::optional(u"Dune Messiah"_s) : std::nullopt;
     });
     QCOMPARE(after, u"- note: \"[[Dune Messiah|the book]]\"\n  said: \"read [[Dune]]\"\n"_s);
+
+    // A new target is written for the quoting around it, so the file still reads.
+    const auto to = [](const QString &name) {
+        return [name](const QString &) { return std::optional(name); };
+    };
+    QCOMPARE(rewriteDataLinks(u"yaml"_s, u"- note: '[[Dune]]'\n"_s, to(u"Mara's Diary"_s)),
+             u"- note: '[[Mara''s Diary]]'\n"_s);
+    QCOMPARE(rewriteDataLinks(u"json"_s, u"[{\"a\": \"[[Dune]]\"}]"_s, to(u"The \"Book\""_s)),
+             u"[{\"a\": \"[[The \\\"Book\\\"]]\"}]"_s);
+    QCOMPARE(rewriteDataLinks(u"csv"_s, u"title,note\nDune, [[Dune]]\n"_s, to(u"Smith, John"_s)),
+             u"title,note\nDune,\"[[Smith, John]]\"\n"_s);
+    QCOMPARE(rewriteDataLinks(u"csv"_s, u"t,n\nD,\"[[Dune]]\"\n"_s, to(u"Say \"hi\""_s)),
+             u"t,n\nD,\"[[Say \"\"hi\"\"]]\"\n"_s);
 }
 
 QTEST_GUILESS_MAIN(TestDataLinks)

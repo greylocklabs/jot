@@ -330,9 +330,26 @@ void TestRename::rewritesDataFilesLinks()
              u"[{\"name\": \"Dune\", \"book\": \"[[/Sci-fi/Dune Messiah.md]]\"}]\n"_s);
     QCOMPARE(m_index->backlinks(u"Sci-fi/Dune Messiah.md"_s).size(), 3);
 
+    // A name with # or % keeps them escaped, so they read as part of the name.
+    QVERIFY(renameNote(*m_vault, *m_index, u"Sci-fi/Dune Messiah.md"_s, u"Sci-fi/Issue #5.md"_s,
+                       &error));
+    QVERIFY2(read(u"Lists/reading.yaml"_s).contains(u"\"[[Issue %235]]\""_s),
+             qPrintable(read(u"Lists/reading.yaml"_s)));
+    QCOMPARE(m_index->backlinks(u"Sci-fi/Issue #5.md"_s).size(), 3);
+
     // A data file moved keeps its paths leading where they did.
     QVERIFY(renameNote(*m_vault, *m_index, u"Lists/reading.yaml"_s, u"reading.yaml"_s, &error));
-    QVERIFY(read(u"reading.yaml"_s).contains(u"\"[[Sci-fi/Dune Messiah|again]]\""_s));
+    QVERIFY(read(u"reading.yaml"_s).contains(u"\"[[Sci-fi/Issue %235|again]]\""_s));
+    QVERIFY(m_index->unresolved().isEmpty());
+
+    // So does moving the notebook a linked note is in, or the one the file is in.
+    QVERIFY(moveNotebook(*m_vault, *m_index, u"Sci-fi"_s, u"Novels"_s, &error));
+    QVERIFY2(read(u"reading.yaml"_s).contains(u"\"[[Novels/Issue %235|again]]\""_s),
+             qPrintable(read(u"reading.yaml"_s)));
+    QVERIFY(read(u"Lists/films.json"_s).contains(u"[[/Novels/Issue %235.md]]"_s));
+    QVERIFY(read(u"reading.yaml"_s).contains(u"\"[[Issue %235]]\""_s));
+    QVERIFY(moveNotebook(*m_vault, *m_index, u"Lists"_s, u"Old/Lists"_s, &error));
+    QVERIFY(read(u"Old/Lists/films.json"_s).contains(u"[[/Novels/Issue %235.md]]"_s));
     QVERIFY(m_index->unresolved().isEmpty());
 }
 

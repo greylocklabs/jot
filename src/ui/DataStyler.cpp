@@ -91,17 +91,26 @@ private:
         setCurrentBlockState(quoted ? column * 2 + 1 : 0);
     }
 
-    /// A value that is one [[...]] link alone, after a key, a list's dash or a field's comma, in
-    /// the color links have, as the table shows it.
+    /// A value that is one [[...]] link alone, in the color links have, as the table shows it:
+    /// inside its quotes in JSON and YAML, where it follows a key, a dash or a comma, and filling
+    /// its field in CSV or TSV.
     void highlightLinks(const QString &text)
     {
-        static const QRegularExpression link(
-            uR"((?:^|[:,\-\[\t])\s*(["']?)(\[\[[^\[\]]+\]\])\1\s*(?=$|[,}\]\t]))"_s);
+        static const QRegularExpression quotedLink(
+            uR"((?:^|[:,\-\[{])\s*(["'])[ \t]*(\[\[[^\[\]]+\]\])[ \t]*\1)"_s);
+        static const QRegularExpression fieldLink(
+            uR"((?:^|[,\t])[ ]*("?)[ ]*(\[\[[^\[\]]+\]\])[ ]*\1[ ]*(?=$|[,\t]))"_s);
+        const bool delimited = m_kind == u"csv" || m_kind == u"tsv";
         QTextCharFormat format;
         format.setForeground(m_link);
         format.setFontUnderline(true);
-        for (QRegularExpressionMatchIterator it = link.globalMatch(text); it.hasNext();) {
+        for (QRegularExpressionMatchIterator it =
+                 (delimited ? fieldLink : quotedLink).globalMatch(text);
+             it.hasNext();) {
             const QRegularExpressionMatch match = it.next();
+            // JSON quotes only with ".
+            if (m_kind == u"json" && match.captured(1) == u"'")
+                continue;
             setFormat(int(match.capturedStart(2)), int(match.capturedLength(2)), format);
         }
     }
