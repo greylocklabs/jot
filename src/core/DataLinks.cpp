@@ -93,6 +93,17 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
     const auto padding = [&delimiter](QChar c) {
         return c == u' ' || (c == u'\t' && delimiter != u'\t');
     };
+    // Where a quoted CSV or TSV field is open, as a newline inside one is no record's end.
+    QList<bool> inQuotes;
+    if (delimited) {
+        inQuotes.resize(text.size());
+        bool open = false;
+        for (qsizetype i = 0; i < text.size(); ++i) {
+            if (text.at(i) == u'"')
+                open = !open;
+            inQuotes[i] = open;
+        }
+    }
     for (QRegularExpressionMatchIterator it = linkPattern().globalMatch(text); it.hasNext();) {
         const QRegularExpressionMatch match = it.next();
         qsizetype before = match.capturedStart(0) - 1;
@@ -137,8 +148,9 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
         if (delimited) {
             const bool start = open == u'\n' || open == u'\r' || open == delimiter;
             const bool end = close == u'\n' || close == u'\r' || close == delimiter;
-            alone = (start && end) || (open == u'"' && close == u'"' && single(before) &&
-                                       single(after) && opensValue(before) && closesValue(after));
+            alone = (start && end && !inQuotes.at(match.capturedStart(0))) ||
+                    (open == u'"' && close == u'"' && single(before) && single(after) &&
+                     opensValue(before) && closesValue(after));
             quote = open == u'"' ? u'"' : QChar();
         } else if (open == u'\'' && kind == u"yaml") {
             alone = close == open && single(before) && single(after) && opensValue(before) &&
