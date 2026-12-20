@@ -60,6 +60,9 @@ void TestDataLinks::findsLinksThatAreWholeValues()
     // A quote inside a field that does not start with one is its text, and quotes nothing after it.
     QCOMPARE(dataLinks(u"csv"_s, u"a,b\nHer 5\" kite,x\nDune,[[Dune]]\n"_s),
              (QList<DataLink>{{u"Dune"_s, 3}}));
+    // Nor does one after a field's leading space, which the table reads as text too.
+    QCOMPARE(dataLinks(u"csv"_s, u"name,note\na, \"oops\n[[Mara]]\n"_s),
+             (QList<DataLink>{{u"Mara"_s, 3}}));
     // Nor between the other quotes, inside a longer value written in one.
     QCOMPARE(
         dataLinks(

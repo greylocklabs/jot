@@ -94,7 +94,7 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
         return c == u' ' || (c == u'\t' && delimiter != u'\t');
     };
     // Where a quoted CSV or TSV field is open, as a newline inside one is no record's end. As the
-    // table reads it: a quote opens a field only at its start, two inside are one, and a lone
+    // table reads it: a quote opens a field only as its first character, two inside are one, a lone
     // one closes it; a quote anywhere else is the field's text.
     QList<bool> inQuotes;
     if (delimited) {
@@ -118,7 +118,7 @@ QList<Found> linkMatches(const QString &kind, const QString &text)
                 fieldStart = false;
             } else if (c == delimiter || c == u'\n' || c == u'\r') {
                 fieldStart = true;
-            } else if (!padding(c)) {
+            } else {
                 fieldStart = false;
             }
         }
