@@ -214,7 +214,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     // A YouTube or Vimeo video gets its player's room, a 16:9 picture as wide as an image can
     // be, where a card shows until it is played.
     if (const std::optional<WebVideo> web = embed ? webVideo(target) : std::nullopt) {
-        if (m_cursorHere)
+        if (m_cursorHere && m_embedOpen)
             return false;
         const int picture = std::min(m_look.imageWidth * 9 / 16, m_look.imageHeight);
         auto *image = new Image;
@@ -242,7 +242,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     // A PDF to preview where Qt cannot draw one is a card too.
     if (!path.isEmpty() && (!embed || show == u"card" || kind == u"other" ||
                             (kind == u"pdf" && imageSize(path).isEmpty()))) {
-        if (m_cursorHere)
+        if (m_cursorHere && m_embedOpen)
             return false;
         auto *card = new Image;
         card->path = path;
@@ -255,7 +255,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     }
     // A sound gets a player as wide as an image can be, at most 420.
     if (!path.isEmpty() && Vault::isAudioFile(path)) {
-        if (m_cursorHere)
+        if (m_cursorHere && m_embedOpen)
             return false;
         showImage(text, int(m.capturedLength(1)), path,
                   QSize(std::min(m_look.imageWidth, 420), 2 * m_look.pixelSize + 16), true);
@@ -263,7 +263,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     }
     // A video gets a player as wide as a picture can be, a 16:9 picture with its controls under.
     if (!path.isEmpty() && Vault::isVideoFile(path)) {
-        if (m_cursorHere)
+        if (m_cursorHere && m_embedOpen)
             return false;
         // No taller than a picture may be, narrower to keep its shape.
         const int picture = std::min(m_look.imageWidth * 9 / 16, m_look.imageHeight);
@@ -279,7 +279,7 @@ bool MarkdownHighlighter::imageLine(const QString &text)
     const QSize shown = shownImageSize(natural, readImageSize(m.captured(3)), m_look.imageWidth,
                                        m_look.imageHeight);
     // On the cursor's line the link shows instead, to be edited.
-    if (m_cursorHere)
+    if (m_cursorHere && m_embedOpen)
         return false;
     showImage(text, int(m.capturedLength(1)), path, shown);
     static_cast<Image *>(currentBlockUserData())->resizable = true;
@@ -467,6 +467,15 @@ void MarkdownHighlighter::setCursorPosition(int position)
         refreshAround(before);
     refreshAround(block);
     refreshFocus();
+}
+
+void MarkdownHighlighter::setEmbedOpen(bool open)
+{
+    if (m_embedOpen == open)
+        return;
+    m_embedOpen = open;
+    if (document() && m_cursorBlock >= 0)
+        refreshAround(m_cursorBlock);
 }
 
 void MarkdownHighlighter::setCursorLineDrawn(bool drawn)

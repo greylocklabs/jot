@@ -157,6 +157,7 @@ private Q_SLOTS:
     void showsEachListOfAFileAsATab();
     void headsAOneListFileWithItsKey();
     void startsASchemaFromTheTable();
+    void cardsSideBySideStayPut();
     void picksADayInADateColumn();
     void opensANoteLinkedFromATable();
     void checksATableAgainstItsSchema();
@@ -3415,8 +3416,10 @@ void TestNoteEditor::showsWebVideosAsCardsToPlay()
     QCOMPARE(card->property("site").toString(), u"YouTube"_s);
     QCOMPARE(card->property("embed").toUrl(),
              QUrl(u"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=30"_s));
-    // On its own line, the link shows to be edited; in source mode, as written.
-    body->setProperty("cursorPosition", int(u"Before\n\n![]"_s.size()));
+    // Moving along its line shows the link, to be edited; in source mode, as written.
+    body->forceActiveFocus();
+    body->setProperty("cursorPosition", int(u"Before\n\n"_s.size()));
+    QTest::keyClick(m_window.get(), Qt::Key_Right);
     QTRY_COMPARE(cards(u"webVideo"_s).size(), 0);
     body->setProperty("cursorPosition", 1);
     QTRY_COMPARE(cards(u"webVideo"_s).size(), 1);
@@ -3471,8 +3474,9 @@ void TestNoteEditor::playsSoundsWhereTheyAreEmbedded()
     QTest::qWait(100);
     QVERIFY(player);
     QCOMPARE(players().first(), player.data());
-    // On its own line, the link shows again, to edit.
+    // Moving along its line shows the link again, to edit.
     body->setProperty("cursorPosition", int(text.indexOf(u"Welcome.assets"_s)));
+    QTest::keyClick(m_window.get(), Qt::Key_Right);
     QTRY_COMPARE(players().size(), 0);
 
     // Read, it plays in place too, between the lines around it; a sound only linked to, or
@@ -4566,6 +4570,76 @@ void TestNoteEditor::picksADayInADateColumn()
     m_vault->setCurrent(u"reading.yaml"_s);
     QTRY_VERIFY(!view->property("records").value<DataTableModel *>()->schemaFile().isEmpty());
     QVERIFY(!view->property("records").value<DataTableModel *>()->isDateColumn(1));
+}
+
+void TestNoteEditor::cardsSideBySideStayPut()
+{
+    for (const QString &name : {u"report.zip"_s, u"ledger.zip"_s}) {
+        QFile file(m_root + u'/' + name);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("PK");
+    }
+    QFile note(m_root + u"/Files.md"_s);
+    QVERIFY(note.open(QIODevice::WriteOnly));
+    const QByteArray text =
+        "# Files\n\nAbove.\n[report](report.zip)\n[ledger](ledger.zip)\nBelow.\n";
+    note.write(text);
+    note.close();
+    QTRY_VERIFY_WITH_TIMEOUT(m_vault->index()->note(u"Files.md"_s), 3000);
+    m_vault->setCurrent(u"Files.md"_s);
+    QQuickItem *body = find(u"body"_s);
+    QQuickItem *scroll = find(u"scroll"_s);
+    const std::function<void(QQuickItem *, QList<QQuickItem *> &)> collect =
+        [&collect](QQuickItem *from, QList<QQuickItem *> &into) {
+            for (QQuickItem *child : from->childItems()) {
+                if (child->objectName() == u"attachmentCard")
+                    into << child;
+                collect(child, into);
+            }
+        };
+    const auto cards = [&] {
+        QList<QQuickItem *> found;
+        collect(scroll, found);
+        QStringList ys;
+        for (QQuickItem *card : found)
+            ys << QString::number(card->y());
+        return ys;
+    };
+    QTRY_COMPARE(cards().size(), 2);
+    const QStringList shown = cards();
+    const qreal height = body->height();
+    body->forceActiveFocus();
+    body->setProperty("cursorPosition", int(QString::fromUtf8(text).indexOf(u"Above."_s)));
+
+    // Passing over the cards, line by line, leaves them, and the lines around them, where they
+    // were.
+    for (int i = 0; i < 3; ++i) {
+        QTest::keyClick(m_window.get(), Qt::Key_Down);
+        QTest::qWait(50);
+        QCOMPARE(cards(), shown);
+        QCOMPARE(body->height(), height);
+        // The card the cursor rests on is outlined; on the line below the cards, none is.
+        QCOMPARE(find(u"embedCursor"_s)->isVisible(), i < 2);
+    }
+    for (int i = 0; i < 3; ++i) {
+        QTest::keyClick(m_window.get(), Qt::Key_Up);
+        QTest::qWait(50);
+        QCOMPARE(cards(), shown);
+    }
+    // Moving along a card's line shows its link, to edit, and leaving the line the card again.
+    QTest::keyClick(m_window.get(), Qt::Key_Down);
+    QTest::keyClick(m_window.get(), Qt::Key_End);
+    QTRY_COMPARE(cards().size(), 1);
+    QTest::keyClick(m_window.get(), Qt::Key_Down);
+    QTest::keyClick(m_window.get(), Qt::Key_Down);
+    QTRY_COMPARE(cards(), shown);
+    // So does a click on its line, beside the card.
+    QRectF line;
+    QMetaObject::invokeMethod(body, "positionToRectangle", Q_RETURN_ARG(QRectF, line),
+                              Q_ARG(int, int(QString::fromUtf8(text).indexOf(u"[ledger]"_s))));
+    const QPointF beside(body->width() - 10, line.center().y());
+    QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, body->mapToScene(beside).toPoint());
+    QTRY_COMPARE(cards().size(), 1);
 }
 
 void TestNoteEditor::startsASchemaFromTheTable()

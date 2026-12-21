@@ -84,6 +84,9 @@ class MarkdownStyler : public QObject
     /// to stay in view of a scroll.
     Q_PROPERTY(bool cursorLineDrawn READ cursorLineDrawn WRITE setCursorLineDrawn NOTIFY
                    cursorLineDrawnChanged)
+    /// A picture, player or card on the cursor's line shows its link, to be edited; otherwise
+    /// it stays drawn while the cursor passes over it.
+    Q_PROPERTY(bool embedOpen READ embedOpen WRITE setEmbedOpen NOTIFY embedOpenChanged)
     /// Everything but the paragraph the cursor is in faded.
     Q_PROPERTY(bool focusMode READ focusMode WRITE setFocusMode NOTIFY focusModeChanged)
     /// CriticMarkup comments folded away for the margin to show, but on the cursor's line.
@@ -182,6 +185,8 @@ public:
     void setSourceMode(bool source);
     [[nodiscard]] bool cursorLineDrawn() const { return m_cursorLineDrawn; }
     void setCursorLineDrawn(bool drawn);
+    [[nodiscard]] bool embedOpen() const { return m_embedOpen; }
+    void setEmbedOpen(bool open);
     [[nodiscard]] bool focusMode() const { return m_focusMode; }
     void setFocusMode(bool focus);
     [[nodiscard]] bool foldComments() const { return m_foldComments; }
@@ -291,6 +296,7 @@ Q_SIGNALS:
     void sourceModeChanged();
     void focusModeChanged();
     void cursorLineDrawnChanged();
+    void embedOpenChanged();
     void foldCommentsChanged();
     void attachmentShowsChanged();
     void foldsChanged();
@@ -336,6 +342,7 @@ private:
     bool m_hideFrontMatter = false;
     bool m_focusMode = false;
     bool m_cursorLineDrawn = false;
+    bool m_embedOpen = true;
     bool m_foldComments = false;
     QVariantMap m_attachmentShows;
     QStringList m_folded;

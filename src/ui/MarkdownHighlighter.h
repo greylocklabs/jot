@@ -153,6 +153,9 @@ public:
     /// Draws the cursor's line as any other, its pictures shown and its marks folded, as while
     /// the cursor only moves to stay in view.
     void setCursorLineDrawn(bool drawn);
+    /// A picture, player or card on the cursor's line shows its link, to be edited; otherwise
+    /// it stays drawn while the cursor passes over it.
+    void setEmbedOpen(bool open);
     /// Shows the Markdown exactly as written, in the monospace font and highlighted, but with
     /// nothing folded, resized or shown as an image.
     void setSourceMode(bool source);
@@ -265,6 +268,7 @@ private:
     Look m_look;
     int m_cursorBlock = -1;
     bool m_cursorLineDrawn = false;
+    bool m_embedOpen = true;
     bool m_cursorHere = false;
     bool m_source = false;
     /// The labels the document defines, as labelKey() writes them, read again after a change.

@@ -1906,6 +1906,8 @@ Rectangle {
                         return
                     heard = text
                     styler.cursorLineDrawn = false
+                    if (styler.lineAt(cursorPosition) === lastLine)
+                        styler.embedOpen = true
                     if (root.loading || root.loaded !== Vault.current)
                         return
                     Vault.edit(text)
@@ -2252,10 +2254,17 @@ Rectangle {
                 /// The cursor moves only to stay in view of a scroll, so its line keeps its
                 /// pictures rather than opening them to their text under the pointer.
                 property bool followingView: false
+                /// The line the cursor was last on, for opening a picture's link.
+                property int lastLine: -1
                 onCursorPositionChanged: {
                     if (!followingView)
                         styler.cursorLineDrawn = false
                     followingView = false
+                    // A picture or card the cursor arrives on stays drawn, so passing over it
+                    // moves nothing; a click, or moving or typing along its line, opens its link.
+                    const line = styler.lineAt(cursorPosition)
+                    styler.embedOpen = line === lastLine || bodyPointer.active
+                    lastLine = line
                     root.keepOutOfFrontMatter()
                     // Going outside what is focused on shows the whole note again.
                     if (styler.focus.start !== undefined && !root.inFocus(cursorPosition))
@@ -2463,6 +2472,8 @@ Rectangle {
                     }
                     onModeChanged: {
                         styler.cursorLineDrawn = false
+                        if (mode === "insert")
+                            styler.embedOpen = true
                         if (mode !== "insert")
                             Qt.callLater(body.findSuggestions)
                     }
@@ -2963,6 +2974,35 @@ Rectangle {
                         type: card.type ?? ""
                         size: card.size ?? ""
                     }
+                }
+
+                // The picture, player or card the cursor rests on is outlined, as its line's text
+                // is hidden.
+                Rectangle {
+                    readonly property var embed: {
+                        if (!body.activeFocus)
+                            return undefined
+                        const line = styler.lineAt(body.cursorPosition)
+                        const onLine = each => styler.lineAt(each.position) === line
+                        return root.unfolded(styler.images).find(onLine)
+                    }
+                    readonly property rect line: {
+                        body.layoutTick
+                        if (!embed)
+                            return Qt.rect(0, 0, 0, 0)
+                        return body.positionToRectangle(Math.min(embed.position, body.length))
+                    }
+
+                    objectName: "embedCursor"
+                    visible: embed !== undefined
+                    x: body.leftPadding - 3
+                    y: line.y - 3
+                    width: (embed?.width ?? 0) + 6
+                    height: (embed?.height ?? 0) + 6
+                    radius: Theme.radiusMd + 3
+                    color: "transparent"
+                    border.color: Theme.accent
+                    border.width: 2
                 }
 
                 // CriticMarkup comments as notes in the margin beside their lines, where the
