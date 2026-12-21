@@ -145,6 +145,7 @@ void MarkdownStyler::setDocument(QQuickTextDocument *document)
         m_highlighter->setSourceMode(m_sourceMode);
         m_highlighter->setCursorPosition(m_cursorPosition);
         m_highlighter->setCursorLineDrawn(m_cursorLineDrawn);
+        m_highlighter->setEmbedOpen(m_embedOpen);
         m_highlighter->setFocusMode(m_focusMode);
         m_highlighter->setFoldComments(m_foldComments);
         m_highlighter->setAttachmentShows(m_attachmentShows);
@@ -802,6 +803,17 @@ void MarkdownStyler::setFocusMode(bool focus)
     if (m_highlighter)
         m_highlighter->setFocusMode(focus);
     Q_EMIT focusModeChanged();
+}
+
+void MarkdownStyler::setEmbedOpen(bool open)
+{
+    if (m_embedOpen == open)
+        return;
+    m_embedOpen = open;
+    if (m_highlighter)
+        m_highlighter->setEmbedOpen(open);
+    Q_EMIT embedOpenChanged();
+    scheduleImages();
 }
 
 void MarkdownStyler::setCursorLineDrawn(bool drawn)

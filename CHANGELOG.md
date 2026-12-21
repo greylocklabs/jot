@@ -28,6 +28,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
   too.
 - Tasks' Today, Tomorrow and Overdue follow the day after the computer has slept, and clicking
   Tasks catches them up at once.
+- A picture, player or attachment card stays in place as the cursor passes over its line, outlined
+  while the cursor rests on it, so embeds side by side no longer jump. Clicking its line, or
+  moving or typing along it, shows its link to edit.
 
 ## 0.9.3 - 2026-12-11
 
