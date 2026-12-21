@@ -74,13 +74,13 @@ public:
     /// How wide a chip saying `text` in `font` is, with `padding` either side.
     Q_INVOKABLE static qreal chipWidth(const QString &text, const QFont &font, qreal padding);
 
-    /// The note the to-do at `row` is in, and its line there; empty and -1 past the end.
     /// Lists the to-dos again when the day has changed since they were listed, so Today and
     /// Tomorrow mean the day it is. Cheap when it has not.
     Q_INVOKABLE void catchUp();
     /// What today is, for tests; the system's date otherwise.
     void setClock(std::function<QDate()> clock) { m_clock = std::move(clock); }
 
+    /// The note the to-do at `row` is in, and its line there; empty and -1 past the end.
     Q_INVOKABLE QString pathAt(int row) const;
     Q_INVOKABLE int lineAt(int row) const;
 
