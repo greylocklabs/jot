@@ -8,6 +8,7 @@
 
 #include <QDateTime>
 #include <QFontMetricsF>
+#include <QGuiApplication>
 #include <QLocale>
 #include <algorithm>
 
@@ -17,8 +18,22 @@ namespace jot {
 
 TaskModel::TaskModel(QObject *parent) : QAbstractListModel(parent)
 {
-    m_midnight.setSingleShot(true);
-    connect(&m_midnight, &QTimer::timeout, this, &TaskModel::refill);
+    m_dayCheck.setInterval(60 * 1000);
+    connect(&m_dayCheck, &QTimer::timeout, this, &TaskModel::catchUp);
+    m_dayCheck.start();
+    // Coming back to the window, as after a night asleep, is when a stale day shows.
+    if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
+        connect(app, &QGuiApplication::applicationStateChanged, this,
+                [this](Qt::ApplicationState state) {
+                    if (state == Qt::ApplicationActive)
+                        catchUp();
+                });
+}
+
+void TaskModel::catchUp()
+{
+    if (m_index && m_clock() != m_today)
+        refill();
 }
 
 void TaskModel::reload(const VaultIndex *index)
@@ -110,7 +125,7 @@ void TaskModel::refill()
 void TaskModel::relist()
 {
     beginResetModel();
-    m_today = QDate::currentDate();
+    m_today = m_clock();
     const ToDoView view = toDoView(m_view).value_or(ToDoView::Today);
     const bool none =
         !m_index || (m_tagOnly && m_tag.isEmpty()) || (m_searchOnly && m_query.trimmed().isEmpty());
@@ -131,8 +146,6 @@ void TaskModel::relist()
     m_todayCount = int(pickToDos(open, ToDoView::Today, m_today).size());
     m_inboxCount = int(pickToDos(open, ToDoView::Inbox, m_today, {}, std::nullopt, inbox).size());
     endResetModel();
-    m_midnight.start(int(std::max<qint64>(1000, QDateTime::currentDateTime().msecsTo(QDateTime(
-                                                    m_today.addDays(1), QTime(0, 0, 1))))));
     Q_EMIT countChanged();
 }
 
