@@ -30,6 +30,7 @@ private Q_SLOTS:
     void aMovedNotebookKeepsItsEmoji();
     void rewritesLinksInTextMovedToAnotherNote();
     void rewritesDataFilesLinks();
+    void rewritesFrontMatterLinks();
 
 private:
     void write(const QString &path, const QString &text);
@@ -304,6 +305,44 @@ void TestRename::rewritesLinksInTextMovedToAnotherNote()
              u"[root](/Mara.md) and [gone](Nowhere.md)."_s);
     // In the same folder, nothing changes.
     QCOMPARE(linksMovedTo(*m_index, text, u"Acts/One.md"_s, u"Acts/Three.md"_s), text);
+}
+
+void TestRename::rewritesFrontMatterLinks()
+{
+    write(u"Places/The Harbor.md"_s, u"harbor\n"_s);
+    write(u"Cast/Mira.md"_s, u"mira\n"_s);
+    write(u"Scenes/Arrival.md"_s,
+          u"---\ntype: scene\nlocation: \"[[The Harbor]]\"\ncharacters: [\"[[../Cast/Mira]]\"]\n"
+          u"aside: \"by [[The Harbor]] at dawn\"\n---\nThe ferry comes in.\n"_s);
+    open();
+    // A value that is one link is a link, at its line; one inside longer words is not.
+    const QList<NoteLink> links = m_index->backlinks(u"Places/The Harbor.md"_s);
+    QCOMPARE(links.size(), 1);
+    QCOMPARE(links.first().source, u"Scenes/Arrival.md"_s);
+    QCOMPARE(links.first().line, 3);
+    QCOMPARE(m_index->backlinks(u"Cast/Mira.md"_s).size(), 1);
+
+    // Renamed, a name follows the new name; the words stay as written.
+    QString error;
+    QVERIFY2(renameNote(*m_vault, *m_index, u"Places/The Harbor.md"_s,
+                        u"Places/Saltmarsh Harbor.md"_s, &error),
+             qPrintable(error));
+    QCOMPARE(read(u"Scenes/Arrival.md"_s),
+             u"---\ntype: scene\nlocation: \"[[Saltmarsh Harbor]]\"\n"
+             u"characters: [\"[[../Cast/Mira]]\"]\naside: \"by [[The Harbor]] at dawn\"\n---\n"
+             u"The ferry comes in.\n"_s);
+    QCOMPARE(m_index->backlinks(u"Places/Saltmarsh Harbor.md"_s).size(), 1);
+
+    // Moving the notebook a linked note is in redoes a path to it.
+    QVERIFY(moveNotebook(*m_vault, *m_index, u"Cast"_s, u"People"_s, &error));
+    QVERIFY2(read(u"Scenes/Arrival.md"_s).contains(u"[\"[[../People/Mira]]\"]"_s),
+             qPrintable(read(u"Scenes/Arrival.md"_s)));
+    // And moving the note keeps its own paths leading where they did.
+    QVERIFY(renameNote(*m_vault, *m_index, u"Scenes/Arrival.md"_s, u"Arrival.md"_s, &error));
+    QVERIFY2(read(u"Arrival.md"_s).contains(u"[\"[[People/Mira]]\"]"_s),
+             qPrintable(read(u"Arrival.md"_s)));
+    QVERIFY(read(u"Arrival.md"_s).contains(u"location: \"[[Saltmarsh Harbor]]\""_s));
+    QVERIFY(m_index->unresolved().isEmpty());
 }
 
 void TestRename::rewritesDataFilesLinks()

@@ -372,6 +372,18 @@ void VaultIndex::read(const QString &path)
         query.addBindValue(link.line);
         exec(query, "link");
     }
+    // A front matter value that is one [[ ]] link, as a link property is written, links too.
+    const int frontLine = bodyFirstLine(*text, parts.frontMatter);
+    for (const DataLink &link : parts.hasFrontMatter
+                                    ? dataLinks(u"yaml"_s, parts.frontMatter.toString())
+                                    : QList<DataLink>()) {
+        QSqlQuery query(db);
+        query.prepare(u"INSERT INTO links VALUES (?, ?, NULL, 'link', ?)"_s);
+        query.addBindValue(path);
+        query.addBindValue(link.raw);
+        query.addBindValue(frontLine + link.line - 1);
+        exec(query, "link");
+    }
     // `tasks: off` keeps a checklist that is no to-do list out of every list of to-dos.
     const QString tasksKey = meta.value(u"tasks"_s).toString().trimmed().toLower();
     const bool tasksOff = tasksKey == u"off" || tasksKey == u"false" || tasksKey == u"no";
