@@ -1906,8 +1906,12 @@ Rectangle {
                         return
                     heard = text
                     styler.cursorLineDrawn = false
-                    if (styler.lineAt(cursorPosition) === lastLine)
+                    // An edit along the cursor's line opens its link; one that adds or takes
+                    // away lines, as deleting one does, leaves the next line's picture drawn.
+                    const lines = styler.lineAt(length)
+                    if (styler.lineAt(cursorPosition) === lastLine && lines === editedLines)
                         styler.embedOpen = true
+                    editedLines = lines
                     if (root.loading || root.loaded !== Vault.current)
                         return
                     Vault.edit(text)
@@ -2254,8 +2258,11 @@ Rectangle {
                 /// The cursor moves only to stay in view of a scroll, so its line keeps its
                 /// pictures rather than opening them to their text under the pointer.
                 property bool followingView: false
-                /// The line the cursor was last on, for opening a picture's link.
+                /// The line the cursor was last on and how many lines the note had then, and
+                /// how many it had at the last edit, for opening a picture's link.
                 property int lastLine: -1
+                property int lastLines: -1
+                property int editedLines: -1
                 onCursorPositionChanged: {
                     if (!followingView)
                         styler.cursorLineDrawn = false
@@ -2263,8 +2270,11 @@ Rectangle {
                     // A picture or card the cursor arrives on stays drawn, so passing over it
                     // moves nothing; a click, or moving or typing along its line, opens its link.
                     const line = styler.lineAt(cursorPosition)
-                    styler.embedOpen = line === lastLine || bodyPointer.active
+                    const lines = styler.lineAt(length)
+                    styler.embedOpen = line === lastLine && lines === lastLines
+                            || bodyPointer.active
                     lastLine = line
+                    lastLines = lines
                     root.keepOutOfFrontMatter()
                     // Going outside what is focused on shows the whole note again.
                     if (styler.focus.start !== undefined && !root.inFocus(cursorPosition))

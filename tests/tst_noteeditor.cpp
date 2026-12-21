@@ -4640,6 +4640,24 @@ void TestNoteEditor::cardsSideBySideStayPut()
     const QPointF beside(body->width() - 10, line.center().y());
     QTest::mouseClick(m_window.get(), Qt::LeftButton, {}, body->mapToScene(beside).toPoint());
     QTRY_COMPARE(cards().size(), 1);
+
+    // In vi, copying a card's line leaves it drawn, and deleting it leaves the card that moves
+    // up drawn too.
+    m_settings->setViMode(true);
+    QTest::keyClick(m_window.get(), Qt::Key_Escape);
+    body->setProperty("cursorPosition", int(QString::fromUtf8(text).indexOf(u"Above."_s)));
+    QTest::keyClick(m_window.get(), Qt::Key_J);
+    QTRY_COMPARE(cards(), shown);
+    QTest::keyClick(m_window.get(), Qt::Key_Y);
+    QTest::keyClick(m_window.get(), Qt::Key_Y);
+    QTest::qWait(50);
+    QCOMPARE(cards(), shown);
+    QTest::keyClick(m_window.get(), Qt::Key_D);
+    QTest::keyClick(m_window.get(), Qt::Key_D);
+    QTRY_VERIFY(!body->property("text").toString().contains(u"[report]"_s));
+    QTest::qWait(100);
+    QCOMPARE(cards(), QStringList{shown.first()});
+    m_settings->setViMode(false);
 }
 
 void TestNoteEditor::startsASchemaFromTheTable()
