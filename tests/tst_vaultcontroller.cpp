@@ -39,6 +39,7 @@ class TestVaultController : public QObject
 
 private Q_SLOTS:
     void aSaveUpdatesTheListsRowByRow();
+    void tasksCatchUpWithTheDay();
     void aSaveMovesARowAsAFullReloadWould();
     void savesWithoutStallingTyping();
     void syncsTheStartersInTheVaultsOwnRepository();
@@ -522,6 +523,40 @@ void TestVaultController::savesWithoutStallingTyping()
     }
     qInfo() << "longest stall from a save, ms:" << worst;
     QVERIFY2(worst <= 30, qPrintable(u"a save stalled the UI for %1 ms"_s.arg(worst)));
+}
+
+void TestVaultController::tasksCatchUpWithTheDay()
+{
+    QVERIFY(m_vault->openPath(m_root));
+    QDate today(2026, 3, 2);
+    m_vault->tasks()->setClock([&today] { return today; });
+    m_vault->setShowingTasks(true);
+    m_vault->tasks()->setView(u"all"_s);
+    QString path;
+    for (int row = 0; row < m_vault->notes()->rowCount(); ++row) {
+        if (m_vault->notes()->pathAt(row).endsWith(u".md"_s))
+            path = m_vault->notes()->pathAt(row);
+    }
+    m_vault->setCurrent(path);
+    m_vault->edit(u"- [ ] call the ferry @due 2026-03-03\n"_s);
+    m_vault->saveNow();
+    const auto group = [this] {
+        const QStringList titles = column(*m_vault->tasks(), "title");
+        const QStringList groups = column(*m_vault->tasks(), "group");
+        return groups.value(titles.indexOf(u"call the ferry"_s));
+    };
+    QTRY_COMPARE(group(), u"Tomorrow"_s);
+
+    // The same day, catching up changes nothing; a new day relists, as after a night asleep.
+    m_vault->tasks()->catchUp();
+    QCOMPARE(group(), u"Tomorrow"_s);
+    today = today.addDays(1);
+    m_vault->tasks()->catchUp();
+    QCOMPARE(group(), u"Today"_s);
+    // Clicking Tasks, though it is open already, catches up too.
+    today = today.addDays(1);
+    m_vault->setShowingTasks(true);
+    QCOMPARE(group(), u"Overdue"_s);
 }
 
 void TestVaultController::aSaveUpdatesTheListsRowByRow()

@@ -2464,6 +2464,9 @@ void VaultController::setShowingTasks(bool showing)
     // Another view chosen leaves the tag's, without going back to what was before it.
     if (showing)
         dropTag();
+    // Clicking Tasks, open or not, shows today's Today, however long the app has been open.
+    if (showing)
+        m_tasks.catchUp();
     if (m_showingTasks == showing)
         return;
     m_showingTasks = showing;

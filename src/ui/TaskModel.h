@@ -7,6 +7,8 @@
 #include <QQmlEngine>
 #include <QTimer>
 
+#include <functional>
+
 namespace jot {
 
 /// The to-dos Tasks shows: one view of them, Today, Upcoming, Anytime, All or Done, with a tag or a
@@ -73,6 +75,12 @@ public:
     Q_INVOKABLE static qreal chipWidth(const QString &text, const QFont &font, qreal padding);
 
     /// The note the to-do at `row` is in, and its line there; empty and -1 past the end.
+    /// Lists the to-dos again when the day has changed since they were listed, so Today and
+    /// Tomorrow mean the day it is. Cheap when it has not.
+    Q_INVOKABLE void catchUp();
+    /// What today is, for tests; the system's date otherwise.
+    void setClock(std::function<QDate()> clock) { m_clock = std::move(clock); }
+
     Q_INVOKABLE QString pathAt(int row) const;
     Q_INVOKABLE int lineAt(int row) const;
 
@@ -130,8 +138,10 @@ private:
     int m_inboxCount = 0;
     /// The inbox note's path, read from the vault's settings as the to-dos are gathered.
     QString m_inbox;
-    /// Fills the list again just after midnight, when Today becomes another day.
-    QTimer m_midnight;
+    std::function<QDate()> m_clock = [] { return QDate::currentDate(); };
+    /// Checks every minute whether the day has changed. A timer set for midnight would not
+    /// do: timers stop while the computer sleeps, so it would fire hours late.
+    QTimer m_dayCheck;
 };
 
 } // namespace jot

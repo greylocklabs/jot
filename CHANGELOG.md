@@ -26,6 +26,8 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 - Shift and the wheel scroll a data table across from anywhere in it, under a short table's rows
   too.
+- Tasks' Today, Tomorrow and Overdue follow the day after the computer has slept, and clicking
+  Tasks catches them up at once.
 
 ## 0.9.3 - 2026-12-11
 
