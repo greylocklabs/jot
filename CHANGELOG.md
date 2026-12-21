@@ -24,6 +24,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Fixed
 
+- A link in a note's front matter, a value that is one `[[...]]` link such as
+  `location: "[[The Harbor]]"`, counts as a link: it shows among the note's backlinks and follows
+  the note when it is renamed or moved.
 - Shift and the wheel scroll a data table across from anywhere in it, under a short table's rows
   too.
 - Tasks' Today, Tomorrow and Overdue follow the day after the computer has slept, and clicking

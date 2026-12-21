@@ -11,6 +11,7 @@
 #include <QHash>
 #include <QSet>
 #include <QUrl>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -43,6 +44,24 @@ QString literalPath(const QString &raw, const QString &folder)
     if (path.startsWith(u'/'))
         return QDir::cleanPath(path.mid(1));
     return QDir::cleanPath(folder.isEmpty() ? path : folder + u'/' + path);
+}
+
+using Rewrite = std::function<std::optional<QString>(const QString &raw)>;
+
+/// `text`, a note, with the links in its body rewritten by `body` and the [[ ]] values in its
+/// front matter by `front`, each in place.
+QString rewriteNoteLinks(const QString &text, const Rewrite &body, const Rewrite &front)
+{
+    const NoteParts parts = splitFrontMatter(text);
+    const qsizetype bodyAt = parts.body.data() - text.data();
+    QString head = text.first(bodyAt);
+    if (parts.hasFrontMatter) {
+        const qsizetype at = parts.frontMatter.data() - text.data();
+        const qsizetype end = at + parts.frontMatter.size();
+        head = text.first(at) + rewriteDataLinks(u"yaml"_s, parts.frontMatter.toString(), front) +
+               text.sliced(end, bodyAt - end);
+    }
+    return head + rewriteLinks(parts.body, body);
 }
 
 } // namespace
@@ -133,23 +152,21 @@ renameRewrites(const VaultIndex &index, const QString &from, const QString &to,
         const std::optional<QString> text = read(source, error);
         if (!text)
             return std::nullopt;
-        if (Vault::isDataFile(source)) {
-            const QString after = rewriteDataLinks(
-                QFileInfo(source).suffix().toLower(), *text, [&](const QString &raw) {
-                    const QString moved = movedTo(index.resolve(raw, source));
-                    return moved.isEmpty() ? std::nullopt
-                                           : std::optional(retargetDataLink(raw, source, moved));
-                });
-            if (after != *text)
-                rewrites.append({source, after});
-            continue;
-        }
-        const NoteParts parts = splitFrontMatter(*text);
-        const QString body = rewriteLinks(parts.body, [&](const QString &raw) {
+        // A data file's [[ ]] values, and a note's in its front matter, as well as its body's
+        // links.
+        const Rewrite value = [&](const QString &raw) {
+            const QString moved = movedTo(index.resolve(raw, source));
+            return moved.isEmpty() ? std::nullopt
+                                   : std::optional(retargetDataLink(raw, source, moved));
+        };
+        const Rewrite link = [&](const QString &raw) {
             const QString moved = movedTo(index.resolve(raw, source));
             return moved.isEmpty() ? std::nullopt : std::optional(retarget(raw, source, moved));
-        });
-        const QString after = text->first(parts.body.data() - text->data()) + body;
+        };
+        const QString after =
+            Vault::isDataFile(source)
+                ? rewriteDataLinks(QFileInfo(source).suffix().toLower(), *text, value)
+                : rewriteNoteLinks(*text, link, value);
         if (after != *text)
             rewrites.append({source, after});
     }
@@ -158,39 +175,45 @@ renameRewrites(const VaultIndex &index, const QString &from, const QString &to,
     const std::optional<QString> own = read(from, error);
     if (!own)
         return std::nullopt;
-    // A data file holds no Markdown links, only its [[ ]] values, whose paths from its folder
-    // must still lead where they did.
-    if (Vault::isDataFile(from)) {
-        const QString ownText =
-            rewriteDataLinks(QFileInfo(from).suffix().toLower(), *own, [&](const QString &raw) {
-                const QString target = index.resolve(raw, from);
-                if (target.isEmpty() || !raw.section(u'#', 0, 0).contains(u'/') ||
-                    raw.startsWith(u'/'))
-                    return std::optional<QString>();
-                const QString literal = literalPath(raw, folderOf(to));
-                if (literal == target || literal + kNoteSuffix == target)
-                    return std::optional<QString>();
-                return std::optional(retargetDataLink(raw, to, target));
-            });
-        if (ownText != *own)
-            rewrites.append({from, ownText});
-        return rewrites;
-    }
-    const NoteParts ownParts = splitFrontMatter(*own);
-    const QString ownBody = rewriteLinks(ownParts.body, [&](const QString &raw) {
+    // Its [[ ]] values' paths from its folder must still lead where they did, to its own
+    // attachments where they went; one named alone changes only for its own new name.
+    const Rewrite ownValue = [&](const QString &raw) {
         const QString target = index.resolve(raw, from);
         if (target.isEmpty())
             return std::optional<QString>();
         const QString moved = movedTo(target).isEmpty() ? target : movedTo(target);
-        // Other tools read a Markdown path literally, so it must
-        // still name the file from the new folder, even where Jot
-        // would find it by name.
-        const QString literal = literalPath(raw, folderOf(to));
-        if (literal == moved || literal + kNoteSuffix == moved)
+        const bool isPath = raw.section(u'#', 0, 0).contains(u'/');
+        if (moved == target && (!isPath || raw.startsWith(u'/')))
             return std::optional<QString>();
-        return std::optional(retarget(raw, to, moved));
-    });
-    const QString ownText = own->first(ownParts.body.data() - own->data()) + ownBody;
+        const QString literal = literalPath(raw, folderOf(to));
+        if (isPath && (literal == moved || literal + kNoteSuffix == moved))
+            return std::optional<QString>();
+        return std::optional(retargetDataLink(raw, to, moved));
+    };
+    // A data file holds no Markdown links, only its [[ ]] values.
+    if (Vault::isDataFile(from)) {
+        const QString ownText =
+            rewriteDataLinks(QFileInfo(from).suffix().toLower(), *own, ownValue);
+        if (ownText != *own)
+            rewrites.append({from, ownText});
+        return rewrites;
+    }
+    const QString ownText = rewriteNoteLinks(
+        *own,
+        [&](const QString &raw) {
+            const QString target = index.resolve(raw, from);
+            if (target.isEmpty())
+                return std::optional<QString>();
+            const QString moved = movedTo(target).isEmpty() ? target : movedTo(target);
+            // Other tools read a Markdown path literally, so it must
+            // still name the file from the new folder, even where Jot
+            // would find it by name.
+            const QString literal = literalPath(raw, folderOf(to));
+            if (literal == moved || literal + kNoteSuffix == moved)
+                return std::optional<QString>();
+            return std::optional(retarget(raw, to, moved));
+        },
+        ownValue);
     if (ownText != *own)
         rewrites.append({from, ownText});
     return rewrites;
@@ -253,39 +276,43 @@ std::optional<QStringList> moveNotebook(const Vault &vault, VaultIndex &index, c
         const QString newSource = after(source);
         // A data file's links are its [[ ]] values; a note named alone needs nothing, a path is
         // redone to lead where it did.
+        const Rewrite value = [&](const QString &raw) {
+            const QString target = index.resolve(raw, source);
+            if (target.isEmpty() || (!inside(target) && !inside(source)) ||
+                !raw.section(u'#', 0, 0).contains(u'/'))
+                return std::optional<QString>();
+            const QString newTarget = after(target);
+            const QString literal = literalPath(raw, folderOf(newSource));
+            if (!raw.startsWith(u'/') &&
+                (literal == newTarget || literal + kNoteSuffix == newTarget))
+                return std::optional<QString>();
+            return std::optional(retargetDataLink(raw, newSource, newTarget));
+        };
         if (Vault::isDataFile(source)) {
-            const QString moved = rewriteDataLinks(
-                QFileInfo(source).suffix().toLower(), *text, [&](const QString &raw) {
-                    const QString target = index.resolve(raw, source);
-                    if (target.isEmpty() || (!inside(target) && !inside(source)) ||
-                        !raw.section(u'#', 0, 0).contains(u'/'))
-                        return std::optional<QString>();
-                    const QString newTarget = after(target);
-                    const QString literal = literalPath(raw, folderOf(newSource));
-                    if (!raw.startsWith(u'/') &&
-                        (literal == newTarget || literal + kNoteSuffix == newTarget))
-                        return std::optional<QString>();
-                    return std::optional(retargetDataLink(raw, newSource, newTarget));
-                });
+            const QString moved =
+                rewriteDataLinks(QFileInfo(source).suffix().toLower(), *text, value);
             if (moved != *text)
                 rewrites.append({newSource, moved});
             continue;
         }
-        const NoteParts parts = splitFrontMatter(*text);
-        const QString body = rewriteLinks(parts.body, [&](const QString &raw) {
-            const QString target = index.resolve(raw, source);
-            if (target.isEmpty() || (!inside(target) && !inside(source)))
-                return std::optional<QString>();
-            const QString newTarget = after(target);
-            // Other tools read a Markdown path literally, so it must name the file from the
-            // note's folder after the move.
-            const QString literal = literalPath(raw, folderOf(newSource));
-            if (literal == newTarget || literal + kNoteSuffix == newTarget)
-                return std::optional<QString>();
-            return std::optional(retarget(raw, newSource, newTarget));
-        });
-        if (body != parts.body)
-            rewrites.append({newSource, text->first(parts.body.data() - text->data()) + body});
+        // And a note's front matter's, with its body's links.
+        const QString moved = rewriteNoteLinks(
+            *text,
+            [&](const QString &raw) {
+                const QString target = index.resolve(raw, source);
+                if (target.isEmpty() || (!inside(target) && !inside(source)))
+                    return std::optional<QString>();
+                const QString newTarget = after(target);
+                // Other tools read a Markdown path literally, so it must name the file from the
+                // note's folder after the move.
+                const QString literal = literalPath(raw, folderOf(newSource));
+                if (literal == newTarget || literal + kNoteSuffix == newTarget)
+                    return std::optional<QString>();
+                return std::optional(retarget(raw, newSource, newTarget));
+            },
+            value);
+        if (moved != *text)
+            rewrites.append({newSource, moved});
     }
 
     if (!vault.moveFolder(from, to, error))

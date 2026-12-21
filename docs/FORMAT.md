@@ -116,6 +116,10 @@ Keys Jot understands:
 Rules:
 
 - Every other key is kept exactly as written.
+- A value that is one `[[...]]` link alone, as `location: "[[The Harbor]]"` or an item of
+  `characters: ["[[Mira]]"]`, links to that note, as a `link` property writes it: the note lists
+  it among its backlinks, and renaming or moving the note rewrites it. A link inside longer words
+  is words.
 - Jot warns, without changing anything, about a fence never closed, a line that is no
   `key: value` or list item, and a value of the wrong kind for a key above.
 - When Jot changes a key, it rewrites only that key's lines, so comments, order and quoting in the
