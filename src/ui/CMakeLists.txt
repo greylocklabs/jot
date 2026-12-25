@@ -169,6 +169,9 @@ qt_add_qml_module(jotui
         HistoryDialog.qml
         WindowControls.qml
 )
+# Bytecode alone: the C++ qmlcachegen otherwise writes calls Qt's private API, which ties the
+# package to the one Qt minor version it was built against.
+set_property(TARGET jotui APPEND PROPERTY QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 
 qt_add_resources(jotui "jot_logo"
     PREFIX "/jot"

@@ -1,5 +1,12 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+# Fails while the app uses Qt's private API, which would tie its package to one Qt version.
+if(CMAKE_NM)
+    add_test(NAME no_private_qt_api
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/private_api_test.sh" "${CMAKE_NM}"
+            $<TARGET_FILE:jot-gui>)
+endif()
+
 # TZ is pinned so that wall-clock assertions do not depend on the host zone.
 function(jot_add_test name)
     qt_add_executable(${name} ${name}.cpp)

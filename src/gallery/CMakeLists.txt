@@ -14,6 +14,7 @@ qt_add_qml_module(jot-gallery
     QML_FILES
         Gallery.qml
 )
+set_property(TARGET jot-gallery APPEND PROPERTY QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 
 target_link_libraries(jot-gallery PRIVATE
     Qt6::Quick
