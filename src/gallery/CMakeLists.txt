@@ -14,6 +14,7 @@ qt_add_qml_module(jot-gallery
     QML_FILES
         Gallery.qml
 )
+greylock_qml_bytecode_only(jot-gallery)
 
 target_link_libraries(jot-gallery PRIVATE
     Qt6::Quick

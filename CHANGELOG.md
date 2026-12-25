@@ -24,6 +24,9 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Fixed
 
+- The packages no longer depend on the one Qt version they were built with, so a distribution's Qt
+  update, such as Fedora 45's move to Qt 6.12, no longer holds them back or leaves them unable to
+  run.
 - A link in a note's front matter, a value that is one `[[...]]` link such as
   `location: "[[The Harbor]]"`, counts as a link: it shows among the note's backlinks and follows
   the note when it is renamed or moved.
