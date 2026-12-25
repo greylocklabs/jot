@@ -1,5 +1,7 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
+greylock_no_private_qt_api(jot-gui)
+
 # TZ is pinned so that wall-clock assertions do not depend on the host zone.
 function(jot_add_test name)
     qt_add_executable(${name} ${name}.cpp)

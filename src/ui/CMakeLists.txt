@@ -140,6 +140,7 @@ qt_add_qml_module(jotui
         WhatsNewDialog.qml
         HistoryDialog.qml
 )
+greylock_qml_bytecode_only(jotui)
 
 qt_add_resources(jotui "jot_logo"
     PREFIX "/jot"
