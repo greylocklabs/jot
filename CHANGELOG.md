@@ -24,9 +24,6 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 
 ### Fixed
 
-- The packages no longer depend on the one Qt version they were built with, so a distribution's Qt
-  update, such as Fedora 45's move to Qt 6.12, no longer holds them back or leaves them unable to
-  run.
 - A link in a note's front matter, a value that is one `[[...]]` link such as
   `location: "[[The Harbor]]"`, counts as a link: it shows among the note's backlinks and follows
   the note when it is renamed or moved.
@@ -37,6 +34,14 @@ as changes land, and `make release` dates them; see [RELEASING.md](RELEASING.md)
 - A picture, player or attachment card stays in place as the cursor passes over its line, outlined
   while the cursor rests on it, so embeds side by side no longer jump. Clicking its line, or
   moving or typing along it, shows its link to edit.
+
+## 0.9.4 - 2026-12-25
+
+### Fixed
+
+- The packages no longer depend on the one Qt version they were built with, so a distribution's Qt
+  update, such as Fedora 45's move to Qt 6.12, no longer holds them back or leaves them unable to
+  run.
 
 ## 0.9.3 - 2026-12-11
 
