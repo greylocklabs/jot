@@ -62,6 +62,7 @@ private Q_SLOTS:
     void asksBeforeTrashingSharedAttachments();
     void narrowWindowOverlapsNothing();
     void viHelpOpensAtTheViKeys();
+    void exportAsksAboutTheNoteNamed();
     void makesANotebookFromTheKeyboard();
     void columnsGiveWayToTheNote();
     void showsTheSyntaxGuide();
@@ -1196,6 +1197,27 @@ void TestDialogs::viHelpOpensAtTheViKeys()
     QTRY_VERIFY(help = main->findChild<QObject *>(u"keyHelp"_s));
     QTRY_VERIFY(help->property("opened").toBool());
     QCOMPARE(help->property("tab").toString(), u"vi"_s);
+}
+
+void TestDialogs::exportAsksAboutTheNoteNamed()
+{
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.loadFromModule("Jot.Ui", "Main");
+    std::unique_ptr<QObject> main(component.create());
+    QVERIFY2(main, qPrintable(component.errorString()));
+    auto *window = qobject_cast<QQuickWindow *>(main.get());
+    QVERIFY(QTest::qWaitForWindowExposed(window));
+    QVERIFY(QMetaObject::invokeMethod(window, "exportNote", Q_ARG(QVariant, u"Welcome.md"_s)));
+    QObject *format = nullptr;
+    QTRY_VERIFY(format = main->findChild<QObject *>(u"exportFormat"_s));
+    // The dialog the format list is in, which is told the note.
+    QObject *dialog = format;
+    while (dialog &&
+           !QString::fromLatin1(dialog->metaObject()->className()).startsWith(u"ExportDialog"))
+        dialog = dialog->parent();
+    QVERIFY(dialog);
+    QCOMPARE(dialog->property("path").toString(), u"Welcome.md"_s);
 }
 
 void TestDialogs::makesANotebookFromTheKeyboard()

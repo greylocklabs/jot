@@ -12,7 +12,7 @@ Rectangle {
 
     /// `words`, and the shortcut for `id` after them when it has one, as chosen in Settings.
     function withKey(words, id) {
-        shortcuts.actions
+        void shortcuts.actions
         const key = shortcuts.keyText(id)
         return key === "" ? words : qsTr("%1 (%2)").arg(words).arg(key)
     }
@@ -390,12 +390,12 @@ Rectangle {
     /// The font notes are written in, as Settings and the theme choose it.
     readonly property string noteFamily: {
         // Read again when the theme changes.
-        Theme.name
+        void Theme.name
         return AppTheme.noteFontFamily(Settings.noteFont)
     }
 
     readonly property string monoFamily: {
-        Theme.name
+        void Theme.name
         return AppTheme.noteFontFamily("mono")
     }
     /// A data file shows as a table in Styled and Read, and as its text in Source. Text that is
@@ -408,8 +408,8 @@ Rectangle {
     /// `items`, each with a `position` in the note, without those in a folded section or, while
     /// one section is focused on, outside it.
     function unfolded(items) {
-        styler.folds
-        styler.focus
+        void styler.folds
+        void styler.focus
         return items.filter(each => !styler.isFolded(each.position) && styler.inFocus(
                                         each.position))
     }
@@ -718,6 +718,9 @@ Rectangle {
     /// A data file, such as JSON or CSV, is edited as plain text, without Markdown's styling.
     readonly property bool dataFile: Vault.currentKind !== "markdown"
     /// The note's `type:` as written, or empty.
+    /// The note's text and its styler, for what has its own `body` and `styler`.
+    readonly property alias editorBody: body
+    readonly property alias editorStyler: styler
     readonly property string noteType: dataFile ? "" : (styler.frontMatter.type ?? "")
 
     // The editor holds the text; the vault hears of each change and saves it shortly after.
@@ -941,7 +944,7 @@ Rectangle {
 
     function load() {
         loading = true
-        properties.adding = false
+        propertiesPanel.adding = false
         // Another note starts at its top, or where it was left when gone back to; the same one,
         // reloaded, stays where it was.
         const another = fresh
@@ -1070,7 +1073,7 @@ Rectangle {
         visible: Vault.current === ""
         horizontalAlignment: Text.AlignHCenter
         text: {
-            shortcuts.actions
+            void shortcuts.actions
             const make = shortcuts.keyText("newNote")
             const find = shortcuts.keyText("goTo")
             if (Vault.noteCount === 0)
@@ -1311,8 +1314,8 @@ Rectangle {
             x: Math.max(0, Math.min((flick.width - width) / 2, flick.width - width - marginRoom))
             padding: Theme.space7
             // Line numbers sit in the margin on the left, which is never too narrow for them.
-            leftPadding: gutter.visible ? Math.max(Theme.space7, gutter.width + Theme.space5) :
-                                          Theme.space7
+            leftPadding: lineNumbers.visible ? Math.max(Theme.space7, lineNumbers.width
+                                                        + Theme.space5) : Theme.space7
             // Room under the last line for typewriter scrolling to bring it to the middle.
             bottomPadding: Settings.typewriter && !root.dataFile ? Math.max(Theme.space7,
                                                                             flick.height / 2) :
@@ -1541,7 +1544,7 @@ Rectangle {
             // The note's properties, in place of the front matter they are written in, which
             // Source shows as text.
             PropertiesPanel {
-                id: properties
+                id: propertiesPanel
 
                 // The text below moves at once, before anything scrolls to a place in it.
                 onVisibleChanged: page.forceLayout()
@@ -1736,8 +1739,8 @@ Rectangle {
                         required property int index
                         readonly property var sound: readPlayers.sounds[index] ?? ({})
                         readonly property rect line: {
-                            reader.width
-                            reader.contentHeight
+                            void reader.width
+                            void reader.contentHeight
                             return reader.positionToRectangle(Math.min(sound.position ?? 0,
                                                                        reader.length))
                         }
@@ -1762,8 +1765,8 @@ Rectangle {
                         required property int index
                         readonly property var video: readVideos.videos[index] ?? ({})
                         readonly property rect line: {
-                            reader.width
-                            reader.contentHeight
+                            void reader.width
+                            void reader.contentHeight
                             return reader.positionToRectangle(Math.min(video.position ?? 0,
                                                                        reader.length))
                         }
@@ -1788,8 +1791,8 @@ Rectangle {
                         required property int index
                         readonly property var video: readWebVideos.videos[index] ?? ({})
                         readonly property rect line: {
-                            reader.width
-                            reader.contentHeight
+                            void reader.width
+                            void reader.contentHeight
                             return reader.positionToRectangle(Math.min(video.position ?? 0,
                                                                        reader.length))
                         }
@@ -1816,8 +1819,8 @@ Rectangle {
                         required property int index
                         readonly property var card: readCards.cards[index] ?? ({})
                         readonly property rect line: {
-                            reader.width
-                            reader.contentHeight
+                            void reader.width
+                            void reader.contentHeight
                             return reader.positionToRectangle(Math.min(card.position ?? 0,
                                                                        reader.length))
                         }
@@ -2528,14 +2531,15 @@ Rectangle {
                 // data file, and for a note when asked for. A wrapped line has one number, and the
                 // cursor's is in the accent color.
                 Item {
-                    id: gutter
+                    id: lineNumbers
 
                     /// The cursor's line, from 1.
                     readonly property int cursorLine: {
-                        body.layoutTick
-                        return gutter.visible && body.textDocument ? dataStyler.lineNumberAt(
-                                                                         body.textDocument,
-                                                                         body.cursorPosition) : 0
+                        void body.layoutTick
+                        return lineNumbers.visible && body.textDocument ? dataStyler.lineNumberAt(
+                                                                              body.textDocument,
+                                                                              body.cursorPosition) :
+                                                                          0
                     }
 
                     objectName: "gutter"
@@ -2561,11 +2565,11 @@ Rectangle {
                     }
                     Repeater {
                         model: {
-                            body.layoutTick
+                            void body.layoutTick
                             // Lines hidden or shown move the rest, as the front matter does.
-                            styler.hideFrontMatter
-                            styler.folds
-                            if (!gutter.visible || !body.textDocument)
+                            void styler.hideFrontMatter
+                            void styler.folds
+                            if (!lineNumbers.visible || !body.textDocument)
                                 return []
                             const top = flick.contentY - page.y - body.y
                             return dataStyler.lineTops(body.textDocument, top, top + flick.height)
@@ -2577,18 +2581,18 @@ Rectangle {
                             // None for a line folded away under a drawn diagram or math, and
                             // at the top of one as tall as a drawing.
                             visible: modelData.height >= lineMetrics.height / 2
-                            width: gutter.width
+                            width: lineNumbers.width
                             height: Math.min(modelData.height, 2 * lineMetrics.height)
                             y: body.topPadding + modelData.y
                             horizontalAlignment: Text.AlignRight
                             verticalAlignment: Text.AlignVCenter
                             text: modelData.number
-                            color: modelData.number === gutter.cursorLine ? Theme.accent :
-                                                                            Theme.textFaint
+                            color: modelData.number === lineNumbers.cursorLine ? Theme.accent :
+                                                                                 Theme.textFaint
                             font.family: Theme.monoFontFamily
                             font.pixelSize: Theme.textSm
-                            font.weight: modelData.number === gutter.cursorLine ? Theme.weightBold :
-                                                                                  Font.Normal
+                            font.weight: modelData.number === lineNumbers.cursorLine
+                                         ? Theme.weightBold : Font.Normal
                         }
                     }
                 }
@@ -2601,7 +2605,7 @@ Rectangle {
                     Rectangle {
                         required property int modelData
                         readonly property rect at: {
-                            body.layoutTick
+                            void body.layoutTick
                             return body.positionToRectangle(Math.min(modelData, body.length))
                         }
 
@@ -2722,7 +2726,7 @@ Rectangle {
                     // The properties show the front matter in Styled and Read, so its lines are
                     // hidden there; Source shows them as text. The card also shows on a note with
                     // none, which has nothing to hide.
-                    hideFrontMatter: properties.visible && properties.rows.length > 0
+                    hideFrontMatter: propertiesPanel.visible && propertiesPanel.rows.length > 0
                     onHideFrontMatterChanged: root.keepOutOfFrontMatter()
                     onFrontMatterChanged: root.keepOutOfFrontMatter()
                     focusMode: Settings.focusMode
@@ -2746,7 +2750,7 @@ Rectangle {
                     readonly property int at: root.dataFile || Settings.sourceMode ? -1 :
                                                                                      styler.closingFence
                     readonly property rect line: {
-                        body.layoutTick
+                        void body.layoutTick
                         return body.positionToRectangle(Math.max(0, Math.min(at, body.length)))
                     }
 
@@ -2766,7 +2770,7 @@ Rectangle {
                 FoldArrows {
                     view: body
                     folds: !root.dataFile && !Settings.sourceMode ? styler.folds : []
-                    gutter: gutter
+                    gutter: lineNumbers
                     room: page.x + page.leftPadding
 
                     onToggled: (key, fold) => root.setFold(key, fold)
@@ -2786,7 +2790,7 @@ Rectangle {
                         property real dragWidth: 0
 
                         readonly property rect line: {
-                            body.layoutTick
+                            void body.layoutTick
                             // An edit can shorten the note before the list catches up.
                             return body.positionToRectangle(Math.min(modelData.position,
                                                                      body.length))
@@ -2882,7 +2886,7 @@ Rectangle {
                         readonly property var sound: players.sounds[index] ?? ({})
 
                         readonly property rect line: {
-                            body.layoutTick
+                            void body.layoutTick
                             return body.positionToRectangle(Math.min(sound.position ?? 0,
                                                                      body.length))
                         }
@@ -2910,7 +2914,7 @@ Rectangle {
                         readonly property var video: videoPlayers.videos[index] ?? ({})
 
                         readonly property rect line: {
-                            body.layoutTick
+                            void body.layoutTick
                             return body.positionToRectangle(Math.min(video.position ?? 0,
                                                                      body.length))
                         }
@@ -2938,7 +2942,7 @@ Rectangle {
                         readonly property var video: webVideos.videos[index] ?? ({})
 
                         readonly property rect line: {
-                            body.layoutTick
+                            void body.layoutTick
                             return body.positionToRectangle(Math.min(video.position ?? 0,
                                                                      body.length))
                         }
@@ -2968,7 +2972,7 @@ Rectangle {
                         readonly property var card: attachmentCards.cards[index] ?? ({})
 
                         readonly property rect line: {
-                            body.layoutTick
+                            void body.layoutTick
                             return body.positionToRectangle(Math.min(card.position ?? 0,
                                                                      body.length))
                         }
@@ -2997,7 +3001,7 @@ Rectangle {
                         return root.unfolded(styler.images).find(onLine)
                     }
                     readonly property rect line: {
-                        body.layoutTick
+                        void body.layoutTick
                         if (!embed)
                             return Qt.rect(0, 0, 0, 0)
                         return body.positionToRectangle(Math.min(embed.position, body.length))
@@ -3025,7 +3029,7 @@ Rectangle {
                     readonly property real noteWidth: Math.min(240, space - Theme.space4)
                     /// Each comment with where it goes, below the one before when they would meet.
                     readonly property var placed: {
-                        body.layoutTick
+                        void body.layoutTick
                         if (!room)
                             return []
                         const out = []
@@ -3117,7 +3121,7 @@ Rectangle {
                         required property var modelData
 
                         readonly property rect line: {
-                            body.layoutTick
+                            void body.layoutTick
                             return body.positionToRectangle(Math.min(modelData.position,
                                                                      body.length))
                         }
@@ -3617,6 +3621,10 @@ Rectangle {
 
     FindBar {
         id: findBar
+        // In Read mode it finds in the note as drawn. Through root, as here its own styler and body
+        // would be read for the editor's.
+        styler: root.readShown ? reading : root.editorStyler
+        body: root.readShown ? reader : root.editorBody
 
         anchors {
             right: flick.right
@@ -3624,9 +3632,6 @@ Rectangle {
             margins: Theme.space4
         }
         z: 2
-        // In Read mode it finds in the note as drawn.
-        styler: root.readShown ? reading : styler
-        body: root.readShown ? reader : body
         writable: Vault.writable && !root.readShown
         // After vi's /, as in vim, Return goes back to the note, where n and N step.
         backOnReturn: (root.readShown || root.findFromVi) && Settings.viMode

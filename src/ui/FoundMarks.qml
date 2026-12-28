@@ -19,13 +19,13 @@ Repeater {
 
         readonly property var match: root.matches[index] ?? ({})
         readonly property rect from: {
-            root.view.width
-            root.view.contentHeight
+            void root.view.width
+            void root.view.contentHeight
             return root.view.positionToRectangle(Math.min(match.start ?? 0, root.view.length))
         }
         readonly property rect to: {
-            root.view.width
-            root.view.contentHeight
+            void root.view.width
+            void root.view.contentHeight
             return root.view.positionToRectangle(Math.min(match.end ?? 0, root.view.length))
         }
 

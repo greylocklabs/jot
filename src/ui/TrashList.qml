@@ -41,7 +41,7 @@ Rectangle {
     color: Theme.bg
 
     Column {
-        id: header
+        id: listHeader
 
         anchors {
             left: parent.left
@@ -123,7 +123,7 @@ Rectangle {
         anchors {
             left: parent.left
             right: parent.right
-            top: header.bottom
+            top: listHeader.bottom
             bottom: parent.bottom
             topMargin: Theme.space4
         }

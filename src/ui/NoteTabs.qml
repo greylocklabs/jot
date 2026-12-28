@@ -49,7 +49,7 @@ Rectangle {
             readonly property bool shown: index === Vault.tabIndex
             /// Its notebook's emoji, or the nearest one above it, as a favicon; empty for none.
             readonly property string emoji: {
-                Vault.notebookEmoji
+                void Vault.notebookEmoji
                 return Vault.notebookEmojiFor(modelData)
             }
 

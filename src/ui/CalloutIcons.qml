@@ -23,8 +23,8 @@ Repeater {
         required property var modelData
 
         readonly property rect at: {
-            root.tick
-            root.view.width
+            void root.tick
+            void root.view.width
             return root.view.positionToRectangle(Math.min(modelData.position, root.view.length))
         }
 

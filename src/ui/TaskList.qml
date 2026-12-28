@@ -11,7 +11,7 @@ Rectangle {
 
     /// `words`, and the shortcut for `id` after them when it has one, as chosen in Settings.
     function withKey(words, id) {
-        shortcuts.actions
+        void shortcuts.actions
         const key = shortcuts.keyText(id)
         return key === "" ? words : qsTr("%1 (%2)").arg(words).arg(key)
     }
@@ -74,7 +74,7 @@ Rectangle {
     color: Theme.bg
 
     Column {
-        id: header
+        id: listHeader
 
         anchors {
             left: parent.left
@@ -251,7 +251,7 @@ Rectangle {
         anchors {
             left: parent.left
             right: parent.right
-            top: header.bottom
+            top: listHeader.bottom
             bottom: parent.bottom
             topMargin: Theme.space3
         }
@@ -308,7 +308,7 @@ Rectangle {
             required property string words
 
             width: ListView.view.width
-            height: Math.max(Theme.listRowHeight, words.implicitHeight + 2 * Theme.space2)
+            height: Math.max(Theme.listRowHeight, rowWords.implicitHeight + 2 * Theme.space2)
             hoverEnabled: true
             Accessible.name: title
             onClicked: {
@@ -394,7 +394,7 @@ Rectangle {
                     }
                 }
                 Column {
-                    id: words
+                    id: rowWords
 
                     anchors {
                         left: box.right

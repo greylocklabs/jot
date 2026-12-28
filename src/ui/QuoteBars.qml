@@ -21,13 +21,13 @@ Repeater {
 
         readonly property var run: root.runs[index] ?? ({})
         readonly property rect firstLine: {
-            root.view.width
-            root.view.contentHeight
+            void root.view.width
+            void root.view.contentHeight
             return root.view.positionToRectangle(Math.min(run.start ?? 0, root.view.length))
         }
         readonly property rect lastLine: {
-            root.view.width
-            root.view.contentHeight
+            void root.view.width
+            void root.view.contentHeight
             return root.view.positionToRectangle(Math.min(run.end ?? 0, root.view.length))
         }
 

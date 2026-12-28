@@ -98,9 +98,14 @@ Rectangle {
         z: root.fullScreen ? 1000 : 0
         active: root.playing && Support.webVideo
         // In the module only when built with Qt WebEngine, so loaded by name and told of the
-        // card rather than read from.
+        // card by name rather than read from.
         source: "WebVideoPlayer.qml"
-        onLoaded: item.card = root
+    }
+    Binding {
+        target: player.item
+        property: "card"
+        value: root
+        when: player.status === Loader.Ready
     }
 
     Shortcut {

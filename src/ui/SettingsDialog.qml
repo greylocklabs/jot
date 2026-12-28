@@ -775,7 +775,7 @@ Popup {
                     /// The open notes folder's own line width, as its .jot/vault.yaml says it, read
                     /// again whenever the line width changes.
                     readonly property string vaultLine: {
-                        Vault.lineWidth
+                        void Vault.lineWidth
                         return Vault.isOpen ? Vault.vaultSetting("lineWidth").trim().toLowerCase() :
                                               ""
                     }
