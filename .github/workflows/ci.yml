@@ -121,6 +121,9 @@ jobs:
         include:
           - name: fedora
             image: fedora:44
+          # The newest Qt a distribution ships, so a change in it shows here first.
+          - name: fedora-qt-latest
+            image: fedora:45
           - name: debian
             image: debian:trixie
           - name: ubuntu
@@ -131,7 +134,7 @@ jobs:
     steps:
       # git has to exist before checkout, or the action cannot clone.
       - name: Install build dependencies (Fedora)
-        if: matrix.name == 'fedora'
+        if: startsWith(matrix.name, 'fedora')
         run: >-
           dnf install -y --setopt=install_weak_deps=False
           git gcc-c++ cmake ninja-build make pkgconf
@@ -139,7 +142,7 @@ jobs:
           tomlplusplus-devel kf6-syntax-highlighting-devel kf6-sonnet-devel qt6-qtmultimedia-devel qt6-qtwebengine-devel qt6-qttools-devel qt6-linguist tinyxml2-devel qtkeychain-qt6-devel libyaml-devel qt6-qtsvg git-lfs
 
       - name: Install build dependencies (Debian and Ubuntu)
-        if: matrix.name != 'fedora'
+        if: ${{ !startsWith(matrix.name, 'fedora') }}
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
