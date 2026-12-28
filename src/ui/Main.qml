@@ -11,7 +11,7 @@ ApplicationWindow {
 
     /// `words`, and the shortcut for `id` after them when it has one, as chosen in Settings.
     function withKey(words, id) {
-        keys.actions
+        void keys.actions
         const key = keys.keyText(id)
         return key === "" ? words : qsTr("%1 (%2)").arg(words).arg(key)
     }
@@ -875,7 +875,7 @@ ApplicationWindow {
     }
 
     CommandPalette {
-        id: palette
+        id: commandPalette
         router: keys
         onChosen: id => window.run(id)
     }
@@ -1103,7 +1103,8 @@ ApplicationWindow {
     /// Asks how to export the note at `path`, and where.
     function exportNote(path) {
         exportDialog.active = true
-        exportDialog.popup.path = path
+        const dialog = exportDialog.popup as ExportDialog
+        dialog.path = path
         exportDialog.open()
     }
 
@@ -1327,9 +1328,9 @@ ApplicationWindow {
             quickAdd.open()
             break
         case "commands":
-            palette.unavailable = keys.actions.filter(a => a.scope === "window" && !can(a.id)).map(a
-                                                                                                   => a.id)
-            palette.open()
+            commandPalette.unavailable = keys.actions.filter(a => a.scope === "window" && !can(
+                                                                      a.id)).map(a => a.id)
+            commandPalette.open()
             break
         case "search":
             advancedSearch.open()
@@ -1365,7 +1366,8 @@ ApplicationWindow {
             // vi's :help, at the vi keys.
         case "viHelp":
             keyHelp.active = true
-            keyHelp.popup.tab = "vi"
+            const help = keyHelp.popup as KeyHelp
+            help.tab = "vi"
             keyHelp.open()
             break
         case "nextNote":
@@ -1513,11 +1515,23 @@ ApplicationWindow {
 
     KeyRouter {
         id: keys
-        window: window
         viMode: Settings.viMode
         leaderKey: Settings.leaderKey
         leaderTimeout: Settings.leaderTimeout
-        onTriggered: id => window.run(id)
+    }
+
+    // Given apart from the router, inside which its own window property would be read for the
+    // app's.
+    Binding {
+        target: keys
+        property: "window"
+        value: window
+    }
+    Connections {
+        target: keys
+        function onTriggered(id) {
+            window.run(id)
+        }
     }
 
     // The shortcuts that work anywhere. Those for the list and the note are their own.

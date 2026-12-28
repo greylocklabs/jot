@@ -11,7 +11,7 @@ Rectangle {
 
     /// `words`, and the shortcut for `id` after them when it has one, as chosen in Settings.
     function withKey(words, id) {
-        shortcuts.actions
+        void shortcuts.actions
         const key = shortcuts.keyText(id)
         return key === "" ? words : qsTr("%1 (%2)").arg(words).arg(key)
     }

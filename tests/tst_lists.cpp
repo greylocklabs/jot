@@ -575,9 +575,15 @@ void TestLists::drop(QQuickItem *target, const QString &format, const QString &d
     QMimeData mime;
     mime.setData(format, data.toUtf8());
     const QPointF at = target->mapToScene({target->width() / 2, target->height() / 2});
-    QDragEnterEvent enter(at.toPoint(), Qt::MoveAction, &mime, Qt::LeftButton, {});
+    // Qt 6.12 takes a drag's position as a QPointF, and deprecates the QPoint it took before.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+    const QPointF dragAt = at;
+#else
+    const QPoint dragAt = at.toPoint();
+#endif
+    QDragEnterEvent enter(dragAt, Qt::MoveAction, &mime, Qt::LeftButton, {});
     QCoreApplication::sendEvent(m_window.get(), &enter);
-    QDragMoveEvent move(at.toPoint(), Qt::MoveAction, &mime, Qt::LeftButton, {});
+    QDragMoveEvent move(dragAt, Qt::MoveAction, &mime, Qt::LeftButton, {});
     QCoreApplication::sendEvent(m_window.get(), &move);
     QDropEvent dropped(at, Qt::MoveAction, &mime, Qt::LeftButton, {});
     QCoreApplication::sendEvent(m_window.get(), &dropped);

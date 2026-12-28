@@ -503,7 +503,7 @@ Rectangle {
                     Tip {
                         visible: addNotebook.hovered
                         text: {
-                            shortcuts.actions
+                            void shortcuts.actions
                             const key = shortcuts.keyText("newNotebook")
                             return key === "" ? addNotebook.Accessible.name : qsTr("%1 (%2)").arg(
                                                     addNotebook.Accessible.name).arg(key)

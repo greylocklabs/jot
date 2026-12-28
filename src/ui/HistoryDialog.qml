@@ -88,7 +88,7 @@ Popup {
 
     contentItem: Item {
         Item {
-            id: header
+            id: historyHeader
 
             width: parent.width
             height: heading.height
@@ -120,7 +120,7 @@ Popup {
 
         Text {
             anchors {
-                top: header.bottom
+                top: historyHeader.bottom
                 topMargin: Theme.space4
                 left: parent.left
                 right: parent.right
@@ -139,7 +139,7 @@ Popup {
             objectName: "versions"
 
             anchors {
-                top: header.bottom
+                top: historyHeader.bottom
                 topMargin: Theme.space4
                 left: parent.left
                 bottom: parent.bottom
@@ -169,7 +169,7 @@ Popup {
             id: controls
 
             anchors {
-                top: header.bottom
+                top: historyHeader.bottom
                 topMargin: Theme.space4
                 left: list.right
                 leftMargin: Theme.space4

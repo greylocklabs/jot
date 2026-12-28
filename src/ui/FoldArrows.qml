@@ -38,13 +38,13 @@ Repeater {
         required property int index
         readonly property var fold: root.folds[index] ?? ({})
         readonly property rect start: {
-            root.view.width
-            root.view.contentHeight
+            void root.view.width
+            void root.view.contentHeight
             return root.view.positionToRectangle(Math.min(fold.position ?? 0, root.view.length))
         }
         readonly property rect end: {
-            root.view.width
-            root.view.contentHeight
+            void root.view.width
+            void root.view.contentHeight
             return root.view.positionToRectangle(Math.min(fold.end ?? 0, root.view.length))
         }
 
